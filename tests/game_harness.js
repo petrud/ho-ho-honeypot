@@ -78,6 +78,26 @@ async function run(){
   puppet.ready=false; render(); puppet.ready=true; render(); ok('fallback drawing runs without the images',true);
   document.getElementById('bWin').click(); await sleep(300);
   ok('play again after win',state==='play'&&lives===3);
+  { // notes: size, placement and rules over 6 rounds of play (obstacles cannot hurt: invuln)
+    let maxOn=0,blocked=0,outside=0,seen=new Set(),order=[],frames=0,fsMin=1e9,fsMax=0;
+    for(let round=0;round<6;round++){
+      startGame(); invuln=1e9; order.push('|new game|');
+      for(let k=0;k<60*40&&state==='play';k++){
+        invuln=1e9; tx=W/2+Math.sin(t*.8+round)*shaftW*.3; update(DT);
+        render(); frames++;
+        const vis=notes.filter(n=>{const y=n.y-cam;return y>-n.fs&&y<H+n.fs;}); maxOn=Math.max(maxOn,vis.length);
+        for(const n of vis){const ny=n.y-cam,x=shaftL+n.fx*shaftW,box=[x-4,ny-n.fs-2,x+n.w+4,ny+n.fs*.5]; fsMin=Math.min(fsMin,n.fs);fsMax=Math.max(fsMax,n.fs);
+          if(x<shaftL||x+n.w>shaftR)outside++; const bad=n.a>.5&&(overlap(box,santaBox())||obs.some(o=>!o.dead&&overlap(box,obsBox(o,false,true)))); n._bs=bad?(n._bs||0)+1:0; if(n._bs===8)blocked++;}   // a note that is still visible over something after 8 frames (0.13 s) counts
+        for(const n of notes)if(!seen.has(n.seed)){seen.add(n.seed);order.push(n.text);}
+      }
+    }
+    let rep=0; for(let i=1;i<order.length;i++)if(order[i]===order[i-1])rep++;
+    ok('notes: at most 2 on screen at once ('+order.length+' notes, '+frames+' frames)',maxOn<=2&&order.length>12,'max '+maxOn);
+    ok('notes: never the same note twice in a row',rep===0,rep+' repeats');
+    ok('notes: always inside the chimney',outside===0,outside+' frames outside');
+    ok('notes: never visibly over an obstacle or Santa (fade-out takes under 0.13 s)',blocked===0,blocked+' notes');
+    ok('notes: text is about 60% of the old size',Math.abs(fsMax/(22*S)-.6)<.25&&fsMin>=12,fsMin.toFixed(1)+'-'+fsMax.toFixed(1)+' px, S='+S.toFixed(2));
+  }
   R.boil=document.documentElement.classList.contains('hb');
   }catch(e){R.errors.push('harness exception: '+e.stack);}
   R.done=true;

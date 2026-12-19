@@ -515,7 +515,7 @@ function update(dt){
       nextDoodleY+=420+rand()*560;
     }
     while(nextNoteY<cam+H+200&&nextNoteY<TARGET_PX){
-      notes.push({y:nextNoteY,side:rand()<.5?0:1,text:MARGIN[noteIdx++%MARGIN.length],col:rand()<.35?PENCIL_RED:'#55555b',rot:(rand()-.5)*.12,ul:rand()<.35,seed:seedN++});
+      queueNote({y:nextNoteY,side:rand()<.5?0:1,text:pickNote(MARGIN),col:rand()<.35?PENCIL_RED:'#55555b',rot:(rand()-.5)*.12,ul:rand()<.35,seed:seedN++});
       nextNoteY+=700+rand()*600;
     }
     for(const o of obs){if(o.vu){o.u+=o.vu*dt;if(o.u<.1||o.u>.9)o.vu*=-1;} if(o.spin)o.rot+=o.spin*dt;}
@@ -652,32 +652,66 @@ function targetPoint(o){
   if(o.t==='ball')return {x:g.cx,y:g.cy,r:g.r};
   return {x:g.hx,y:g.y,r:g.h};
 }
-const pickNote=a=>pick(a);
-function queueNote(n){notes.push(n);}
+/* ----- production notes: about 60% of the old size, always inside the chimney, never over an obstacle or Santa,
+   at most 2 on screen, never the same text twice in a row ----- */
+const noteFs=()=>Math.max(12,22*.6*S);
+const NOTE_FONT=px=>`700 ${px}px "Chimney Hand${handB?' B':''}", "Segoe Print", "Comic Sans MS", cursive`;
+function pickNote(a){const c=a.filter(x=>x!==lastNote); return pick(c.length?c:a);}
+function obsSize(o){
+  const d=o.art&&ART[o.art]?artDims(o):null; if(d)return {w:d.W,h:d.Hh};
+  switch(o.t){case 'cane':return {w:shaftW*o.wf,h:34*S};case 'gift':return {w:o.s*S*1.3,h:o.s*S*1.4};case 'ball':return {w:o.r*S*2.2,h:o.r*S*3.4};case 'tree':return {w:o.s*S,h:o.s*S*1.3};case 'ginger':return {w:o.s*S,h:o.s*S};default:return {w:60*S,h:60*S};}
+}
+function obsCx(o){if(o.t==='cane'||o.t==='reindeer'){const w=obsSize(o).w;return o.side?shaftR-w/2:shaftL+w/2;}return shaftL+o.u*shaftW;}
+const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+function obsBox(o,world,still){                               // [x0,y0,x1,y1]; drifting obstacles count as the whole shaft width when `still` is false
+  const {w,h}=obsSize(o), y=o.y-(world?0:cam), c=obsCx(o), m=6*S; let x0=c-w/2-m,x1=c+w/2+m;
+  if(!still&&o.vu){x0=shaftL;x1=shaftR;}
+  return [x0,y-h/2-m,x1,y+h/2+m];
+}
+function santaBox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}return [x0-34*S,y0-40*S,x1+34*S,y1+36*S];}
+function queueNote(n){
+  const fs=noteFs(), pad=12*S; ctx.save(); ctx.font=NOTE_FONT(fs); const w=ctx.measureText(n.text).width; ctx.restore();
+  n.w=w; n.a=0;
+  const xs=[n.side?shaftR-pad-w:shaftL+pad, n.side?shaftL+pad:shaftR-pad-w, shaftL+(shaftW-w)/2];
+  if(n.target)xs.unshift(n.side?Math.min(shaftR-pad-w,shaftL+shaftW*.55):Math.max(shaftL+pad,shaftL+shaftW*.45-w));
+  const step=fs*1.9;
+  for(const dy of [0,-1,1,-2,2,-3,3,-4,4])for(const x of xs){
+    if(x<shaftL+6*S||x+w>shaftR-6*S)continue;                                           // inside the chimney
+    const y=n.y+dy*step, box=[x-6,y-fs-4,x+w+6,y+fs*.6+4];
+    if(obs.some(o=>!o.dead&&overlap(box,obsBox(o,true,false))))continue;                  // not over an obstacle
+    if(notes.some(m=>overlap(box,[shaftL+m.fx*shaftW-6,m.y-m.fs-4,shaftL+m.fx*shaftW+m.w+6,m.y+m.fs*.6+4])))continue;
+    const ys=notes.map(m=>m.y).concat(y).sort((a,b)=>a-b);                               // at most 2 within one screen height
+    let ok=true; for(let k=0;k<ys.length&&ok;k++){let c=0;for(let q=k;q<ys.length&&ys[q]<ys[k]+H+40;q++)c++;if(c>2)ok=false;}
+    if(!ok)continue;
+    n.y=y; n.fx=(x-shaftL)/shaftW; n.fs=fs; lastNote=n.text; notes.push(n); return true;
+  }
+  return false;                                                                           // no free place: skip this note
+}
 /* arrow drawn from the doodle sheet: the drawing is scaled and rotated so its tail sits at (x1,y1) and its head at (x2,y2) */
 function arrowSprite(x1,y1,x2,y2,seed){
   const names=['doodle_arrow_a','doodle_arrow_b','doodle_arrow_c'].filter(k=>A(k)); if(!names.length)return false;
   const nm=names[seed%names.length], d=ART[nm], im=A(nm), tw=d.tail[0]*d.w,tH=d.tail[1]*d.h, vx=(d.head[0]-d.tail[0])*d.w, vy=(d.head[1]-d.tail[1])*d.h;
   const L=Math.hypot(x2-x1,y2-y1), sc=L/Math.hypot(vx,vy), flip=(seed>>2)%2?1:-1;
   ctx.save(); ctx.translate(x1,y1); ctx.rotate(Math.atan2(y2-y1,x2-x1)); ctx.scale(sc,sc*flip); ctx.rotate(-Math.atan2(vy,vx));
-  ctx.globalAlpha=.8; ctx.drawImage(im,-tw,-tH,d.w,d.h); ctx.restore(); return true;
+  ctx.globalAlpha*=.8; ctx.drawImage(im,-tw,-tH,d.w,d.h); ctx.restore(); return true;
 }
 function drawNote(n){
   const ny=n.y-cam; if(ny<-80||ny>H+60)return;
-  const r=mulberry(n.seed*17+boilK), fs=Math.max(17,22*S);
-  ctx.save(); ctx.font=HAND(fs); ctx.fillStyle=n.col; ctx.strokeStyle=n.col; ctx.lineCap='round';
-  const tw=ctx.measureText(n.text).width;
-  let x=n.side?shaftR-16*S-tw:shaftL+16*S;
+  const r=mulberry(n.seed*17+boilK), fs=n.fs||noteFs();
+  ctx.save(); ctx.font=NOTE_FONT(fs); ctx.fillStyle=n.col; ctx.strokeStyle=n.col; ctx.lineCap='round';
+  const tw=ctx.measureText(n.text).width, x=clamp(shaftL+n.fx*shaftW,shaftL+6*S,shaftR-6*S-tw);
+  // a drifting obstacle or Santa moving over the note: the note fades out until the way is clear
+  const box=[x-4,ny-fs-2,x+tw+4,ny+fs*.5], blocked=overlap(box,santaBox())||obs.some(o=>!o.dead&&overlap(box,obsBox(o,false,true)));
+  n.a+=((blocked?0:1)-n.a)*.2; if(n.a<.02){ctx.restore();return;}
+  ctx.globalAlpha=n.a;
   if(n.target&&!n.target.dead){
-    const tp=targetPoint(n.target);
-    x=n.side?Math.min(shaftR-16*S-tw,shaftL+shaftW*.55):Math.max(shaftL+16*S,shaftL+shaftW*.45-tw);
-    const sx=n.side?x-6:x+tw+6, sy=ny-fs*.3;
+    const tp=targetPoint(n.target), left=tp.x<x+tw/2, sx=left?x-6:x+tw+6, sy=ny-fs*.3;
     const ex=tp.x+(sx<tp.x?-1:1)*tp.r*.6, ey=tp.y-6;
     if(Math.hypot(ex-sx,ey-sy)>30&&!arrowSprite(sx,sy,ex,ey,n.seed)) sArrow(ctx,sx,sy,ex,ey,r,1.5,.8);
   }
-  ctx.translate(x+tw/2,ny); ctx.rotate(n.rot); ctx.globalAlpha=.88;
+  ctx.translate(x+tw/2,ny); ctx.rotate(n.rot); ctx.globalAlpha=n.a*.9;
   ctx.fillText(n.text,-tw/2,0);
-  if(n.ul)sLine(ctx,-tw/2,6,tw/2,5,r,1.4,.7);
+  if(n.ul)sLine(ctx,-tw/2,fs*.28,tw/2,fs*.25,r,1.2,.7);
   ctx.restore();
 }
 function drawKey(x,y,r){
