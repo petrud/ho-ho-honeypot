@@ -39,6 +39,7 @@ The goal is press coverage (Wired, Mashable and similar) with a story that is fu
 - Asset processing: Python 3 with Pillow, scripts in `tools/`.
 - Check current platform limits and pricing yourself; do not assume them.
 - Confirm the production domain with the Valtech owner before any production deploy.
+- Local trap development: `npx wrangler dev --env staging`. Production is not deployable until the domain and real D1 id are confirmed.
 
 ## Target repo structure
 ```

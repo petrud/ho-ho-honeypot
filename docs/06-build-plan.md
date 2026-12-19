@@ -17,7 +17,7 @@ Today is 18 December 2026. Realistic target: trap and counter live within 1–2 
 
 ## First prompts for Claude Code
 1. "Read CLAUDE.md and every file in docs/. Then summarise the project back to me in ten lines and list anything unclear before writing code."
-2. "Scaffold the repo structure from CLAUDE.md. Set up the Worker with a staging environment. Don't deploy yet; show me the dry run."
+2. "Scaffold the repo structure from CLAUDE.md. Set up the Worker with a staging environment. Local dev uses `npx wrangler dev --env staging`. Don't deploy yet; show me the dry run."
 3. "Build milestone 1 from docs/04: lures, chimney floors, fake key, honeypot, classification with unit tests, stats API, rate limits and caps. Deploy to staging and give me test commands that simulate a crawler, a user-initiated fetcher and a human."
 4. "Port the prototype into src/site/game as modules with no change in feel. Add the asset loader and manifest from docs/05, with every asset falling back to the current code drawing."
 5. "Write tools/process_assets.py following docs/05. Run it on whatever is in assets/raw and show me before-and-after previews."
