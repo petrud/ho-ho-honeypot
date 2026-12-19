@@ -12,6 +12,35 @@ import { evaluateCaps, utcHour } from "./caps.js";
 export const FLUSH_AFTER = 8;
 export const FLUSH_MS = 2000;
 
+function unpackPending(payload) {
+  const parsed = JSON.parse(payload);
+  if (parsed && parsed.event) return parsed;
+  return { event: parsed, aggDelta: null, uaDelta: null };
+}
+
+function diffPending(before, after) {
+  const aggDelta = {};
+  for (const [name, value] of Object.entries(after.pendingAgg || {})) {
+    const delta = value - (before.pendingAgg[name] || 0);
+    if (delta) aggDelta[name] = delta;
+  }
+  const uaDelta = {};
+  for (const [uaFamily, row] of Object.entries(after.pendingUa || {})) {
+    const previous = before.pendingUa[uaFamily] || {
+      visits_delta: 0,
+      deepest_floor: 0,
+    };
+    const visits = (row.visits_delta || 0) - (previous.visits_delta || 0);
+    if (visits || row.deepest_floor !== previous.deepest_floor) {
+      uaDelta[uaFamily] = {
+        visits_delta: visits,
+        deepest_floor: row.deepest_floor || 0,
+      };
+    }
+  }
+  return { aggDelta, uaDelta };
+}
+
 function addCursorWrites(target, cursor) {
   target.sqlRowsWritten =
     (target.sqlRowsWritten || 0) + (Number(cursor?.rowsWritten) || 0);
@@ -89,7 +118,8 @@ export class TrapState extends DurableObject {
         );
         CREATE TABLE IF NOT EXISTS flush_meta (
           id INTEGER PRIMARY KEY CHECK (id = 1),
-          flush_id TEXT
+          flush_id TEXT,
+          flush_seq INTEGER
         );
         CREATE TABLE IF NOT EXISTS write_stats (
           id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -102,6 +132,13 @@ export class TrapState extends DurableObject {
       `);
       this.loadWriteStats();
       this.writeStatsReady = true;
+      this.flushing = false;
+      this.flushQueued = false;
+      try {
+        this.sql("ALTER TABLE flush_meta ADD COLUMN flush_seq INTEGER");
+      } catch {
+        // The column is already present on new objects.
+      }
       await this.loadAggregatesFromD1();
     });
   }
@@ -224,7 +261,7 @@ export class TrapState extends DurableObject {
     state.newUniques = [];
     state.pendingEvents = this.sql(
       "SELECT payload FROM pending_events ORDER BY seq ASC",
-    ).map((row) => JSON.parse(row.payload));
+    ).map((row) => unpackPending(row.payload).event);
     for (const row of this.sql("SELECT name, delta FROM pending_agg")) {
       state.pendingAgg[row.name] = row.delta;
     }
@@ -236,8 +273,95 @@ export class TrapState extends DurableObject {
         deepest_floor: row.deepest_floor,
       };
     }
-    const meta = this.sql("SELECT flush_id FROM flush_meta WHERE id = 1")[0];
+    const meta = this.sql(
+      "SELECT flush_id, flush_seq FROM flush_meta WHERE id = 1",
+    )[0];
     state.flushId = meta?.flush_id || null;
+    state.flushSeq = meta?.flush_seq || null;
+    return state;
+  }
+
+  pendingRows() {
+    return this.sql(
+      "SELECT seq, payload FROM pending_events ORDER BY seq ASC",
+    ).map((row) => ({ seq: row.seq, ...unpackPending(row.payload) }));
+  }
+
+  maxPendingSeq() {
+    return this.sql("SELECT MAX(seq) AS n FROM pending_events")[0]?.n || 0;
+  }
+
+  pendingCount() {
+    return this.sql("SELECT COUNT(*) AS n FROM pending_events")[0]?.n || 0;
+  }
+
+  rebuildPendingDeltas() {
+    this.sql("DELETE FROM pending_agg");
+    this.sql("DELETE FROM pending_ua");
+    const pendingAgg = {};
+    const pendingUa = {};
+    for (const row of this.pendingRows()) {
+      for (const [name, delta] of Object.entries(row.aggDelta || {})) {
+        pendingAgg[name] = (pendingAgg[name] || 0) + delta;
+      }
+      for (const [uaFamily, delta] of Object.entries(row.uaDelta || {})) {
+        const current = pendingUa[uaFamily] || {
+          visits_delta: 0,
+          deepest_floor: 0,
+        };
+        current.visits_delta += delta.visits_delta || 0;
+        current.deepest_floor = Math.max(
+          current.deepest_floor,
+          delta.deepest_floor || 0,
+        );
+        pendingUa[uaFamily] = current;
+      }
+    }
+    for (const [name, delta] of Object.entries(pendingAgg)) {
+      this.sql("INSERT INTO pending_agg (name, delta) VALUES (?, ?)", name, delta);
+    }
+    for (const [uaFamily, row] of Object.entries(pendingUa)) {
+      this.sql(
+        "INSERT INTO pending_ua (ua_family, visits_delta, deepest_floor) VALUES (?, ?, ?)",
+        uaFamily,
+        row.visits_delta,
+        row.deepest_floor,
+      );
+    }
+  }
+
+  snapshotForFlush(maxSeq) {
+    const state = this.loadCounter();
+    const rows = this.pendingRows().filter((row) => row.seq <= maxSeq);
+    state.pendingEvents = rows.map((row) => row.event);
+    state.pendingAgg = {};
+    state.pendingUa = {};
+    for (const row of rows) {
+      for (const [name, delta] of Object.entries(row.aggDelta || {})) {
+        state.pendingAgg[name] = (state.pendingAgg[name] || 0) + delta;
+      }
+      for (const [uaFamily, delta] of Object.entries(row.uaDelta || {})) {
+        const current = state.pendingUa[uaFamily] || {
+          visits_delta: 0,
+          deepest_floor: 0,
+        };
+        current.visits_delta += delta.visits_delta || 0;
+        current.deepest_floor = Math.max(
+          current.deepest_floor,
+          delta.deepest_floor || 0,
+        );
+        state.pendingUa[uaFamily] = current;
+      }
+    }
+    if (rows.some((row) => !row.aggDelta)) {
+      const fallback = this.loadCounter();
+      state.pendingAgg = fallback.pendingAgg;
+      state.pendingUa = fallback.pendingUa;
+      state.pendingEvents = fallback.pendingEvents.filter((_, index) => {
+        const seq = this.pendingRows()[index]?.seq;
+        return seq <= maxSeq;
+      });
+    }
     return state;
   }
 
@@ -273,56 +397,75 @@ export class TrapState extends DurableObject {
     }
     state.newUniques = [];
 
-    const pendingCount = this.sql(
-      "SELECT COUNT(*) AS n FROM pending_events",
-    )[0]?.n;
-    if (state.pendingEvents.length === 0) {
-      this.sql("DELETE FROM pending_events");
-      this.sql("DELETE FROM pending_agg");
-      this.sql("DELETE FROM pending_ua");
-    } else if (pendingCount === 0) {
-      for (const event of state.pendingEvents) {
-        this.sql(
-          "INSERT INTO pending_events (payload) VALUES (?)",
-          JSON.stringify(event),
-        );
-      }
-    } else if (state.pendingEvents.length > pendingCount) {
-      const fresh = state.pendingEvents.slice(pendingCount);
-      for (const event of fresh) {
-        this.sql(
-          "INSERT INTO pending_events (payload) VALUES (?)",
-          JSON.stringify(event),
-        );
-      }
-    }
-
-    if (state.pendingEvents.length > 0) {
-      this.sql("DELETE FROM pending_agg");
-      for (const [name, delta] of Object.entries(state.pendingAgg)) {
-        this.sql(
-          "INSERT INTO pending_agg (name, delta) VALUES (?, ?)",
-          name,
-          delta,
-        );
-      }
-      this.sql("DELETE FROM pending_ua");
-      for (const [uaFamily, row] of Object.entries(state.pendingUa)) {
-        this.sql(
-          "INSERT INTO pending_ua (ua_family, visits_delta, deepest_floor) VALUES (?, ?, ?)",
-          uaFamily,
-          row.visits_delta,
-          row.deepest_floor,
-        );
-      }
-    }
-
-    this.sql("DELETE FROM flush_meta");
-    if (state.flushId) {
+    this.sql("DELETE FROM pending_agg");
+    for (const [name, delta] of Object.entries(state.pendingAgg)) {
       this.sql(
-        "INSERT INTO flush_meta (id, flush_id) VALUES (1, ?)",
-        state.flushId,
+        "INSERT INTO pending_agg (name, delta) VALUES (?, ?)",
+        name,
+        delta,
       );
+    }
+    this.sql("DELETE FROM pending_ua");
+    for (const [uaFamily, row] of Object.entries(state.pendingUa)) {
+      this.sql(
+        "INSERT INTO pending_ua (ua_family, visits_delta, deepest_floor) VALUES (?, ?, ?)",
+        uaFamily,
+        row.visits_delta,
+        row.deepest_floor,
+      );
+    }
+  }
+
+  persistLiveCounts(state) {
+    for (const [name, value] of Object.entries(state.aggregates)) {
+      this.sql(
+        `INSERT INTO aggregates (name, value) VALUES (?, ?)
+         ON CONFLICT(name) DO UPDATE SET value = excluded.value`,
+        name,
+        value,
+      );
+    }
+    for (const [uaFamily, row] of Object.entries(state.uaStats)) {
+      this.sql(
+        `INSERT INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)
+         ON CONFLICT(ua_family) DO UPDATE SET
+           visits = excluded.visits,
+           deepest_floor = excluded.deepest_floor`,
+        uaFamily,
+        row.visits,
+        row.deepest_floor,
+      );
+    }
+    for (const key of state.newUniques) {
+      const [day, visitorHash, metric] = key.split("|");
+      this.sql(
+        `INSERT OR IGNORE INTO daily_uniques (day, visitor_hash, metric)
+         VALUES (?, ?, ?)`,
+        day,
+        visitorHash,
+        metric,
+      );
+    }
+    state.newUniques = [];
+  }
+
+  persistFlushMeta(flushId, flushSeq) {
+    this.sql("DELETE FROM flush_meta");
+    if (flushId) {
+      this.sql(
+        "INSERT INTO flush_meta (id, flush_id, flush_seq) VALUES (1, ?, ?)",
+        flushId,
+        flushSeq,
+      );
+    }
+  }
+
+  async ensureAlarm() {
+    const alarm = await this.ctx.storage.getAlarm();
+    if (!alarm) {
+      await this.ctx.storage.setAlarm(Date.now() + FLUSH_MS);
+      this.setAlarmCalls += 1;
+      this.persistWriteStats();
     }
   }
 
@@ -526,30 +669,79 @@ export class TrapState extends DurableObject {
     await this.ready;
     const state = this.loadCounter();
     this.rememberSeenUniques(state, event);
+    const before = {
+      pendingAgg: { ...state.pendingAgg },
+      pendingUa: structuredClone(state.pendingUa),
+    };
     applyEvent(state, event);
+    const deltas = diffPending(before, state);
+    this.sql(
+      "INSERT INTO pending_events (payload) VALUES (?)",
+      JSON.stringify({
+        event,
+        aggDelta: deltas.aggDelta,
+        uaDelta: deltas.uaDelta,
+      }),
+    );
+    this.persistLiveCounts(state);
     this.saveCounter(state);
 
-    if (state.pendingEvents.length >= FLUSH_AFTER) {
+    if (this.pendingCount() >= FLUSH_AFTER) {
       await this.flush();
     } else {
-      const alarm = await this.ctx.storage.getAlarm();
-      if (!alarm) {
-        await this.ctx.storage.setAlarm(Date.now() + FLUSH_MS);
-        this.setAlarmCalls += 1;
-        this.persistWriteStats();
-      }
+      await this.ensureAlarm();
     }
+  }
+
+  async flushOnce() {
+    const maxSeq = this.maxPendingSeq();
+    const meta = this.sql(
+      "SELECT flush_id, flush_seq FROM flush_meta WHERE id = 1",
+    )[0];
+    if (!maxSeq && !meta?.flush_id) return { flushedSeq: 0 };
+
+    const flushSeq = meta?.flush_seq || maxSeq;
+    const flushId = meta?.flush_id || crypto.randomUUID();
+    this.persistFlushMeta(flushId, flushSeq);
+
+    const snapshot = this.snapshotForFlush(flushSeq);
+    snapshot.flushId = flushId;
+    await flushCounter(snapshot, this.d1Adapter(), () => flushId);
+
+    this.sql("DELETE FROM pending_events WHERE seq <= ?", flushSeq);
+    this.persistFlushMeta(null, null);
+    this.rebuildPendingDeltas();
+    return { flushedSeq: flushSeq };
   }
 
   async flush() {
     await this.ready;
-    const state = this.loadCounter();
-    if (!hasPending(state)) return;
-    this.saveCounter({ ...state, flushId: state.flushId || crypto.randomUUID() });
-    const locked = this.loadCounter();
-    await flushCounter(locked, this.d1Adapter(), () => crypto.randomUUID());
-    this.saveCounter(locked);
-    if (!hasPending(locked)) await this.ctx.storage.deleteAlarm();
+    if (this.flushing) {
+      this.flushQueued = true;
+      return;
+    }
+    this.flushing = true;
+    let failed = false;
+    try {
+      await this.flushOnce();
+    } catch (error) {
+      failed = true;
+      await this.ensureAlarm();
+      throw error;
+    } finally {
+      this.flushing = false;
+      const leftover = this.pendingCount() > 0;
+      if (!failed && (this.flushQueued || leftover)) {
+        this.flushQueued = false;
+        if (leftover) await this.flush();
+      } else if (leftover) {
+        this.flushQueued = false;
+        await this.ensureAlarm();
+      } else {
+        this.flushQueued = false;
+        await this.ctx.storage.deleteAlarm();
+      }
+    }
   }
 
   async alarm() {
