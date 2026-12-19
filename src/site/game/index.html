@@ -51,7 +51,7 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #gauge{right:14px; top:50%; margin-top:calc(min(62vh,470px)/-2); width:96px; height:min(62vh,470px); transform:rotate(1.2deg);}
 #gauge .num{position:absolute; top:20px; left:0; right:0; text-align:center; font-family:var(--hand-still); font-weight:700; font-size:22px; line-height:1; white-space:nowrap; color:var(--graphite);}
 #gauge .num small{font:700 14px var(--small); color:var(--soft);}
-#gauge .lvl{position:absolute; top:46px; left:4px; right:4px; text-align:center; font:700 17px/1 var(--hand-still); color:var(--redpencil); white-space:normal;}
+#gauge .lvl{position:absolute; top:46px; left:4px; right:4px; text-align:center; font:800 14px/1.05 var(--small); letter-spacing:.04em; color:var(--redpencil); white-space:normal;}
 #gauge .rl{position:absolute; left:0; right:0; top:82px; bottom:46px;}
 #gauge .rl svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible;}
 #gauge .fill{position:absolute; left:63px; width:11px; top:0; height:0; background:rgba(226,67,75,.7); border-radius:3px 4px 2px 5px;}
@@ -1179,8 +1179,8 @@ function render(){
   }
 
   if(bannerT>0&&state==='play'){      // LEVEL N written large across the wall for 2 s
-    const k=Math.min(1,(2-bannerT)/.3,bannerT/.5), fs=Math.min(130*S,shaftW*.94/(bannerText.length*.8));
-    ctx.save(); ctx.globalAlpha=.82*Math.max(0,k); ctx.translate((shaftL+shaftR)/2,H*.3); ctx.rotate(-.04); if(!reduce){const z=1+.08*(1-Math.min(1,(2-bannerT)/.3)); ctx.scale(z,z);}
+    const k=Math.min(1,(2-bannerT)/.3,bannerT/.5), fs0=100; ctx.save(); ctx.font=HAND(fs0); const mw=ctx.measureText(bannerText).width; ctx.restore(); const bx1=W<=900?Math.min(shaftR,W-112):shaftR, bw=bx1-shaftL, fs=Math.min(130*S,fs0*bw*.9/mw);   // on a phone the depth strip covers the right edge, so the banner sits left of it
+    ctx.save(); ctx.globalAlpha=.82*Math.max(0,k); ctx.translate((shaftL+bx1)/2,H*.3); ctx.rotate(-.04); if(!reduce){const z=1+.08*(1-Math.min(1,(2-bannerT)/.3)); ctx.scale(z,z);}
     ctx.font=HAND(fs); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=PENCIL_RED; ctx.fillText(bannerText,0,0); ctx.restore();
   }
   for(const n of notes)drawNote(n);

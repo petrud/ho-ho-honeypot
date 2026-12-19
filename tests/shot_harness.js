@@ -20,6 +20,12 @@ setTimeout(async()=>{
       cam=700; t=h==='win'?3.45:h==='front'?3.6:1.7; boilK=0; render();
     }
     else if(sc==='boost'){document.getElementById('bStart').click();invuln=1e9;tx=W/2;ty=H*.34;step(2);boost();step(.35);}
+    else if(sc==='level1'||sc==='level3'||sc==='pill'){
+      document.getElementById('bStart').click(); tx=W/2; ty=H*.34; invuln=1e9; keepInv=true;
+      if(sc==='level1'){while(cam<1500&&state==='play'){step(.2);tx=W/2+Math.sin(t*.7)*shaftW*.2;} step(.1);}
+      else if(sc==='level3'){cam=200*PPM-40; obs=[]; notes=[]; nextY=cam+H+300; nextNoteY=cam+H+900; step(.5);}
+      else {cam=150*PPM; obs=[]; notes=[]; nextY=cam+H+3000; nextNoteY=cam+H+3000; tx=W/2-shaftW*.18; step(.4); obs.push({t:'pickup',u:.62,y:cam+H*.5,art:'pill',seed:seedN++,tutor:true}); queueNote({y:cam+H*.5-60,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:obs[obs.length-1],seed:seedN++}); step(.15);}
+    }
     else if(sc==='mid'||sc==='over'||sc==='win'){
       document.getElementById('bStart').click(); tx=W/2+shaftW*.12; ty=H*.34;
       invuln=1e9; keepInv=true; while(cam/PPM<depth&&state==='play'){step(.25);tx=W/2+Math.sin(t*.7)*shaftW*.25;}
