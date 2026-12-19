@@ -106,6 +106,13 @@ async function run(){
       startGame(); obs=[]; nextY=cam+H+6000; update(DT); const b0=bannerT>1.9&&bannerText==='LEVEL 1'; cam=2*100*PPM+10; update(DT); const b3=bannerText==='LEVEL 3'&&bannerT>1.9&&document.getElementById('glvl').textContent==='LEVEL 3';
       for(let k=0;k<Math.round(2.1/DT);k++){invuln=1e9;update(DT);} ok('levels: the banner shows LEVEL N for 2 s, the ruler label follows',b0&&b3&&bannerT<=0,bannerText+' '+bannerT.toFixed(2));
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // chill pill: +1 life, calm face, 20% slower for 3 s; placeholder art is drawn in code
+      startGame(); obs=[]; nextY=cam+H+6000; cam=150*PPM; lives=1; renderHats(); faceT=0; const p=pts[1];
+      obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'pill',seed:seedN++}); invuln=1e9; update(DT);
+      const got=lives===2&&chillT>2.9&&faceNow()===null; let sp=0; for(let k=0;k<150;k++){update(DT);} sp=speed; const base=fallSpeed(cam/PPM);
+      ok('pill: +1 life, calm face, and 3 s of speed 20% slower',got&&Math.abs(sp/(base*.8)-1)<.04&&A('pill')&&!!ART.pill.circles.length,'lives '+lives+' chill '+chillT.toFixed(2)+' speed '+sp.toFixed(0)+' vs '+(base*.8).toFixed(0));
+      for(let k=0;k<60;k++)update(DT); ok('pill: the effect ends after 3 s',chillT<=0&&faceNow()!=='panic');
+      startGame(); obs=[]; nextY=cam+H+6000; }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){
       startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;

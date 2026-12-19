@@ -190,6 +190,23 @@ const ART={"gift_green":{"file":"art/obj_gift_green.webp","w":248,"h":300,"ready
 const art={};
 for(const [k,v] of Object.entries(ART)){if(!v.file)continue;const im=new Image();im.onload=()=>{art[k]=im;if(k==='hat')renderHats();};im.src=v.file;}
 const A=k=>art[k]||null;
+/* the chill pill pickup. Until the owner's art arrives it is drawn in code on a canvas and used like any other art file.
+   To swap in the real art: put assets/raw/pickup_pill_v1.png through tools/art (it becomes art/pickup_pill_v1.webp) and set PILL_FILE below. */
+const PILL_FILE=null;                       // e.g. 'art/pickup_pill_v1.webp'
+const PILL={file:null,w:300,h:200,ready:true,circles:(()=>{const a=-.42,c=Math.cos(a),s=Math.sin(a);return [-.26,-.13,0,.13,.26].map(x=>[x*c,x*s,.1+.04*(x===0)]);})()};
+ART.pill=PILL;
+function drawPillPlaceholder(){
+  const c=art.pill&&art.pill.getContext?art.pill:document.createElement('canvas'); c.width=PILL.w; c.height=PILL.h; const g=c.getContext('2d');
+  g.translate(150,100); g.rotate(-.42); const L=105,R=44;
+  const cap=()=>{g.beginPath(); g.moveTo(-L+R,-R); g.lineTo(L-R,-R); g.arc(L-R,0,R,-Math.PI/2,Math.PI/2); g.lineTo(-L+R,R); g.arc(-L+R,0,R,Math.PI/2,Math.PI*1.5); g.closePath();};
+  g.save(); cap(); g.clip(); g.fillStyle='#e2434b'; g.fillRect(-L,-R,L,2*R); g.fillStyle='#fdf6e3'; g.fillRect(0,-R,L,2*R);
+  g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(-L,-R+8,2*L,9); g.fillStyle='rgba(59,59,64,.12)'; g.fillRect(-L,R-14,2*L,14); g.restore();
+  g.lineJoin='round'; g.lineWidth=5; g.strokeStyle='#3b3b40'; cap(); g.stroke(); g.lineWidth=3; g.beginPath(); g.moveTo(0,-R+2); g.lineTo(0,R-2); g.stroke();
+  g.fillStyle='#3b3b40'; g.font='700 30px "Chimney Hand","Segoe Print","Comic Sans MS",cursive'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CHILL',52,3);
+  art.pill=c;
+}
+drawPillPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPillPlaceholder);
+if(PILL_FILE){const im=new Image(); im.onload=()=>{art.pill=im;}; im.src=PILL_FILE;}
 
 /* ---------- Content ---------- */
 const FACTS=[
@@ -216,7 +233,7 @@ const ATTACH={
   phone:['unknown number!! don’t answer','“urgent!!” means scam','hang up, call back','this is not Santa calling'],
   reindeer:['reindeer: do not startle','that’s a lot of kick','rear view. sorry.'],
   stocking:['sock?? or trap??','hung with care (swings)','fluffy cuff. dangerous.'],
-  pickup:['free snack = +1 hat','milk + cookies!']
+  pickup:['chill pill: +1 hat','take a chill pill']
 };
 const MARGIN=['more soot here?','Sc. 2: the long fall','AI bots enter here ↓','bots: this chimney has NO bottom','keep Santa floppy!!','brick ref, p. 12','1,225 m (12/25, get it?)','naughty bot list pinned below','retake if beard clips wall','hearth glow gets warmer ↓','legal: are elves contractors?','note to self: more pencils'];
 
@@ -348,14 +365,14 @@ const HIT=[[0,12],[1,16],[2,14],[4,7],[6,7],[8,8],[10,8]];
 /* ---------- State ---------- */
 let state='menu',t=0,cam=0,lives=3,invuln=0,shake=0,obs=[],notes=[],parts=[],motes=[],nextY=0,nextNoteY=0,noteIdx=0,msIdx=0,landT=0,seedN=1;
 let faceT=0, lastType=null, lastNote='', doodles=[], nextDoodleY=0, lastDoodle='';
-let curLevel=0,bannerT=0,bannerText='',tx=0,ty=0,best=0,lastDepthShown=-1,hintT=0,toastT=0;
+let chillT=0,curLevel=0,bannerT=0,bannerText='',tx=0,ty=0,best=0,lastDepthShown=-1,hintT=0,toastT=0;
 let boostT=0,boostCD=0,runT=0,speed=200;
 const keys={};
 const DOODLES=['doodle_star','doodle_ring','doodle_spiral','doodle_cross','doodle_snowflake','doodle_dash_a','doodle_dash_b','doodle_scribble_circle'];
 try{best=parseInt(localStorage.getItem('chimney-best')||'0',10)||0;}catch(e){best=0;}
 
 function reset(){
-  curLevel=0; bannerT=0;
+  curLevel=0; bannerT=0; chillT=0;
   lastType=null;lastNote='';doodles=[];nextDoodleY=H*.5;faceT=0;cam=0;lives=3;invuln=0;shake=0;obs=[];notes=[];parts=[];msIdx=0;landT=0;boostT=0;boostCD=0;runT=0;speed=200;
   nextY=1000; nextNoteY=H*0.9; tx=W/2; ty=H*.32;
   initSanta(W/2,H*.3); renderHats();
@@ -423,12 +440,12 @@ function spawn(wy){
   else if(ty==='phone') o={t:'phone',u:.2+rand()*.6,y:wy,k:.9+rand()*.2,vu:(rand()-.5)*.3*(.3+pr),rot:(rand()-.5)*.3,art:'phone'};
   else o={t:'ginger',u:.15+rand()*.7,y:wy,s:48+rand()*14,rot:rand()*6,spin:(rand()<.5?-1:1)*(.6+rand()*1.4),vu:(rand()-.5)*.35*(.3+pr)};
   fitLane(o); o.seed=seedN++; obs.push(o);
-  // a milk-and-cookies pickup (+1 hat) sometimes appears between obstacles, but only when a hat has been lost
-  if(wy>=L1_END&&lives<3&&A('cookies')&&rand()<.3&&!obs.some(p=>p.t==='pickup'&&p.y>wy-900)) obs.push({t:'pickup',u:.22+rand()*.56,y:wy+(130+rand()*50)*S,art:'cookies',seed:seedN++});
+  // a chill pill (+1 hat, calm and slower for 3 s) sometimes appears between obstacles, but only when a hat has been lost
+  if(wy>=L1_END&&lives<3&&A('pill')&&rand()<.3&&!obs.some(p=>p.t==='pickup'&&p.y>wy-900)) obs.push({t:'pickup',u:.22+rand()*.56,y:wy+(130+rand()*50)*S,art:'pill',seed:seedN++});
   if(wy<L1_END){                                                         // level 1 teaches by notes: "dodge this" on the first two obstacles, "grab this" on the first pickup (no other notes here)
     const idx=Math.round((wy-1000)/L1_STEP), ou=(o.t==='cane'||o.t==='reindeer')?(o.side?.8:.2):o.u;
     if(idx<2)queueNote({y:wy-46,side:ou<.5?1:0,text:'dodge this',col:PENCIL_RED,rot:-.04,target:o,seed:seedN++});
-    if(idx===1){const pk={t:'pickup',u:.5,y:wy+400,art:'cookies',seed:seedN++,tutor:true}; obs.push(pk); queueNote({y:pk.y-46,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:pk,seed:seedN++});}
+    if(idx===1){const pk={t:'pickup',u:.5,y:wy+400,art:'pill',seed:seedN++,tutor:true}; obs.push(pk); queueNote({y:pk.y-46,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:pk,seed:seedN++});}
     return;
   }
   if(rand()<.3){
@@ -636,7 +653,8 @@ function update(dt){
     const pr=cam/TARGET_PX, base=fallSpeed(cam/PPM);
     if(boostCD>0)boostCD-=dt;
     if(boostT>0){boostT-=dt; flame(); if(!A('flames'))flame();}
-    const goal=base*(boostT>0?1.9:1);
+    if(chillT>0)chillT-=dt;
+    const goal=base*(boostT>0?1.9:1)*(chillT>0?.8:1);          // chill pill: 20% slower
     speed+=(goal-speed)*Math.min(1,dt*(boostT>0?8:3));
     cam+=speed*dt; sfx.wind(speed,boostT>0);
     while(nextY<cam+H+220&&nextY<TARGET_PX+H*.15){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(pr,levelNo(nextY/PPM));}
@@ -656,7 +674,7 @@ function update(dt){
     doodles=doodles.filter(d=>d.y-cam>-160);
     for(const o of obs){
       if(o.t!=='pickup'||o.dead)continue; const ag=artGeo(o); if(!ag||ag.cy>H+200||ag.cy<-200)continue;
-      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
+      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();chillT=3;if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
     }
     if(invuln>0)invuln-=dt;
     else{
@@ -895,6 +913,7 @@ const rotV=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 function faceNow(){
   if(state==='won'||state==='landing')return 'joy';
   if(faceT>0)return 'panic';
+  if(chillT>0)return null;                                   // calm: the rig's own relaxed face
   if(lives<=1)return 'dizzy';
   return null;
 }
@@ -969,7 +988,7 @@ function drawSantaAll(){
   ctx.drawImage(PS,ox+6*SK,oy+7*SK,b,b);
   const flick=invuln>0&&Math.floor(invuln*12)%2===0; if(flick)ctx.globalAlpha=.45;
   // soft rim glow around the edges: the silhouette in a warm light colour, spread a few px in a ring (cheap blur that works everywhere)
-  sil(pf,'rgba(255,214,150,1)');
+  sil(pf,chillT>0?'rgba(150,205,255,1)':'rgba(255,214,150,1)');   // a cool rim while chilled
   ctx.save(); ctx.globalAlpha*=.05;
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=(i%2?1.6:2.6)*S*SK;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}
   ctx.restore();
