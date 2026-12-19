@@ -2,51 +2,110 @@
 
 Checked 19 December 2026 against Cloudflare’s current docs. Nothing in this report was deployed to production. Production config was not changed.
 
-The D1 write counts below were measured again on staging database `chimney-lab` after the incremental flush and the `events_source` index drop. Probe rows were deleted afterwards. Lab tier counts were left unchanged.
+Staging load test on `chimney-lab` and Worker `down-the-chimney-staging`: 2,000 trap requests, 10 at a time, delays 0 ms and a raised rate limit for that lab run only. Those two vars were restored afterwards. Production never received them.
 
 ## One-page summary for the Valtech owner
 
-Please approve **Workers Paid** before the trap is public. The plan starts at **$5 per month**. Staging can stay small. A public launch week cannot safely sit on the Free plan.
+Please approve **Workers Paid** before the trap is public. The plan starts at **$5 per month**. A public launch week cannot safely sit on the Free plan.
 
-The trap writes a database row for every counted visit. That is what keeps the counter honest. Those writes, not the pretty pages, drive the bill.
+The live staging measurement is **53.48 Durable Object SQLite rows written per trap request**, plus **0.08 `setAlarm()` calls**. Cloudflare bills each `setAlarm()` as one row written, so the billed figure is **53.56** per trap request. That is above the earlier planning figures of 12 and 40. D1 writes were **3.94 rows per stored event**.
 
-The counter now writes only the summary rows that changed. A 7-day launch at the recommended cap is still about **$5.15**. Uncapped traffic is cheaper than the old full rewrite, and it is still not safe to leave uncapped.
+The same load test also found a counter bug: 2,000 requests returned HTTP 200, but only **1,045** events were stored. Concurrent flushes can overwrite events that arrive while D1 is writing. Unique tier counts stayed at 1 because every request came from one lab address. The public counter is not safe to treat as complete until that flush race is fixed.
 
-If we cap trap traffic at **100,000 requests per day**:
+A 7-day launch at the current staging/production placeholder cap of **150,000 trap requests per day**, with no extra closed-page flood, is about **$11.54**. Almost all of the usage charge is Durable Object SQLite writes.
 
-- A 7-day launch week is about **$5.15**.
-- Almost all of that is the $5 subscription.
-- The live counter can still collect a week of real numbers.
+Closed pages after a cap still run the Worker on `/chimney/*` and `/santa-admin`. Those hits write no D1 events. They still count as Worker requests. At **10 million closed-page hits per day** for 7 days, the same week is about **$33.51**. At **50 million closed-page hits per day**, it is about **$134**. Caps on counted trap requests do not stop that flood.
 
-If traffic is **not** capped:
+To keep a worst case under **$40** for one launch week, with the measured write rates:
 
-| Trap requests per day | 7-day cost, current code | Main risk |
-|---|---|---|
-| 100,000 | about $5.15 | Fits the paid plan’s included usage |
-| 1,000,000 | about $237 if Durable Object SQLite writes match the planning estimate of 40 per trap request | Durable Object SQLite writes, which were not measured on a live object |
-| 10,000,000 | about $3,001 on that same estimate | Writes, and the database may fill its 10 GB limit |
+- Counted trap traffic alone: daily cap at most **225,000**. Hourly cap **28,125**. Campaign cap can stay **800,000**.
+- Counted traffic plus **10 million closed-page hits per day**: daily cap at most **167,000**.
+- Counted traffic plus **50 million closed-page hits per day**: **no trap cap keeps the week under $40**. Worker requests dominate. A Workers spending limit, or serving the closed page as a static asset, is required for that flood.
 
-These figures cover the trap Worker, its database, and its Durable Object. They do not include the later game site, tax, or a full month of uncapped traffic.
-
-The 1,000,000 and 10,000,000 rows are planning figures. D1 writes were measured. Durable Object SQLite writes were not. If those SQLite writes stay near the old planning figure of 12 per trap request, the same two weeks cost about **$41** and **$1,041**. Either way, a viral spike must not be able to run up a surprise bill.
+Recommended until the flush race and the write count are fixed: keep **Workers Paid**, set the daily trap cap to **100,000**, hourly **12,500**, campaign **800,000**, and set a Workers spending limit. A 7-day week at 100,000 counted requests is about **$5.15**. The same week plus 10 million closed-page hits per day is about **$27.00**.
 
 Please set all of the following before launch:
 
 1. **Workers Paid** on the Cloudflare account.
-2. Production caps: **100,000 trap requests per day**, **1,000 floors per visitor per day**.
-3. A **Workers spending limit of $5** and a **Durable Objects spending limit of $5**. These pause those products if charges after included usage reach the limit. They apply to the whole Cloudflare account, including staging.
-4. A **budget alert at $15** for the account. This emails you. It does not stop usage.
-5. A **D1 rows-written notification at 40 million**. D1 has no hard spending cap, so the daily trap cap is what actually stops database writes.
+2. Production caps: **100,000 trap requests per day**, **12,500 per hour**, **800,000 for the campaign**, **1,000 floors per visitor per day**. Revisit after the flush race is fixed and Durable Object writes are measured again.
+3. A **Workers spending limit** and a **Durable Objects spending limit**. These pause those products if charges after included usage reach the limit. They apply to the whole Cloudflare account, including staging.
+4. A **budget alert** for the account. This emails you. It does not stop usage.
+5. A **D1 rows-written notification**. D1 has no hard spending cap, so the daily trap cap is what actually stops database writes.
 
-Spending limits are a backstop. They are not an exact maximum invoice. Usage reporting can lag, and some charges continue during a pause. The daily trap cap is the control that keeps a spike inside the numbers above.
+Spending limits are a backstop. They are not an exact maximum invoice. Usage reporting can lag, and some charges continue during a pause.
 
 The trap wastes a rule-breaking bot’s time and records what happened. It does not stop hackers.
 
 ---
 
-## 1. Workers Paid limits and prices that matter
+## 1. Measured staging writes
 
-Sources, checked 19 December 2026:
+Sources for the live counters:
+
+- Durable Object SQL cursor `rowsWritten` / `rowsRead`, documented at [SQLite storage API](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/).
+- D1 `meta.rows_written` / `meta.rows_read`, documented at [D1 return objects](https://developers.cloudflare.com/d1/worker-api/return-object/).
+- `setAlarm()` billed as one row written, documented at [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+
+Load-test window, lab `/api/stats` `lab_writes`:
+
+| Counter | Before | After | Delta |
+|---|---|---|---|
+| Durable Object SQLite rows written | 1,212 | 108,175 | **106,963** |
+| Durable Object SQLite rows read | 2,546 | 216,159 | **213,613** |
+| D1 rows written | 209 | 4,331 | **4,122** |
+| D1 rows read | 41 | 1,680 | **1,639** |
+| `setAlarm()` calls | 21 | 176 | **155** |
+| HTTP 200 trap responses | | | **2,000** |
+| Events stored in D1 | 123 | 1,169 | **1,046**, of which **1,045** were `/santa-admin` after 14:24:20 UTC |
+
+Per trap request, **measured**:
+
+| Item | Value | Label |
+|---|---|---|
+| Durable Object SQLite rows written | 106,963 / 2,000 = **53.48** | measured |
+| `setAlarm()` calls | 155 / 2,000 = **0.08** | measured |
+| Billed Durable Object rows written, including `setAlarm()` | **53.56** | measured writes + documented alarm billing |
+| Durable Object SQLite rows read | 213,613 / 2,000 = **106.81** | measured |
+| D1 rows written per HTTP trap request | 4,122 / 2,000 = **2.06** | measured, and low because events were lost |
+| D1 rows written per stored event | 4,122 / 1,045 = **3.94** | measured |
+| Unique visitors | **1** | measured; Cloudflare sets `CF-Connecting-IP`, so one machine is one daily hash |
+
+The lab counter excludes the extra SQLite writes used only to persist these measurement totals. Production will not have that table.
+
+Cloudflare dashboard metrics were not readable from this session: the GraphQL Analytics API needs an Account Analytics token, and none was requested or used. `wrangler d1 info chimney-lab --env staging` later showed **1,810 rows written in 24h**. That dashboard figure had not yet caught up with the load test. Treat it as lagged, not as the load-test total.
+
+CPU p50/p99 were not remeasured in this run. The previous staging sample was p50 **0.74 ms** and p99 **2.53 ms**. Cost tables below still use **3 ms per Worker request** as an **estimated** planning figure.
+
+### Flush race found by the load test
+
+`record()` and `flush()` both `await`. `flush()` loads pending events, waits for the D1 batch, then writes that old snapshot back:
+
+```544:552:src/worker/trap-state.js
+  async flush() {
+    await this.ready;
+    const state = this.loadCounter();
+    if (!hasPending(state)) return;
+    this.saveCounter({ ...state, flushId: state.flushId || crypto.randomUUID() });
+    const locked = this.loadCounter();
+    await flushCounter(locked, this.d1Adapter(), () => crypto.randomUUID());
+    this.saveCounter(locked);
+    if (!hasPending(locked)) await this.ctx.storage.deleteAlarm();
+  }
+```
+
+A second request can `record()` during the D1 wait. The later `saveCounter(locked)` then drops that event. Sequential smoke tests did not hit this. The concurrent load test did.
+
+Proposed fix, not applied: after the D1 batch, reload pending state and clear only the events and deltas that belonged to the flush id. Do not write back a stale snapshot. Then rerun the 2,000-request load test and confirm 2,000 stored events.
+
+Because Durable Object writes per request are **53.56**, above 12, write-reduction options to consider after the race fix, not applied:
+
+1. Stop rewriting every aggregate and user-agent row on every request. Write a row only when that value changed.
+2. Keep rate, floor, and global counters, and delay summary writes until flush.
+3. Leave the write count as measured and lower the daily cap.
+
+## 2. Prices and Free-plan limits
+
+Checked 19 December 2026:
 
 - [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
 - [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
@@ -54,247 +113,150 @@ Sources, checked 19 December 2026:
 - [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
 - [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 - [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
-- [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/)
-- [Workers spending limits](https://developers.cloudflare.com/workers/platform/spend-management/)
-- [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/)
-- [D1 billing](https://developers.cloudflare.com/d1/observability/billing/)
 
-Workers Paid minimum charge: **$5 USD per month**. Included usage is monthly.
+Workers Paid minimum: **$5 per month**. Included usage is monthly.
 
-| Item | Workers Paid, current docs |
-|---|---|
-| Worker requests | 10 million included per month, then **$0.30 per additional million**. Paid has no daily request cap. |
-| Worker CPU time | 30 million CPU milliseconds included per month, then **$0.02 per additional million CPU milliseconds**. Default CPU limit **30 seconds** per invocation, configurable up to **5 minutes**. The 2–5 s chimney delay is waiting time, not CPU time. |
-| D1 rows read | First **25 billion / month** included, then **$0.001 / million rows**. |
-| D1 rows written | First **50 million / month** included, then **$1.00 / million rows**. |
-| D1 storage | First **5 GB** included, then **$0.75 / GB-month**. One D1 database can grow to **10 GB**. That 10 GB cap cannot be raised. |
-| Durable Object requests | **1 million / month** included, then **$0.15 / million**. This includes RPC calls and alarm invocations. Billable overage is rounded up to the next million. |
-| Durable Object duration | **400,000 GB-s / month** included, then **$12.50 / million GB-s**. Duration uses 128 MB of memory for the whole time the object is active. |
-| Durable Object SQLite rows written | First **50 million / month** included, then **$1.00 / million rows**. Each `setAlarm()` counts as one row written. Deletes count as writes. |
-| Durable Object SQLite rows read | First **25 billion / month** included, then **$0.001 / million rows**. |
-| Durable Object SQLite storage | **5 GB-month** included, then **$0.20 / GB-month**. One object can store up to **10 GB**. |
+| Item | Workers Paid | Workers Free |
+|---|---|---|
+| Worker requests | 10 million / month included, then **$0.30 / million**. Static asset requests are free and unlimited. | **100,000 / day** |
+| Worker CPU | 30 million CPU-ms / month included, then **$0.02 / million**. Free: **10 ms CPU** per invocation. | 10 ms CPU / request, 100,000 requests / day |
+| D1 rows written | 50 million / month included, then **$1.00 / million** | **100,000 / day** |
+| D1 rows read | 25 billion / month included, then **$0.001 / million** | **5 million / day** |
+| D1 database size | 10 GB, cannot be raised | 500 MB |
+| Durable Object requests | 1 million / month included, then **$0.15 / million** | **100,000 / day** |
+| Durable Object SQLite rows written | 50 million / month included, then **$1.00 / million**. `setAlarm()` counts as one row written. | **100,000 / day** |
+| Durable Object SQLite rows read | 25 billion / month included, then **$0.001 / million** | **5 million / day** |
+| Durable Object duration | 400,000 GB-s / month included, then **$12.50 / million GB-s** | **13,000 GB-s / day** |
 
-D1 write rule from the pricing page: an index adds another written row when a write includes the indexed column.
+Free daily limits reset at 00:00 UTC. Going over a Free limit errors. It does not serve the planned closed page.
 
-Measured on `chimney-lab` after the index drop:
-
-| Statement | `rows_written` |
-|---|---|
-| `INSERT` one `events` row | **3** (table row, primary key, `events_timestamp`) |
-| `INSERT` one `applied_flushes` row | **2** |
-| First `INSERT` of an `aggregates` or `ua_stats` row | **2** |
-| Additive `aggregates` update, or `updated_at` replace | **1** |
-| `ua_stats` update of visits and deepest floor | **1** |
-| `SELECT` of one `applied_flushes` id | **0** written, **1** read |
-| `DELETE` one probe row | **1** |
-
-### What I could not verify
-
-- Production CPU time. Production is not deployed. Staging’s last sample was p50 0.74 ms and p99 2.53 ms over 51 invocations. The cost tables below use **3 ms per Worker request** as a planning figure, not a production measurement.
-- Durable Object SQLite `rowsWritten` for our exact statements. Those counts live on the object’s SQL cursor. I did not change code to log them. Section 3 uses a conservative **40 SQLite writes per trap request**, counted from the statements the Durable Object now runs. The old report used 12.
-- Exact bytes per stored event. Storage notes use **400 bytes per event**, including indexes. That is an estimate.
-- Whether this Cloudflare account is already on Workers Paid.
-- The later game site on Pages. This report prices the trap only.
-- Tax, and any usage already on the account from other projects.
-
-## 2. What one trap request costs in the current code
-
-Canonical case: one successful `/chimney/{n}` request. Rate-limited and “closed for the night” requests also call the Durable Object twice and still write an event. A request that hits the global daily cap calls the Durable Object once and writes no event.
-
-### Durable Object requests
-
-`src/worker/index.js` calls the Durable Object twice:
-
-1. `admit()` for the rate limit, floor cap, and daily cap.
-2. `record()` for the event and the live counts.
-
-**One successful trap request = 2 Durable Object requests.**
-
-A later alarm is a third Durable Object request. Under steady low traffic the object sets a 2-second alarm, so alarms add up to **43,200 Durable Object requests per day**. After a batch of 8, the alarm is cleared. An empty alarm writes nothing. `/api/stats` is cached for 20 seconds and is not part of this per-trap count.
-
-### D1 rows
-
-The request itself usually writes **0 D1 rows**. The Durable Object keeps the event and the pending deltas in SQLite storage and flushes later:
-
-- after **8** pending events, or
-- after **2 seconds**, via the alarm.
-
-When that event is flushed, the measured cost is:
-
-| D1 write caused by the event | Rows written |
-|---|---|
-| Event table row | 1 |
-| Primary key on `id` | 1 |
-| Index `events_timestamp` | 1 |
-| **Event total** | **3** |
-
-Each flush also writes:
-
-| Flush overhead, already-counted crawler traffic | Rows written |
-|---|---|
-| `applied_flushes` id, so a retry cannot add the same deltas twice | 2 |
-| `updated_at` | 1 |
-| One or two `ua_stats` rows that changed | 1 each |
-| **Planning overhead used below** | **5** |
-
-A unique visitor, naughty, thief, or curious count adds one more aggregate write the first time that daily hash is seen in that tier. Repeat requests do not add that write. Deepest floor uses `MAX()`, and only sequential descents can raise it.
-
-Before this change, one event cost 4 D1 rows, and every flush rewrote every summary row: **66** D1 rows with the planning mix of 8 aggregate rows and 25 user-agent names. A flush of 8 repeat crawler floors cost **98** D1 rows. It now costs **29**. An empty alarm cost **66**. It now costs **0**.
-
-At 100,000 trap requests per day, one request now causes about **5.16** D1 rows: 3 for the event, plus a share of the 5-row flush overhead across 43,200 flushes. The old model was about **32.5**.
-
-The 30-day `events` table is required by `docs/04`. Repeat visits still create events. The live counter itself is the aggregate tables.
-
-`applied_flushes` rows are not deleted by the nightly purge. They are small next to the events table. They are included in the write counts above.
-
-## 3. Seven-day launch cost, current code
+## 3. Worst-case 7-day cost, including closed-page hits
 
 Assumptions:
 
-- Every request in the scenario is a trap request.
-- At 100,000 requests/day, traffic is about 1.16 requests/second, so flushes are driven by the 2-second alarm: **43,200 flushes/day**.
-- At 1,000,000 and 10,000,000 requests/day, traffic fills a batch of 8 before 2 seconds, so flushes are **requests / 8**. Continuous traffic does not add empty alarms.
-- Each flush writes 5 overhead rows, plus 3 D1 rows per event.
-- Worker CPU: 3 ms per request.
-- Durable Object SQLite writes: 40 per trap request, plus one per alarm. This part is estimated from the statements in `src/worker/trap-state.js`.
-- Duration: one Durable Object kept active for 7 × 86,400 seconds × 0.125 GB = **75,600 GB-s**, inside the 400,000 GB-s included amount.
+- Counted trap requests use the **measured** 53.56 billed Durable Object writes and **3.94** D1 writes per stored event. Using 3.94 rather than 2.06 is the honest worst case once the flush race is fixed.
+- Closed-page hits after a cap: **estimated** 0 extra D1 writes and 0 extra Durable Object writes once the isolate has cached the closed state. Each closed hit is still **1 Worker request**. That Worker-request count is the worst case for a flood.
+- CPU: **3 ms** per Worker request, **estimated**.
+- Duration: one Durable Object kept active for 7 × 86,400 × 0.125 GB = **75,600 GB-s**, inside the included 400,000 GB-s. **Estimated**.
 - Included monthly amounts are applied once. The rest of the month is treated as idle.
 - Add the **$5** subscription.
 
-### 100,000 trap requests per day
+### Counted trap traffic only, current placeholder cap 150,000 per day
 
-- Worker requests: `100,000 × 7 = 700,000`. Included. **$0**.
-- CPU: `700,000 × 3 = 2,100,000` ms. Included. **$0**.
-- D1 event writes: `700,000 × 3 = 2,100,000`.
-- Flushes: `43,200 × 7 = 302,400`. Overhead: `302,400 × 5 = 1,512,000`.
-- D1 writes total: `2,100,000 + 1,512,000 = 3,612,000`. Included. **$0**.
-- Durable Object requests: `700,000 × 2 + 302,400 = 1,702,400`. Overage `702,400`, rounded up to 1 million × $0.15 = **$0.15**.
-- Duration: included. **$0**.
-- Durable Object SQLite writes, estimated: `700,000 × 40 + 302,400 = 28,302,400`. Included. **$0**.
-- **Total: $5.00 + $0.15 = $5.15**.
+- Trap requests: `150,000 × 7 = 1,050,000`. Worker requests included. **$0**. **Estimated** from the cap.
+- D1 writes: `1,050,000 × 3.94 = 4,137,000`. Included. **$0**. **Estimated** from the measured per-event rate.
+- Durable Object requests: `1,050,000 × 2 + 1,050,000 / 8 = 2,231,250`. Overage rounded up to 2 million × $0.15 = **$0.30**. **Estimated**.
+- Durable Object SQLite writes: `1,050,000 × 53.56 = 56,238,000`. Overage `6,238,000 × $1 / million` = **$6.24**. **Estimated** from the measured per-request rate.
+- **Total: $5.00 + $0.30 + $6.24 = $11.54**.
 
-The old full-rewrite model for this same week was 22,758,400 D1 writes, still inside the included 50 million, and the same **$5.15**.
+### Closed-page flood after that cap
 
-### 1,000,000 trap requests per day
-
-- Worker requests: `1,000,000 × 7 = 7,000,000`. Included. **$0**.
-- CPU: `7,000,000 × 3 = 21,000,000` ms. Included. **$0**.
-- D1 event writes: `7,000,000 × 3 = 21,000,000`.
-- Flushes: `1,000,000 / 8 × 7 = 875,000`. Overhead: `875,000 × 5 = 4,375,000`.
-- D1 writes total: `21,000,000 + 4,375,000 = 25,375,000`. Included. **$0**.
-- Durable Object requests: `7,000,000 × 2 = 14,000,000`. Overage `13,000,000` × $0.15 / million = **$1.95**.
-- Duration: included. **$0**.
-- Durable Object SQLite writes, estimated: `7,000,000 × 40 = 280,000,000`. Overage `230,000,000` × $1 / million = **$230.00**.
-- **Total: $5.00 + $1.95 + $230.00 = $236.95**.
-
-If Durable Object SQLite writes are 12 per trap request, that line is `84,000,000`, overage **$34.00**, and the week is about **$40.95**. The old full-rewrite week was about **$97**, mostly D1.
-
-Storage estimate: `7,000,000 × 400` bytes ≈ 2.8 GB for the week. That fits in 10 GB. Thirty days at this rate would not: `30,000,000 × 400` bytes ≈ 12 GB.
-
-### 10,000,000 trap requests per day
-
-- Worker requests: `10,000,000 × 7 = 70,000,000`. Overage `60,000,000` × $0.30 / million = **$18.00**.
-- CPU: `70,000,000 × 3 = 210,000,000` ms. Overage `180,000,000` × $0.02 / million = **$3.60**.
-- D1 event writes: `70,000,000 × 3 = 210,000,000`.
-- Flushes: `10,000,000 / 8 × 7 = 8,750,000`. Overhead: `8,750,000 × 5 = 43,750,000`.
-- D1 writes total: `210,000,000 + 43,750,000 = 253,750,000`.
-- D1 overage: `253,750,000 − 50,000,000 = 203,750,000` × $1 / million = **$203.75**.
-- Durable Object requests: `70,000,000 × 2 = 140,000,000`. Overage `139,000,000` × $0.15 / million = **$20.85**.
-- Duration: included. **$0**.
-- Durable Object SQLite writes, estimated: `70,000,000 × 40 = 2,800,000,000`. Overage `2,750,000,000` × $1 / million = **$2,750.00**.
-- **Total: $5.00 + $18.00 + $3.60 + $203.75 + $20.85 + $2,750.00 = $3,001.20**.
-
-If Durable Object SQLite writes are 12 per trap request, that line is `840,000,000`, overage **$790.00**, and the week is about **$1,041.20**. The old full-rewrite week was about **$1,665**.
-
-Storage estimate: `70,000,000 × 400` bytes ≈ 28 GB. That is over the **10 GB** D1 database limit. At this rate the database can fill before the week ends, even if the bill is paid.
-
-### What still costs money after the flush change
-
-D1 is no longer the main launch-week risk at 100,000 or 1,000,000 requests per day. At 100,000 requests per day for **31 days**, D1 writes are about `31 × 516,000 = 15,996,000`, still inside the included 50 million. The old model gave about 101 million D1 writes for that month.
-
-Durable Object SQLite writes are the remaining uncertainty. On every counted request the object currently rewrites its aggregate table, its user-agent table, and the pending deltas. That is why the planning figure rose from 12 to 40. Those writes were not measured on a live object.
-
-## 4. Write savings that were kept, and savings that were refused
-
-These checks used the honesty rules in `docs/04` and `docs/01`. Public counts stay the same.
-
-| Change | Status | Why |
-|---|---|---|
-| Incremental summary updates | Done | Only changed rows are written. Unique tier counts still rise only on the first daily hash. Deepest floor still uses `MAX()` from sequential descents. |
-| Skip the summary rewrite when an alarm finds no pending events | Done | An empty flush writes nothing. |
-| Clear the 2-second alarm after a batch-of-8 flush | Done | Leftover events still flush on the next alarm if traffic stops mid-batch. |
-| Write a user-agent row only when visits or deepest floor change | Done | Jumps still do not raise the deepest floor. Rate-limited and closed attempts still do not update the leaderboard. |
-| Drop the `events_source` index | Done | Code, stats, cleanup, and tests were searched. Nothing filters or groups by `source`. The column stays. Staging uses `chimney-lab`. Production is configured for `chimney-wild`. |
-| Keep `events_timestamp` | Kept | The nightly 30-day purge deletes by timestamp. |
-| Store repeat-floor visits only in aggregates, not as events | Refused | `docs/04` keeps an `events` row for the audit trail and the 30-day retention. |
-| Stop writing events for rate-limited or closed attempts | Refused | Those attempts are counted on purpose. |
-
-## 5. Recommended production caps and billing controls
-
-Current production placeholders, not changed by this report:
-
-- `GLOBAL_DAILY_CAP = 50000` with the comment `REVISIT BEFORE LAUNCH`
-- `MAX_FLOORS_PER_DAY = 1000`
-
-### `GLOBAL_DAILY_CAP = 100000`
-
-This is the spike brake. After 100,000 trap requests in a UTC day, the Worker returns the closed/capped response and logs the alert. D1 has no spending limit, so this cap is what stops database writes.
-
-Why 100,000:
-
-- A 7-day launch at the cap stays near **$5.15** with the current code, including the higher Durable Object SQLite estimate.
-- Thirty days of events at 400 bytes is about 1.2 GB, inside the 10 GB database limit.
-- 50,000 would also be safe, and is the current placeholder. 100,000 leaves more room for a real crawl day without opening the 1,000,000/day cost case.
-
-Home page, `robots.txt`, `llms.txt`, and `/api/stats` do not count toward this trap cap. They still count as Worker requests. At this cap they remain inside the paid plan’s included 10 million requests for a launch month.
-
-### `MAX_FLOORS_PER_DAY = 1000`
-
-Keep 1,000. One visitor walking 1,000 floors is the trap doing its job: about 33 to 83 minutes of 2–5 s pages. That visitor can write at most 3,000 D1 event rows, which is small next to the daily cap. After 1,000 floors the visitor still gets “The chimney is closed for the night”, and the attempt is still counted.
-
-A lower value such as 250 would save writes from one persistent crawler, but it would also shorten the time-wasting. The daily global cap is the bill control. The per-visitor floor cap is the fairness and abuse control.
-
-### Spending limits, checked against current Cloudflare docs
-
-Checked 19 December 2026. A hard spending limit here means Cloudflare’s docs say the product can be paused or blocked when a dollar or usage threshold is reached. A notification or budget alert only emails. It does not stop usage.
-
-| Product | Hard spending limit? | What the docs say |
-|---|---|---|
-| Workers | **Yes.** | [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/): “Set spending limits for Workers and Durable Objects.” When a Workers limit is reached, Cloudflare blocks supported operations. [Workers spending limits](https://developers.cloudflare.com/workers/platform/spend-management/): the limit covers requests and CPU time after included usage, excludes the monthly subscription fee, and “is not an exact maximum bill.” [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) also point to this spending limit. |
-| Durable Objects | **Yes.** | Same billing page: Durable Objects have their own product-wide spending limit. Counted charges are requests, duration, and SQLite rows read and written. Stored data is excluded and can continue during a pause. [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) and [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/) both say to set a Durable Objects spending limit. |
-| D1 | **No hard spending limit found.** | [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/) lists Workers and Durable Objects, and says “Support for more products is coming soon.” [D1 billing](https://developers.cloudflare.com/d1/observability/billing/) offers notifications for rows read and rows written. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) says that on Paid, usage above the included amounts is billed. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) lists size and query limits, not a dollar spending cap. |
-| Whole account | **No.** Budget alerts email only. | [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/): “Budget alerts are informational only. They do not pause or limit usage.” [Usage-based billing](https://developers.cloudflare.com/billing/understand/usage-based-billing/) says the same for spending limits vs alerts. |
-
-What I could not verify:
-
-- Whether this Cloudflare account already has Workers or Durable Objects spending limits turned on. I did not open billing settings, and I did not ask for tokens.
-- Whether D1 usage notifications are available on this account’s plan. The D1 billing page says the notifications exist. The usage-based billing page says some notifications need Professional or higher.
-- Whether a spending limit would fire in time to stop a sudden spike. The docs say reporting and blocking take time, and a limit is not an exact invoice ceiling.
-- Any future D1 spending-limit feature. The current billing page says more products are coming soon.
-
-### What to ask the Valtech owner to set
-
-Cloudflare spending limits are account-wide. A limit on this account also covers the staging Worker. See [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/).
-
-| Control | Where | Suggested value | What it does |
+| Closed-page hits per day | 7-day Worker requests, including 1,050,000 counted | 7-day cost | Label |
 |---|---|---|---|
-| Workers Paid | Billing | On, before production | Removes the Free daily caps. $5/month minimum. |
-| Workers spending limit | Billing → Spend Management | **$5** | Hard limit for Workers request and CPU charges after included usage. Pauses Workers on the account. Does not include the $5 subscription. Does not include D1 or Durable Objects. [Workers spending limits](https://developers.cloudflare.com/workers/platform/spend-management/) |
-| Durable Objects spending limit | Billing → Spend Management | **$5** | Hard limit for Durable Object charges after included usage, except stored data. [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
-| Budget alert | Billing → Billable Usage | **$15** | Emails when account usage charges cross $15. Does not stop anything. [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) |
-| D1 rows-written notification | D1 billing / Notifications | **40 million rows** | Emails before the 50 million included writes are used up. D1 will keep writing after that. [D1 billing](https://developers.cloudflare.com/d1/observability/billing/) |
+| 1,000,000 | 8,050,000 | **$11.54** | estimated; still inside 10 million included Worker requests |
+| 10,000,000 | 71,050,000 | **$33.51** | estimated; Worker request and CPU overage appear |
+| 50,000,000 | 351,050,000 | **$134.31** | estimated; Worker requests dominate |
 
-Also add an email address on the Workers and Durable Objects spending limits. Dashboard limits do not send mail unless a notification address is set. [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/)
+Arithmetic for 10 million closed hits per day:
 
-These controls do **not** make a surprise bill impossible on their own:
+- Worker requests: `1,050,000 + 70,000,000 = 71,050,000`. Overage `61,050,000 × $0.30 / million` = **$18.31**.
+- CPU: `71,050,000 × 3 = 213,150,000` ms. Overage `183,150,000 × $0.02 / million` = **$3.66**.
+- D1 and Durable Object writes stay at the counted-cap amounts, because closed hits write no events.
+- **Total: $5.00 + $18.31 + $3.66 + $0.30 + $6.24 = $33.51**.
 
-- D1 has notifications, not a hard spending limit, in the current docs.
-- Workers and Durable Objects spending limits can lag, and they are not an exact invoice ceiling.
-- The production daily trap cap is required even after the billing limits are set, because it is the control that stops D1 writes.
+Arithmetic for 50 million closed hits per day:
 
-If the owner wants a stricter ceiling, keep `GLOBAL_DAILY_CAP` at **50,000** until production CPU and Durable Object SQLite writes have been measured. Do not launch with the cap unset.
+- Worker requests: `351,050,000`. Overage **$102.32**.
+- CPU: **$20.46**.
+- **Total: $134.31**.
 
-## 6. What this means for launch
+A campaign of **800,000** counted requests, with no closed-page flood, is about **$5.15**. **Estimated** from the measured write rates. The campaign cap alone does not bound a closed-page flood.
+
+## 4. Caps that keep the worst case under $40
+
+Budget for the launch week: **$50**. Worst case must stay under **$40**. Figures below are **estimated** from the measured write rates and the 3 ms CPU planning figure.
+
+| Worst case | Highest daily trap cap | Hourly cap, daily / 8 rounded | Campaign cap | 7-day cost at that cap |
+|---|---|---|---|---|
+| Counted trap requests only | **225,000** | **28,125** | **800,000** | **$39.81** |
+| Counted requests plus 10 million closed-page hits per day | **167,000** | **20,875** | **800,000** | **$39.93** |
+| Counted requests plus 50 million closed-page hits per day | **none** | **none** | **none** | even 0 counted requests plus that flood is **$127.40** |
+
+Current placeholders, not changed by this report: daily **150,000**, hourly **18,750**, campaign **800,000**. At 150,000 per day, a 12.5 million closed-page flood per day is the last round figure that stays under $40 (**$39.81**). 50 million closed-page hits per day does not.
+
+Until the flush race is fixed, prefer the lower daily cap **100,000**:
+
+- Counted only: **$5.15**
+- Plus 10 million closed-page hits per day: **$27.00**
+- Plus 50 million closed-page hits per day: **$127.80**
+
+`MAX_FLOORS_PER_DAY = 1000` can stay. One visitor walking 1,000 floors is the trap doing its job.
+
+## 5. Free-plan fallback caps
+
+Free plan, **measured** write rates, with a 50% safety margin:
+
+| Limit | Free daily allowance | Trap requests that would exhaust it | Cap with 50% margin |
+|---|---|---|---|
+| Durable Object SQLite rows written | 100,000 | `100,000 / 53.56 = 1,867` | **933** |
+| D1 rows written | 100,000 | `100,000 / 3.94 = 25,380` | 12,690 |
+| Durable Object requests | 100,000 | `100,000 / 2 = 50,000` | 25,000 |
+| Worker requests | 100,000 | 100,000, including closed-page hits | 50,000 |
+
+The Free-plan brake is Durable Object SQLite writes. A Free-plan daily trap cap of **900**, hourly **113**, and a campaign cap of **6,300** for 7 days would stay inside that margin. Closed-page floods still consume the 100,000 Worker requests per day. Free is only for a quiet lab, not a public launch.
+
+## 6. Spending limits, exact quotes
+
+Checked 19 December 2026.
+
+[Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/):
+
+> Set spending limits for Workers and Durable Objects, or receive email alerts when spending reaches a threshold. Support for more products is coming soon.
+
+> When a product reaches its spending limit, Cloudflare blocks supported operations until the next billing period or until you change the limit. Email alerts notify you without blocking usage.
+
+> A limit does not guarantee a maximum invoice amount. Usage reporting and blocking take time, and some charges continue during a pause.
+
+[Workers spending limits](https://developers.cloudflare.com/workers/platform/spend-management/):
+
+> Set a spending limit on Workers usage charges. The limit covers requests and CPU time across all Workers in your account, after included usage. It excludes the monthly subscription fee.
+
+> A spending limit is not an exact maximum bill. Usage reporting and blocking take time, so usage can continue after the threshold is reached. The Workers Paid subscription fee remains payable.
+
+[Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/):
+
+> Set a Durable Objects spending limit for requests, duration, and storage operations after included usage. Stored data charges are excluded and can continue during a pause.
+
+[D1 billing](https://developers.cloudflare.com/d1/observability/billing/):
+
+> Notifications on the following metrics are available: Rows Read; Rows Written.
+
+[Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/):
+
+> Budget alerts are informational only. They do not pause or limit usage. Your monthly invoice remains the authoritative source for billing.
+
+| Product | Hard spending limit? |
+|---|---|
+| Workers | Yes. Requests and CPU after included usage. |
+| Durable Objects | Yes. Requests, duration, and SQLite rows read and written. Stored data excluded. |
+| D1 | No hard spending limit found. Notifications only. |
+| Whole account | No. Budget alerts email only. |
+
+Suggested owner settings, not applied:
+
+| Control | Suggested value | What it does |
+|---|---|---|
+| Workers Paid | On, before production | Removes the Free daily caps. $5/month minimum. |
+| Workers spending limit | **$20** for a launch week that must stay under $40 after the $5 subscription | Hard limit for Workers request and CPU charges after included usage. |
+| Durable Objects spending limit | **$15** | Hard limit for Durable Object charges after included usage, except stored data. |
+| Budget alert | **$40** | Emails when account usage charges cross $40. Does not stop anything. |
+| D1 rows-written notification | **40 million rows** | Emails before the 50 million included writes are used up. D1 will keep writing after that. |
+
+A Workers spending limit is the control that can stop a 50 million closed-page flood. The daily trap cap cannot.
+
+## 7. What this means for launch
+
+Do not treat the public counter as complete until the flush race is fixed and a concurrent load test stores every event.
 
 Approve Workers Paid, set the caps and the billing controls, then confirm the production domain and D1 id. After that, production can be prepared. This report is not a deploy.
 
