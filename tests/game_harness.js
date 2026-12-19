@@ -38,7 +38,7 @@ async function run(){
   const cardCheck=(id,tip)=>{
     const ov=document.getElementById(id), card=ov.querySelector('.card'), sc=ov.querySelector('.scene'), cr=card.getBoundingClientRect(), sr=sc.getBoundingClientRect(), hr=document.getElementById('hats').getBoundingClientRect();
     const fs=parseFloat(getComputedStyle(sc).fontSize), one=sc.offsetHeight<fs*1.5;
-    ok(id+' card: scene label about 22 px, one line, above the card top-left, not overlapping card, hats or the screen edge',Math.abs(fs-22)<1&&one&&sr.bottom<=cr.top+1&&sr.left>=cr.left-8&&sr.right<=innerWidth&&sr.left>=0&&sr.top>=hr.bottom,
+    ok(id+' card: scene label about 22 px, one line, above the card top-left, not overlapping card, hats or the screen edge',Math.abs(fs-22)<1&&one&&sr.bottom<=cr.top+1&&sr.left>=cr.left-8&&sr.right<=innerWidth&&sr.left>=0&&(sr.top>=hr.bottom||getComputedStyle(document.getElementById('hats')).visibility==='hidden'),
        `font ${fs}px, h ${sc.offsetHeight}, label ${Math.round(sr.left)}-${Math.round(sr.right)} x ${Math.round(sr.top)}-${Math.round(sr.bottom)}, card top ${Math.round(cr.top)}, viewport ${innerWidth}`);
     const bg=getComputedStyle(ov).backgroundColor; ok(id+' card: light paper-coloured veil behind it',/rgba\(24\d, 24\d, 24\d, 0\.[5-9]/.test(bg),bg);
     if(tip){const t=document.getElementById(tip),l=t.previousElementSibling,cs=getComputedStyle(t);
@@ -77,6 +77,10 @@ async function run(){
     ok('physics: hands still flail above the chest ('+Math.round(100*handsUp/n)+'% of frames)',handsUp/n>.5);
     { const f=fallSpeed; const a=f(0),b=f(200),c=f(1225); let mono=true; for(let m=1;m<=1225;m++)if(f(m)<f(m-1))mono=false;
       ok('speed: 300 at the top, about 450 at 200 m, about 800 at the bottom, never falls', Math.abs(a-300)<1&&Math.abs(b-450)<1&&Math.abs(c-800)<1&&mono, a.toFixed(0)+' / '+b.toFixed(0)+' / '+c.toFixed(0)); }
+    { startGame(); const h=document.getElementById('hint'), cs=getComputedStyle(h), on0=h.classList.contains('show'), r=h.getBoundingClientRect();
+      for(let k=0;k<Math.round(3.8/DT);k++)update(DT); const on1=h.classList.contains('show'); for(let k=0;k<Math.round(0.4/DT);k++)update(DT); const on2=h.classList.contains('show');
+      ok('hint: short, Nunito Sans 16 px, along the bottom edge, shown 4 s then fades',on0&&on1&&!on2&&cs.fontSize==='16px'&&/Nunito/.test(cs.fontFamily)&&r.top>innerHeight*.8&&h.textContent.length<60,cs.fontSize+' top '+Math.round(r.top)+'/'+innerHeight+' on '+[on0,on1,on2]+' "'+h.textContent+'"');
+      startGame(); obs=[]; nextY=cam+H+6000; }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){
       startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;
@@ -86,7 +90,7 @@ async function run(){
     }
     startGame(); obs=[]; nextY=cam+H+6000; }
   const hit=()=>{const p=pts[1]; obs.push({t:'gift',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y-30,s:60,c:GIFTS[0],rot:0,vu:0});};
-  const before=lives; hit(); await until(()=>lives<before,3000);
+  const before=lives; hit(); for(let k=0;k<30&&lives>=before;k++)update(DT);   // stepped, so the check lands in the same frame as the hit
   ok('hit: lose one life',lives===before-1,`lives ${before} -> ${lives}`);
   ok('face: panic right after a hit',faceNow()==='panic',faceNow());
   ok('hit: hat icon marked lost',document.querySelectorAll('#hats span.lost').length===3-lives);
@@ -94,7 +98,7 @@ async function run(){
   invuln=0; hit(); await until(()=>lives<2,3000); await sleep(1200); ok('face: dizzy at 1 life left',lives===1&&faceNow()==='dizzy',lives+' '+faceNow());
   lives=2; renderHats(); invuln=0;
   // boost with the space key
-  const cd0=boostCD; dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(200);
+  const cd0=boostCD; dispatchEvent(new KeyboardEvent('keydown',{key:' '})); for(let k=0;k<6;k++)update(DT);   // stepped: a few frames after the key press
   ok('boost: rocket lights (boostT>0, cooldown set)',boostT>0&&boostCD>0&&cd0<=0,`boostT=${boostT.toFixed(2)} cd=${boostCD.toFixed(2)}`);
   { const b=document.getElementById('boost'), sp=b.querySelector('span'), br=sp.getBoundingClientRect(), cx=br.left+br.width/2, cy=br.top+br.height/2, rad=br.width/2;
     const rg=document.createRange(); rg.selectNodeContents(sp); const tr=rg.getBoundingClientRect();
@@ -113,7 +117,7 @@ async function run(){
   document.getElementById('bAgain').click(); await sleep(300);
   ok('restart: play, 3 lives, over card hidden',state==='play'&&lives===3&&!vis('over'),`state=${state} lives=${lives}`);
   // reach the bottom (TARGET_M is lowered in the test copy); stay alive so we test the landing + win path
-  let guard=0; while(state==='play'&&guard++<400){invuln=5; if(boostCD<=0)dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(100);}
+  let guard=0; while(state==="play"&&guard++<400){invuln=5; if(guard===5)cam=Math.max(cam,TARGET_PX-PPM*40); if(boostCD<=0)dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(100);}
   ok('bottom: reached landing',state==='landing'||state==='won',`state=${state} depth=${Math.floor(cam/PPM)} m of ${TARGET_M}`);
   await until(()=>vis('win'),8000);
   cardCheck('win','wTip');

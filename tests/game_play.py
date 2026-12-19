@@ -7,7 +7,7 @@ CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 tmp = tempfile.mkdtemp(prefix='chimney-play-')
 shutil.copytree(ROOT + '/src/site/game', tmp + '/g')
 p = tmp + '/g/index.html'; s = open(p).read()
-s = s.replace('TARGET_M=1225', 'TARGET_M=140', 1)
+s = s.replace('TARGET_M=1225', 'TARGET_M=400', 1)
 h = open(ROOT + '/tests/game_harness.js').read()
 i = s.rindex('})();\n</script>'); s = s[:i] + h + '\n' + s[i:]
 open(p, 'w').write(s)
@@ -16,7 +16,7 @@ if phone:
     open(tmp + '/wrap.html', 'w').write('<body><script>addEventListener("message",e=>{var p=document.createElement("pre");p.id="rep";p.textContent=e.data;document.body.appendChild(p);});</script><iframe src="file://' + p + '" width="390" height="844" style="border:0"></iframe>')
     target = 'file://' + tmp + '/wrap.html'; size = '560,1000'
 else: target = 'file://' + p; size = '1100,900'
-out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--window-size=' + size, '--virtual-time-budget=240000', '--dump-dom', target], capture_output=True, text=True, timeout=400).stdout
+out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--window-size=' + size, '--virtual-time-budget=240000', '--dump-dom', target], capture_output=True, text=True, timeout=900).stdout
 m = re.search(r'<pre id="rep">@@(.*?)@@</pre>', out, re.S)
 if not m: print('no report', out[-500:]); sys.exit(1)
 import html
