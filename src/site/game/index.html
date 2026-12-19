@@ -559,7 +559,8 @@ function show(id){['start','over','win'].forEach(k=>$(k).hidden=(k!==id)); $('ga
 function toast(kind,text){$('tkind').textContent=kind;$('ttext').textContent=text;$('toast').classList.add('show');toastT=6;}
 /* ---------- Sound: everything is made with the Web Audio API (no files), and only starts after the player presses Start ---------- */
 const sfx=(()=>{
-  let ac=null, master=null, windG=null, windF=null, muted=false, vol=.32;
+  let ac=null, master=null, windG=null, windF=null, muted=false, vol=.32;                 // master volume .32
+  const G={oof:.6,fx:.3,duck:.2,music:.1}, FXG=2.2;      // relative loudness: the oof is the loudest sound, other effects stay below it, music (when it exists) below the effects
   try{muted=localStorage.getItem('chimney-mute')==='1';}catch(e){}
   const quiet=reduce?.4:1;                                              // reduced motion: the wind is much quieter
   function ensure(){
@@ -576,39 +577,63 @@ const sfx=(()=>{
   let noiseBuf=null, live=0, windAt=0, force=false;
   const done=(src,...nodes)=>{ live++; src.onended=()=>{ live--; for(const n of nodes){try{n.disconnect();}catch(e){}} try{src.disconnect();}catch(e){} }; };   // every one-shot node is disconnected when it ends, so nothing piles up
   const now=()=>ac.currentTime, can=()=>!!ac&&(force||ac.state==='running');   // no one-shot sounds while the context is suspended (hidden tab, blocked autoplay): nothing to hear and nothing to pile up
-  function tone(type,f0,f1,t0,dur,vl,o){ o=o||{};
+  function tone(type,f0,f1,t0,dur,vl,o){ o=o||{}; vl=Math.min(vl*FXG,G.fx);
     const osc=ac.createOscillator(), g=ac.createGain(); osc.type=type; osc.frequency.setValueAtTime(f0,t0); if(f1&&f1!==f0)osc.frequency.exponentialRampToValueAtTime(f1,t0+dur);
     g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+(o.atk||.008)); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
     let tail=osc; if(o.lp){const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=o.lp; osc.connect(f); tail=f;}
     tail.connect(g); g.connect(master); done(osc,g,tail); osc.start(t0); osc.stop(t0+dur+.05); return osc;
   }
-  function noise(t0,dur,vl,f0,f1,q,type){
+  function noise(t0,dur,vl,f0,f1,q,type){ vl=Math.min(vl*FXG,G.fx);
     const src=ac.createBufferSource(); src.buffer=noiseBuf; src.loop=true; const f=ac.createBiquadFilter(), g=ac.createGain();
     f.type=type||'bandpass'; f.Q.value=q||1; f.frequency.setValueAtTime(f0,t0); f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
     g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+dur*.25); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
     src.connect(f); f.connect(g); g.connect(master); done(src,f,g); src.start(t0,Math.random()); src.stop(t0+dur+.05);
   }
+  // a vocal-like blip: a sawtooth through two formant filters (an "o" or "a" vowel), with a quick pitch bend
+  const VOWEL={o:[[600,7,3],[1000,9,2]],a:[[820,7,3],[1300,9,2]],u:[[380,7,3],[820,9,2]]};
+  function voice(t0,f0,f1,dur,vl,o){ o=o||{};
+    const osc=ac.createOscillator(), mix=ac.createGain(), g=ac.createGain(), nodes=[mix,g]; osc.type='sawtooth';
+    osc.frequency.setValueAtTime(f0,t0); osc.frequency.exponentialRampToValueAtTime(f1,t0+dur*(o.bend||1));
+    if(o.vib){const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=o.vibHz||6; lg.gain.value=o.vib; lfo.connect(lg); lg.connect(osc.frequency); done(lfo,lg); lfo.start(t0); lfo.stop(t0+dur+.05);}
+    VOWEL[o.vowel||'o'].forEach(([fc,q,gain],idx)=>{ const f=ac.createBiquadFilter(), fg=ac.createGain(), sh=o.shift||1; f.type='bandpass'; f.frequency.setValueAtTime(fc*sh,t0); f.Q.value=q; fg.gain.value=gain;
+      if(o.vowelTo)f.frequency.exponentialRampToValueAtTime(VOWEL[o.vowelTo][idx][0]*sh,t0+dur);        // the vowel changes while it slides, like a real voice
+      osc.connect(f); f.connect(fg); fg.connect(mix); nodes.push(f,fg); });
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+(o.atk||.012)); g.gain.setValueAtTime(vl,t0+dur*(o.hold||.35)); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    mix.connect(g); g.connect(master); done(osc,...nodes); osc.start(t0); osc.stop(t0+dur+.05); return osc;
+  }
+  const OOF={gift:290,ball:400,tree:230,stocking:340,phone:310,ginger:360};   // a different pitch for every obstacle type
+  const oof=(t,type,final)=>{ const f=OOF[type]||300; voice(t,f*1.25,f*.62,.26,G.oof,{vowel:'o',bend:.7,vib:6,vibHz:11}); noise(t+.2,.09,.22,2500,6000,1.2,'highpass'); };   // "oo" with a quick downward bend, then the "f"
+  const bonk=t=>{ tone('sine',230,95,t,.16,.3); tone('triangle',520,200,t,.09,.2); noise(t,.04,.25,1600,900,2); };
+  const duck=t=>{ voice(t,760,1250,.07,G.duck,{vowel:'a',shift:1.9,bend:1,atk:.006,hold:.5}); voice(t+.075,1250,880,.11,G.duck,{vowel:'a',shift:1.9,atk:.006,hold:.3}); };   // a rubber-duck squeak: up, then a little down
   const bell=(t0,f,vl,dur)=>{ tone('sine',f,0,t0,dur||.5,vl); tone('sine',f*2.76,0,t0,(dur||.5)*.5,vl*.45); tone('sine',f*5.4,0,t0,(dur||.5)*.25,vl*.2); };   // a small metallic bell: three partials
   const rattle=(t0,n,vl)=>{ for(let i=0;i<n;i++)bell(t0+i*(.035+Math.random()*.03),2400+Math.random()*1800,vl*(.6+Math.random()*.4),.16); };   // jingle bells shaken
   const api={
     start(){ if(!ensure())return; if(ac.state==='suspended')ac.resume(); },
-    get on(){return !!ac;}, force(v){force=!!v;}, get live(){return live;}, get muted(){return muted;}, get ctx(){return ac;},
+    get on(){return !!ac;}, levels:{master:vol,oof:G.oof,fx:G.fx,duck:G.duck,music:G.music}, force(v){force=!!v;},
+    async measure(fn,secs){ if(!ac)return null; const sr=44100, oc=new OfflineAudioContext(1,Math.round(sr*(secs||2.2)),sr), sv=[ac,master,force]; ac=oc; master=oc.createGain(); master.gain.value=vol; master.connect(oc.destination); force=true;
+      try{fn();}finally{[ac,master,force]=sv;} const d=(await oc.startRendering()).getChannelData(0); let pk=0,sq=0; for(let i=0;i<d.length;i++){const a=Math.abs(d[i]); if(a>pk)pk=a; sq+=d[i]*d[i];} return {peak:pk,rms:Math.sqrt(sq/d.length)}; }, get live(){return live;}, get muted(){return muted;}, get ctx(){return ac;},
     setMuted(m){ muted=!!m; try{localStorage.setItem('chimney-mute',muted?'1':'0');}catch(e){} if(master){const t=now(); master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(muted?0:vol,t,.03);} },
     wind(spd,boosting){ if(!ac)return; const tn=performance.now(); if(spd>0&&tn-windAt<100)return; windAt=tn;   // at most 10 updates a second: automation events never pile up
       const k=Math.max(0,Math.min(1,(spd-250)/700)), t=now();
       windG.gain.setTargetAtTime(spd>0?(.05+.16*k+(boosting?.05:0))*quiet:0,t,.15); windF.frequency.setTargetAtTime(220+spd*1.9+(boosting?500:0),t,.2); },
     boost(){ if(!can())return; const t=now(); noise(t,1.0,.5,500,3200,1.2); const o=tone('sawtooth',110,520,t,.9,.09,{lp:1800,atk:.05}); },
-    hit(type){ if(!can())return; const t=now(); const o=tone('triangle',420,130,t,.5,.35,{lp:1500});
-      const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=14; lg.gain.value=40; lfo.connect(lg); lg.connect(o.frequency); done(lfo,lg); lfo.start(t); lfo.stop(t+.55);
-      rattle(t+.02,7,.07); if(type==='ball'){bell(t,2900,.16,.35); bell(t+.04,4300,.09,.3);} },
+    hit(type,final){ if(!can())return; const t=now();
+      if(type==='cane'){ bonk(t); }
+      else if(type==='reindeer'){ voice(t,380,640,.07,G.oof*.8,{vowel:'a',bend:1,atk:.006,hold:.5}); voice(t+.07,640,430,.09,G.oof*.8,{vowel:'a',atk:.006,hold:.3}); noise(t,.05,.2,1800,1200,1.5); }   // a short "huh!" squeak
+      else { if(type==='tree'){ noise(t,.42,.28,3500,6500,.8,'highpass'); noise(t+.12,.3,.2,2800,5200,.8,'highpass'); } oof(t+(type==='tree'?.06:0),type); }
+      if(!final)duck(t+.03);                                                  // losing a life: a rubber-duck squeak on top
+      if(type==='ball'){bell(t,2900,.16,.35); bell(t+.04,4300,.09,.3);} },
     cookie(){ if(!can())return; const t=now(); tone('sine',784,0,t,.22,.2); tone('triangle',784,0,t,.22,.06); tone('sine',1175,0,t+.1,.4,.2); tone('triangle',1175,0,t+.1,.4,.06); },
     level(){ if(!can())return; const t=now(); bell(t,1568,.12,.45); bell(t+.12,2093,.12,.6); },
     bell(){ if(!can())return; const t=now(); bell(t,2300,.07,.5); bell(t+.09,3100,.05,.4); bell(t+.17,2700,.04,.4); },
-    over(){ if(!can())return; const t=now(); const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
-      o.type='sawtooth'; o.frequency.setValueAtTime(330,t); o.frequency.setValueAtTime(311,t+.45); o.frequency.exponentialRampToValueAtTime(247,t+1.3);   // two steps down, then a slide
-      f.type='lowpass'; f.Q.value=7; f.frequency.value=700; lfo.frequency.value=4.5; lg.gain.value=420; lfo.connect(lg); lg.connect(f.frequency);   // the "wah-wah" is the filter moving
-      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.16,t+.05); g.gain.setValueAtTime(.16,t+1.0); g.gain.exponentialRampToValueAtTime(.0001,t+1.45);
-      o.connect(f); f.connect(g); g.connect(master); done(o,f,g); done(lfo,lg); o.start(t); lfo.start(t); o.stop(t+1.5); lfo.stop(t+1.5); },
+    over(){ if(!can())return; const t=now();
+      voice(t,330,88,1.5,G.oof,{vowel:'o',vowelTo:'u',bend:1,vib:9,vibHz:5.5,hold:.55,atk:.03});               // a long, sad "oooooof" sliding down
+      noise(t+1.35,.2,.2,2200,5000,1.2,'highpass');
+      const t2=t+.55; const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(); o.type='sawtooth';                      // a trombone slide on top
+      o.frequency.setValueAtTime(247,t2); o.frequency.setValueAtTime(247,t2+.25); o.frequency.exponentialRampToValueAtTime(175,t2+.8); o.frequency.exponentialRampToValueAtTime(131,t2+1.4);
+      f.type='lowpass'; f.Q.value=3; f.frequency.setValueAtTime(500,t2); f.frequency.linearRampToValueAtTime(1500,t2+.3); f.frequency.linearRampToValueAtTime(600,t2+1.4);
+      g.gain.setValueAtTime(.0001,t2); g.gain.exponentialRampToValueAtTime(G.fx*.7,t2+.06); g.gain.setValueAtTime(G.fx*.7,t2+.9); g.gain.exponentialRampToValueAtTime(.0001,t2+1.5);
+      o.connect(f); f.connect(g); g.connect(master); done(o,f,g); o.start(t2); o.stop(t2+1.6); },
     win(){ if(!can())return; const t=now(); [523,659,784,1047,784,1047].forEach((f,i)=>{ const at=t+i*(i<4?.13:.2); bell(at,f*2,.14,.55); tone('triangle',f,0,at,.3,.07); }); rattle(t+.7,10,.06); },
   };
   return api;
@@ -753,7 +778,7 @@ function update(dt){
           const p=pts[i],h=ag?hitArt(p.x,p.y,r*S*SK*HITK,ag):hitTest(p.x,p.y,r*S*SK*HITK,o,g);
           if(h){
             lives--;renderHats();invuln=1.5;faceT=1;shake=14;lifeLostFx();o.hit=true;   // the obstacle stays in the world and keeps scrolling; only pickups disappear
-            sfx.hit(o.t);
+            sfx.hit(o.t,lives<=0);
             burst(p.x,p.y,o.t==='gift'?[o.c[0],o.c[1]]:o.t==='ball'?[o.c,MGOLD]:o.t==='tree'?[MGREEN,MGOLD]:o.t==='ginger'||o.t==='reindeer'?[MBROWN,'#ffffff']:o.t==='phone'?[MGOLD,MRED]:o.t==='stocking'?[MRED,'#ffffff']:[MRED,'#ffffff']);
             const d=Math.hypot(h[0],h[1])||1,nx=h[0]/d||0,ny=h[1]/d||-1;
             for(const q of pts){q.ox-=nx*7;q.oy-=ny*7;}
