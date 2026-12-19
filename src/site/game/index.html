@@ -23,13 +23,9 @@
 html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px); background:var(--paper);}
 html,body{margin:0;}
 @font-face{font-family:"Chimney Hand";src:url(fonts/chimney-hand.woff2) format("woff2"),url(fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Chimney Hand B";src:url(fonts/chimney-hand-b.woff2) format("woff2"),url(fonts/chimney-hand-b.woff) format("woff");font-weight:100 900;font-display:swap}
-/* handwriting: --hand boils (swaps between the two glyph versions 4 times a second, set from script), --hand-still never does.
-   Only short notes, headings and scene labels use --hand. Body text, tips, numbers, the ruler and buttons use --hand-still or Nunito Sans.
-   Both versions share advance width, cap height and baseline (tests/font_twin_check.py), so a swap never changes size, position or line breaks.
-   Under 20 px the handwriting is too heavy to read, so those sizes use Nunito Sans. */
-:root{--hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --hand-still:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --small:"Nunito Sans",system-ui,sans-serif;}
-:root.hb{--hand:"Chimney Hand B","Segoe Print","Comic Sans MS",cursive;}
+/* handwriting: one fixed font file everywhere (no font swapping, so text never changes size, position or line breaks while it is shown).
+   The only life in the notes is a ±0.5 px transform jitter four times a second on the canvas notes, which never touches layout. */
+:root{--hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --hand-still:var(--hand); --small:"Nunito Sans",system-ui,sans-serif;}
 body{height:100%; background:var(--paper); overflow:hidden; font-family:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--graphite);}
 *,*::before,*::after{box-sizing:border-box;}
 #game{position:relative; width:100%; height:100%; overflow:hidden;}
@@ -160,11 +156,8 @@ const $=id=>document.getElementById(id);
 const rand=Math.random;
 const pick=a=>a[Math.floor(rand()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-/* handwriting boil: flips every 250 ms (4 per second) so each letter alternates between its two drawn versions; off with reduced motion */
-let handB=false;
-if(!reduce) setInterval(()=>{handB=!handB; document.documentElement.classList.toggle('hb',handB);},250);
-const HAND=px=>px<20?`700 ${px}px "Nunito Sans", system-ui, sans-serif`:`700 ${px}px "Chimney Hand${handB?' B':''}", "Segoe Print", "Comic Sans MS", cursive`;
-const HAND_STILL=px=>px<20?`700 ${px}px "Nunito Sans", system-ui, sans-serif`:`700 ${px}px "Chimney Hand", "Segoe Print", "Comic Sans MS", cursive`;
+const HAND=px=>px<20?`700 ${px}px "Nunito Sans", system-ui, sans-serif`:`700 ${px}px "Chimney Hand", "Segoe Print", "Comic Sans MS", cursive`;
+const HAND_STILL=HAND;
 
 /* ---------- Art (made by tools/art from assets/raw/art; list and collision circles in assets/manifest.json) ----------
    Every drawing has a code-drawn fallback: if a file is missing or fails to load, the old drawing is used. */
@@ -664,7 +657,7 @@ function targetPoint(o){
 /* ----- production notes: about 60% of the old size, always inside the chimney, never over an obstacle or Santa,
    at most 2 on screen, never the same text twice in a row ----- */
 const noteFs=()=>Math.max(12,22*.6*S);
-const NOTE_FONT=px=>`700 ${px}px "Chimney Hand${handB?' B':''}", "Segoe Print", "Comic Sans MS", cursive`;
+const NOTE_FONT=px=>`700 ${px}px "Chimney Hand", "Segoe Print", "Comic Sans MS", cursive`;
 function pickNote(a){const c=a.filter(x=>x!==lastNote); return pick(c.length?c:a);}
 function obsSize(o){
   const d=o.art&&ART[o.art]?artDims(o):null; if(d)return {w:d.W,h:d.Hh};
@@ -718,7 +711,8 @@ function drawNote(n){
     const ex=tp.x+(sx<tp.x?-1:1)*tp.r*.6, ey=tp.y-6;
     if(Math.hypot(ex-sx,ey-sy)>30&&!arrowSprite(sx,sy,ex,ey,n.seed)) sArrow(ctx,sx,sy,ex,ey,r,1.5,.8);
   }
-  ctx.translate(x+tw/2,ny); ctx.rotate(n.rot); ctx.globalAlpha=n.a*.9;
+  const jr=reduce?null:mulberry(n.seed*7+Math.floor(t*4)), jx=jr?(jr()-.5):0, jy=jr?(jr()-.5):0;   // ±0.5 px, 4 times a second: a transform only, never layout
+  ctx.translate(x+tw/2+jx,ny+jy); ctx.rotate(n.rot); ctx.globalAlpha=n.a*.9;
   ctx.fillText(n.text,-tw/2,0);
   if(n.ul)sLine(ctx,-tw/2,fs*.28,tw/2,fs*.25,r,1.2,.7);
   ctx.restore();
@@ -1075,7 +1069,7 @@ function render(){
     }
   }
   drawSantaAll();
-  if(boostT>0&&state==='play'){ctx.save();ctx.font=HAND(Math.max(22,30*S));ctx.fillStyle=PENCIL_RED;ctx.translate(pts[1].x+44*S*SK,pts[1].y-46*S*SK);ctx.rotate(-.18+(boilK-1)*.03);ctx.fillText('whoosh!!',0,0);ctx.restore();}
+  if(boostT>0&&state==='play'){ctx.save();ctx.font=HAND(Math.max(22,30*S));ctx.fillStyle=PENCIL_RED;ctx.translate(pts[1].x+44*S*SK,pts[1].y-46*S*SK);ctx.rotate(-.18);ctx.fillText('whoosh!!',0,0);ctx.restore();}
 
   ctx.save(); ctx.globalCompositeOperation='multiply';
   if(A('paper')){ctx.globalAlpha=.7; for(let y=0;y<H;y+=700)for(let x=0;x<W;x+=700)ctx.drawImage(A('paper'),x,y,700,700);}   // photographed paper, fixed to the screen
@@ -1106,7 +1100,7 @@ function frame(now){
 }
 resize(); initMotes(); reset(); renderHats(); show('start');
 requestAnimationFrame(frame);
-if(document.fonts)Promise.all([document.fonts.load('700 24px "Chimney Hand"'),document.fonts.load('700 24px "Chimney Hand B"')]).then(()=>{lastDepthShown=-1;});
+if(document.fonts)Promise.all([document.fonts.load('700 24px "Chimney Hand"')]).then(()=>{lastDepthShown=-1;});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{lastDepthShown=-1;});
 })();
 </script>

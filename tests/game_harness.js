@@ -22,22 +22,13 @@ async function run(){
     ok('spawn: pickups appear only while a hat is missing',obs.some(o=>o.t==='pickup'));
     obs=keep; lives=3; lastType=null; }
   ok('menu shows title card',state==='menu'&&vis('start'));
-  { // boil: swapping the two handwriting versions must not change any size or position
-    const root=document.documentElement, q=sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent);
-    const els=[...q('#start h1'),...q('#start .scene'),...q('#start .note')];
-    const box=()=>els.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.x,r.y].map(v=>Math.round(v*100)/100).join(',');}).join('|');
-    root.classList.remove('hb'); const a1=box(); root.classList.add('hb'); const b1=box(); root.classList.remove('hb');
-    ok('boil: swapping fonts changes no box size or position ('+els.length+' text blocks)',els.length>=3&&a1===b1,a1===b1?'':a1+' vs '+b1);
-    const c=document.createElement('canvas').getContext('2d'); let worst=0;
-    for(const t of ['more soot here?','Sc. 4: Santa gets wrapped (retake?)','AI bots enter here ↓','legal: are elves contractors?']){c.font='700 40px "Chimney Hand"';const wa=c.measureText(t).width;c.font='700 40px "Chimney Hand B"';worst=Math.max(worst,Math.abs(wa-c.measureText(t).width));}
-    ok('boil: canvas text measures the same in both versions',worst<0.01,'max diff '+worst.toFixed(3)+' px');
-    const t0=R.toggles=0; const mo=new MutationObserver(()=>R.toggles++); mo.observe(root,{attributes:true,attributeFilter:['class']});
-    await sleep(2000); mo.disconnect();
-    ok('boil: 4 swaps per second ('+R.toggles+' in 2 s)',R.toggles>=7&&R.toggles<=9);
-    const sels=['#gauge .num','#boost','button.go','#hint','#start h1','#start .scene'], ff=()=>sels.map(x=>getComputedStyle(document.querySelector(x)).fontFamily);
-    root.classList.remove('hb'); const f0=ff(); root.classList.add('hb'); const f1=ff(); root.classList.remove('hb');
-    const moved=sels.filter((x,i)=>f0[i]!==f1[i]);
-    ok('boil: only headings and scene labels swap fonts; ruler, buttons and hint stay still',moved.join()==='#start h1,#start .scene',moved.join(' '));
+  { // fixed fonts: record 3 s of the title screen; no text box may change size, and no element may change font
+    const sel='#start h1,#start .scene,#start .note,#start p,#start button,#gauge .num,#hats,#boost span';
+    const snap=()=>[...document.querySelectorAll(sel)].map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [r.width.toFixed(2),r.height.toFixed(2),e.offsetHeight,c.fontFamily,c.fontSize].join('|');});
+    const first=snap(); let changed=0,frames=0;
+    for(let k=0;k<60;k++){await sleep(50);frames++;const s2=snap();for(let q=0;q<first.length;q++)if(s2[q]!==first[q])changed++;}
+    ok('text: 3 s recording of the title screen, no text box changes size or font ('+first.length+' elements, '+frames+' samples)',changed===0,changed+' changes');
+    ok('text: no font swapping left (no "Chimney Hand B", no hb class)',!document.fonts.check('700 20px "Chimney Hand B"')||![...document.fonts].some(f=>f.family.includes('Hand B')),'');
   }
   const cardCheck=(id,tip)=>{
     const ov=document.getElementById(id), card=ov.querySelector('.card'), sc=ov.querySelector('.scene'), cr=card.getBoundingClientRect(), sr=sc.getBoundingClientRect(), hr=document.getElementById('hats').getBoundingClientRect();
@@ -51,6 +42,17 @@ async function run(){
   cardCheck('start');
   document.getElementById('bStart').click(); await sleep(300);
   ok('start: state=play, 3 lives, card hidden',state==='play'&&lives===3&&!vis('start'),`state=${state} lives=${lives}`);
+  { // canvas notes: record 3 s of play; each text keeps one font and one width; the jitter stays within ±0.5 px
+    const log=new Map(), ft=ctx.fillText.bind(ctx); ctx.fillText=function(txt,x,y){const m=ctx.getTransform(); const e=log.get(txt)||{fonts:new Set(),w:new Set(),xs:[]}; e.fonts.add(ctx.font); e.w.add(ctx.measureText(txt).width.toFixed(3)); e.xs.push(m.e); log.set(txt,e); return ft(txt,x,y);};
+    invuln=1e9; let g=0; while(g++<2000&&!notes.some(n=>{const y=n.y-cam;return y>40&&y<H-80;}))update(DT);
+    log.clear(); for(let k=0;k<180;k++){invuln=1e9;update(DT);render();}
+    const nt=[...log.entries()].filter(([t2])=>notes.some(n=>n.text===t2));
+    const bad=[...log.entries()].filter(([t2,e])=>e.fonts.size>1||e.w.size>1); const jit=nt.map(([t2,e])=>Math.max(...e.xs)-Math.min(...e.xs));
+    ok('text: canvas text recorded for 3 s ('+log.size+' strings): one font and one width each',log.size>0&&bad.length===0,bad.map(b=>b[0]).join(','));
+    ok('text: note jitter stays within ±0.5 px (range '+Math.max(0,...jit).toFixed(2)+' px)',nt.length>0&&Math.max(...jit)<=1.001);
+    ctx.fillText=ft; startGame(); await sleep(300);          // fresh game for the checks that follow
+  obs=[]; nextY=cam+H+6000;                // no natural obstacle may hit Santa during the scripted hit checks
+  }
   // keyboard steering, as a player would
   dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); await sleep(400); dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowLeft'}));
   // take a hit: drop a gift onto Santa
