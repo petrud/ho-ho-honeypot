@@ -75,6 +75,13 @@ async function run(){
     ok('physics: head above chest above pelvis in every frame (stays upright)',up===n,up+' of '+n);
     ok('physics: feet below knees in every frame and the legs dangle (foot sway sd '+sd.toFixed(1)+' units)',legsBelow===n&&sd>2&&sd<30);
     ok('physics: hands still flail above the chest ('+Math.round(100*handsUp/n)+'% of frames)',handsUp/n>.5);
+    // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
+    for(const side of [-1,1]){
+      startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;
+      for(let k=0;k<240;k++){ tx=side<0?shaftL-300:shaftR+300; ty=H*(.3+.1*Math.sin(k/20)); invuln=1e9; update(DT);
+        if(puppet.ready&&k>20){const [lo,hi]=puppetExtent(); worst=Math.max(worst,shaftL-lo,hi-shaftR); frames++;} }
+      ok('walls: drawn edges stay inside the shaft ('+(side<0?'left':'right')+')', puppet.ready&&frames>100&&worst<=1, 'worst overshoot '+worst.toFixed(2)+' px over '+frames+' frames');
+    }
     startGame(); obs=[]; nextY=cam+H+6000; }
   const hit=()=>{const p=pts[1]; obs.push({t:'gift',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y-30,s:60,c:GIFTS[0],rot:0,vu:0});};
   const before=lives; hit(); await until(()=>lives<before,3000);

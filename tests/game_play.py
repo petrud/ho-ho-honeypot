@@ -16,7 +16,7 @@ if phone:
     open(tmp + '/wrap.html', 'w').write('<body><script>addEventListener("message",e=>{var p=document.createElement("pre");p.id="rep";p.textContent=e.data;document.body.appendChild(p);});</script><iframe src="file://' + p + '" width="390" height="844" style="border:0"></iframe>')
     target = 'file://' + tmp + '/wrap.html'; size = '560,1000'
 else: target = 'file://' + p; size = '1100,900'
-out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--window-size=' + size, '--virtual-time-budget=240000', '--dump-dom', target], capture_output=True, text=True, timeout=400).stdout
+out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--window-size=' + size, '--virtual-time-budget=240000', '--dump-dom', target], capture_output=True, text=True, timeout=400).stdout
 m = re.search(r'<pre id="rep">@@(.*?)@@</pre>', out, re.S)
 if not m: print('no report', out[-500:]); sys.exit(1)
 import html

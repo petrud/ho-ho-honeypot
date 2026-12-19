@@ -495,6 +495,10 @@ function physics(dt){
       if(state!=='over'&&p.y>floorY-r){p.y=floorY-r;p.oy=p.y+(p.y-p.oy)*.25;p.ox=p.x-(p.x-p.ox)*.6;}
       if(!falling&&p.y<-40)p.y=-40;
     }
+    if(puppet.ready){                                                 // the drawn edges of every part stay inside the shaft, not just the physics points
+      const [lo,hi]=puppetExtent(), dl=shaftL-lo, dr=hi-shaftR;
+      if((dl>0)!==(dr>0)){const sh=dl>0?dl:-dr; for(const p of pts){p.x+=sh;p.ox+=sh*.7;}}
+    }
   }
 }
 
@@ -770,7 +774,7 @@ function faceNow(){
 }
 /* draw the puppet with its centre (the chest point) at (cx,cy) of context g, in world units */
 let PUP=null;
-function drawPuppet(g,only){
+function puppetPose(){
   const P=pts,K=PK*S,D=SANTA.parts,J=SANTA.joints,rad=Math.PI/180;
   const base=n=>(n==='torso'||n==='head')?0:(D[n].axis-90)*rad;
   const rotT=dAng(1,2), rotH=dAng(1,0);
@@ -790,6 +794,32 @@ function drawPuppet(g,only){
     pos['forearm_'+sd]=child('upper_arm_'+sd,rot['upper_arm_'+sd],D['upper_arm_'+sd].distal);
     pos['shin_'+sd]=child('thigh_'+sd,rot['thigh_'+sd],D['thigh_'+sd].distal);
   }
+  return {pos,rot,K};
+}
+// outline of every drawn part: convex hull of its opaque pixels, in part-local units (computed once from the art)
+const HULL={};
+function partHull(n){
+  if(HULL[n])return HULL[n];
+  const im=puppet.img[n], d=SANTA.parts[n], w=im.naturalWidth, h=im.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h;
+  let px,q=[]; try{const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0); px=x.getImageData(0,0,w,h).data;}catch(e){px=null;}   // unreadable art (blocked file access): fall back to the image rectangle
+  if(!px){const sx=d.size[0]/w,sy=d.size[1]/h; return HULL[n]=[[0,0],[w,0],[w,h],[0,h]].map(p=>[p[0]*sx-d.pivot[0],p[1]*sy-d.pivot[1]]);}
+  for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2){if(px[(j*w+i)*4+3]>60)q.push([i,j]);}
+  q.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), lo=[], up=[];
+  for(const p of q){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+  for(let i=q.length-1;i>=0;i--){const p=q[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+  const hull=lo.slice(0,-1).concat(up.slice(0,-1)), sx=d.size[0]/w, sy=d.size[1]/h;
+  return HULL[n]=hull.map(p=>[p[0]*sx-d.pivot[0],p[1]*sy-d.pivot[1]]);
+}
+// horizontal extent of everything drawn: min and max x over every part's outline
+function puppetExtent(){
+  const {pos,rot,K}=puppetPose(); let lo=1e9,hi=-1e9;
+  for(const n in pos){const c=Math.cos(rot[n]),s=Math.sin(rot[n]),px=pos[n][0];
+    for(const [u,v] of partHull(n)){const x=px+(u*c-v*s)*K; if(x<lo)lo=x; if(x>hi)hi=x;}}
+  return [lo,hi];
+}
+function drawPuppet(g,only){
+  const {pos,rot,K}=puppetPose(), D=SANTA.parts;
   const part=n=>{const d=D[n],im=puppet.img[n];g.save();g.translate(pos[n][0],pos[n][1]);g.rotate(rot[n]);
     g.drawImage(im,-d.pivot[0]*K,-d.pivot[1]*K,d.size[0]*K,d.size[1]*K);
     if(n==='head'){const fk=faceNow(),f=fk&&SANTA.faces[fk];if(f&&puppet.face[fk])g.drawImage(puppet.face[fk],(f.x-d.pivot[0])*K,(f.y-d.pivot[1])*K,f.size[0]*K,f.size[1]*K);}
