@@ -172,7 +172,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PPM=36, TARGET_M=1225, TARGET_PX=TARGET_M*PPM, DT=1/60;
 const PAPER='#f6f5f1', GRAPH='#3b3b40', PENCIL_RED='#b8323a';
 const MRED='#e2434b', MGREEN='#57a06f', MGOLD='#f2c14e', MBLUE='#5b8fd1', MPURPLE='#9a6bb8', MORANGE='#f39a4c', MBROWN='#c98a4b', MYELLOW='#f7d84a';
-let W=0,H=0,DPR=1,shaftL=0,shaftR=0,shaftW=0,S=1, boilK=0;
+let qual=0,lowFx=false,W=0,H=0,DPR=1,shaftL=0,shaftR=0,shaftW=0,S=1, boilK=0;
 let backTiles=[], sideTiles=[], grain=null;
 
 const $=id=>document.getElementById(id);
@@ -190,6 +190,10 @@ const ART={"gift_green":{"file":"art/obj_gift_green.webp","w":248,"h":300,"ready
 const art={};
 for(const [k,v] of Object.entries(ART)){if(!v.file)continue;const im=new Image();im.onload=()=>{art[k]=im;if(k==='hat')renderHats();};im.src=v.file;}
 const A=k=>art[k]||null;
+// big photographs are scaled once to the size they are drawn at, so each frame is a plain 1:1 copy
+const FIT=new Map();
+function fitted(im,w,h){const pw=Math.round(w*DPR),ph=Math.round(h*DPR),e=FIT.get(im); if(e&&e.w===pw&&e.h===ph)return e.c;
+  const c=document.createElement('canvas'); c.width=pw; c.height=ph; c.getContext('2d').drawImage(im,0,0,pw,ph); FIT.set(im,{w:pw,h:ph,c}); return c;}
 /* the chill pill pickup. Until the owner's art arrives it is drawn in code on a canvas and used like any other art file.
    To swap in the real art: put assets/raw/pickup_pill_v1.png through tools/art (it becomes art/pickup_pill_v1.webp) and set PILL_FILE below. */
 const PILL_FILE=null;                       // e.g. 'art/pickup_pill_v1.webp'
@@ -345,10 +349,13 @@ function drawTiled(tile,tw,th,x0,x1,offY,alphaComp){
 }
 
 /* ---------- Layout ---------- */
-function resize(){
-  DPR=Math.min(2,window.devicePixelRatio||1);
-  const r=cv.getBoundingClientRect(); W=r.width; H=r.height;
+const DPR_BY_QUALITY=[1.5,1.25,1,1];                       // never above 1.5 (a 2x screen costs 78% more pixels for little gain); the game steps down on its own when frames run slow
+function applyDpr(){
+  DPR=Math.min(DPR_BY_QUALITY[qual],window.devicePixelRatio||1); lowFx=qual>=3;
   cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+function resize(){
+  const r=cv.getBoundingClientRect(); W=r.width; H=r.height; applyDpr();
   shaftW=Math.min(560,W*.8); shaftL=(W-shaftW)/2; shaftR=shaftL+shaftW;
   S=clamp(shaftW/520,.68,1.08);
   backTiles=[0,1,2].map(v=>makeSketchBricks(240,80,60,20,7,v,false));
@@ -368,7 +375,7 @@ function initSanta(cx,cy){
 const HIT=[[0,12],[1,16],[2,14],[4,7],[6,7],[8,8],[10,8]];
 
 /* ---------- State ---------- */
-let state='menu',t=0,cam=0,lives=3,invuln=0,shake=0,obs=[],notes=[],parts=[],motes=[],nextY=0,nextNoteY=0,noteIdx=0,msIdx=0,landT=0,seedN=1;
+let boostPv=-1,boostRd=null,paused=false,state='menu',t=0,cam=0,lives=3,invuln=0,shake=0,obs=[],notes=[],parts=[],motes=[],nextY=0,nextNoteY=0,noteIdx=0,msIdx=0,landT=0,seedN=1;
 let faceT=0, lastType=null, lastNote='', doodles=[], nextDoodleY=0, lastDoodle='';
 let chillT=0,curLevel=0,bannerT=0,bannerText='',tx=0,ty=0,best=0,lastDepthShown=-1,hintT=0,toastT=0;
 let boostT=0,boostCD=0,runT=0,speed=200;
@@ -511,6 +518,7 @@ function hitTest(px,py,r,o,g){
 
 /* ---------- Particles ---------- */
 function burst(x,y,cols){
+  if(parts.length>300)parts.splice(0,parts.length-300);                // never more than ~300 particles alive
   for(let i=0;i<22;i++){const a=rand()*Math.PI*2,v=80+rand()*260;parts.push({x,y:y+cam,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7+rand()*.5,c:pick(cols),s:3+rand()*4,rot:rand()*3});}
 }
 function initMotes(){motes=[];for(let i=0;i<40;i++)motes.push({u:rand(),y:rand()*H,z:rand()});}
@@ -534,41 +542,43 @@ const sfx=(()=>{
     windG=ac.createGain(); windG.gain.value=0; src.connect(windF); windF.connect(windG); windG.connect(master); src.start();
     return true;
   }
-  let noiseBuf=null;
-  const now=()=>ac.currentTime;
+  let noiseBuf=null, live=0, windAt=0, force=false;
+  const done=(src,...nodes)=>{ live++; src.onended=()=>{ live--; for(const n of nodes){try{n.disconnect();}catch(e){}} try{src.disconnect();}catch(e){} }; };   // every one-shot node is disconnected when it ends, so nothing piles up
+  const now=()=>ac.currentTime, can=()=>!!ac&&(force||ac.state==='running');   // no one-shot sounds while the context is suspended (hidden tab, blocked autoplay): nothing to hear and nothing to pile up
   function tone(type,f0,f1,t0,dur,vl,o){ o=o||{};
     const osc=ac.createOscillator(), g=ac.createGain(); osc.type=type; osc.frequency.setValueAtTime(f0,t0); if(f1&&f1!==f0)osc.frequency.exponentialRampToValueAtTime(f1,t0+dur);
     g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+(o.atk||.008)); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
     let tail=osc; if(o.lp){const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=o.lp; osc.connect(f); tail=f;}
-    tail.connect(g); g.connect(master); osc.start(t0); osc.stop(t0+dur+.05); return osc;
+    tail.connect(g); g.connect(master); done(osc,g,tail); osc.start(t0); osc.stop(t0+dur+.05); return osc;
   }
   function noise(t0,dur,vl,f0,f1,q,type){
     const src=ac.createBufferSource(); src.buffer=noiseBuf; src.loop=true; const f=ac.createBiquadFilter(), g=ac.createGain();
     f.type=type||'bandpass'; f.Q.value=q||1; f.frequency.setValueAtTime(f0,t0); f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
     g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+dur*.25); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    src.connect(f); f.connect(g); g.connect(master); src.start(t0,Math.random()); src.stop(t0+dur+.05);
+    src.connect(f); f.connect(g); g.connect(master); done(src,f,g); src.start(t0,Math.random()); src.stop(t0+dur+.05);
   }
   const bell=(t0,f,vl,dur)=>{ tone('sine',f,0,t0,dur||.5,vl); tone('sine',f*2.76,0,t0,(dur||.5)*.5,vl*.45); tone('sine',f*5.4,0,t0,(dur||.5)*.25,vl*.2); };   // a small metallic bell: three partials
   const rattle=(t0,n,vl)=>{ for(let i=0;i<n;i++)bell(t0+i*(.035+Math.random()*.03),2400+Math.random()*1800,vl*(.6+Math.random()*.4),.16); };   // jingle bells shaken
   const api={
     start(){ if(!ensure())return; if(ac.state==='suspended')ac.resume(); },
-    get on(){return !!ac;}, get muted(){return muted;}, get ctx(){return ac;},
+    get on(){return !!ac;}, force(v){force=!!v;}, get live(){return live;}, get muted(){return muted;}, get ctx(){return ac;},
     setMuted(m){ muted=!!m; try{localStorage.setItem('chimney-mute',muted?'1':'0');}catch(e){} if(master){const t=now(); master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(muted?0:vol,t,.03);} },
-    wind(spd,boosting){ if(!ac)return; const k=Math.max(0,Math.min(1,(spd-250)/700)), t=now();
+    wind(spd,boosting){ if(!ac)return; const tn=performance.now(); if(spd>0&&tn-windAt<100)return; windAt=tn;   // at most 10 updates a second: automation events never pile up
+      const k=Math.max(0,Math.min(1,(spd-250)/700)), t=now();
       windG.gain.setTargetAtTime(spd>0?(.05+.16*k+(boosting?.05:0))*quiet:0,t,.15); windF.frequency.setTargetAtTime(220+spd*1.9+(boosting?500:0),t,.2); },
-    boost(){ if(!ac)return; const t=now(); noise(t,1.0,.5,500,3200,1.2); const o=tone('sawtooth',110,520,t,.9,.09,{lp:1800,atk:.05}); },
-    hit(type){ if(!ac)return; const t=now(); const o=tone('triangle',420,130,t,.5,.35,{lp:1500});
-      const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=14; lg.gain.value=40; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+.55);
+    boost(){ if(!can())return; const t=now(); noise(t,1.0,.5,500,3200,1.2); const o=tone('sawtooth',110,520,t,.9,.09,{lp:1800,atk:.05}); },
+    hit(type){ if(!can())return; const t=now(); const o=tone('triangle',420,130,t,.5,.35,{lp:1500});
+      const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=14; lg.gain.value=40; lfo.connect(lg); lg.connect(o.frequency); done(lfo,lg); lfo.start(t); lfo.stop(t+.55);
       rattle(t+.02,7,.07); if(type==='ball'){bell(t,2900,.16,.35); bell(t+.04,4300,.09,.3);} },
-    cookie(){ if(!ac)return; const t=now(); tone('sine',784,0,t,.22,.2); tone('triangle',784,0,t,.22,.06); tone('sine',1175,0,t+.1,.4,.2); tone('triangle',1175,0,t+.1,.4,.06); },
-    level(){ if(!ac)return; const t=now(); bell(t,1568,.12,.45); bell(t+.12,2093,.12,.6); },
-    bell(){ if(!ac)return; const t=now(); bell(t,2300,.07,.5); bell(t+.09,3100,.05,.4); bell(t+.17,2700,.04,.4); },
-    over(){ if(!ac)return; const t=now(); const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
+    cookie(){ if(!can())return; const t=now(); tone('sine',784,0,t,.22,.2); tone('triangle',784,0,t,.22,.06); tone('sine',1175,0,t+.1,.4,.2); tone('triangle',1175,0,t+.1,.4,.06); },
+    level(){ if(!can())return; const t=now(); bell(t,1568,.12,.45); bell(t+.12,2093,.12,.6); },
+    bell(){ if(!can())return; const t=now(); bell(t,2300,.07,.5); bell(t+.09,3100,.05,.4); bell(t+.17,2700,.04,.4); },
+    over(){ if(!can())return; const t=now(); const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
       o.type='sawtooth'; o.frequency.setValueAtTime(330,t); o.frequency.setValueAtTime(311,t+.45); o.frequency.exponentialRampToValueAtTime(247,t+1.3);   // two steps down, then a slide
       f.type='lowpass'; f.Q.value=7; f.frequency.value=700; lfo.frequency.value=4.5; lg.gain.value=420; lfo.connect(lg); lg.connect(f.frequency);   // the "wah-wah" is the filter moving
       g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.16,t+.05); g.gain.setValueAtTime(.16,t+1.0); g.gain.exponentialRampToValueAtTime(.0001,t+1.45);
-      o.connect(f); f.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t+1.5); lfo.stop(t+1.5); },
-    win(){ if(!ac)return; const t=now(); [523,659,784,1047,784,1047].forEach((f,i)=>{ const at=t+i*(i<4?.13:.2); bell(at,f*2,.14,.55); tone('triangle',f,0,at,.3,.07); }); rattle(t+.7,10,.06); },
+      o.connect(f); f.connect(g); g.connect(master); done(o,f,g); done(lfo,lg); o.start(t); lfo.start(t); o.stop(t+1.5); lfo.stop(t+1.5); },
+    win(){ if(!can())return; const t=now(); [523,659,784,1047,784,1047].forEach((f,i)=>{ const at=t+i*(i<4?.13:.2); bell(at,f*2,.14,.55); tone('triangle',f,0,at,.3,.07); }); rattle(t+.7,10,.06); },
   };
   return api;
 })();
@@ -590,6 +600,7 @@ function winGame(){state='won';sfx.win();cv.style.cursor='';$('boost').classList
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
 function boost(){if(state!=='play'||boostCD>0)return; sfx.boost(); boostT=1.1; boostCD=4; shake=Math.max(shake,6);}
 function flame(){
+  if(parts.length>360)return;
   const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
   const x=ch.x-uy*16*S*SK-ux*40*S*SK, y=ch.y+ux*16*S*SK-uy*40*S*SK;
   parts.push({x:x+(rand()-.5)*6*S,y:y+cam,vx:(rand()-.5)*60-ux*120,vy:-uy*160-60-rand()*80,life:.35+rand()*.25,c:pick([MORANGE,MYELLOW,MRED]),s:(9+rand()*9)*S,fire:true,rot:0});
@@ -855,7 +866,7 @@ function drawNote(n){
   const ny=n.y-cam; if(ny<-80||ny>H+60)return;
   const r=mulberry(n.seed*17+boilK), fs=n.fs||noteFs();
   ctx.save(); ctx.font=NOTE_FONT(fs); ctx.fillStyle=n.col; ctx.strokeStyle=n.col; ctx.lineCap='round';
-  const tw=ctx.measureText(n.text).width, x=clamp(shaftL+n.fx*shaftW,shaftL+6*S,shaftR-6*S-tw);
+  const tw=n.w, x=clamp(shaftL+n.fx*shaftW,shaftL+6*S,shaftR-6*S-tw);
   // notes never hide or fade: they were checked against the obstacles once, when they spawned, and now just scroll with the world (Santa passes in front)
   ctx.globalAlpha=1;
   if(n.target&&!n.target.dead){
@@ -993,9 +1004,9 @@ function drawSantaAll(){
   const flick=invuln>0&&Math.floor(invuln*12)%2===0; if(flick)ctx.globalAlpha=.45;
   // soft rim glow around the edges: the silhouette in a warm light colour, spread a few px in a ring (cheap blur that works everywhere)
   sil(pf,chillT>0?'rgba(150,205,255,1)':'rgba(255,214,150,1)');   // a cool rim while chilled
-  ctx.save(); ctx.globalAlpha*=.05;
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=(i%2?1.6:2.6)*S*SK;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}
-  ctx.restore();
+  if(!lowFx){ ctx.save(); ctx.globalAlpha*=.12;
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.6,r=2.3*S*SK;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}   // five copies are enough for a 2 px ring
+  ctx.restore(); }
   ctx.drawImage(PC,ox,oy,b,b);
   // rim light inside the upper-left edge: silhouette minus itself shifted down-right
   pr.setTransform(1,0,0,1,0,0); pr.globalCompositeOperation='source-over'; pr.clearRect(0,0,n,n); pr.drawImage(PC,0,0);
@@ -1005,7 +1016,7 @@ function drawSantaAll(){
   ctx.save(); ctx.globalAlpha*=.45; ctx.drawImage(PR,ox,oy,b,b); ctx.restore();
   // light streak: a bright band sweeping across Santa every few seconds, only where he is
   const cyc=4.4, ph=((t+1.2)%cyc)/0.85;
-  if(!reduce&&ph<1){
+  if(!reduce&&!lowFx&&ph<1){
     pf.setTransform(1,0,0,1,0,0); pf.globalCompositeOperation='source-over'; pf.clearRect(0,0,n,n);
     const w2=0.13*n, d=n*1.2+w2, x0=-w2-0.1*n+ph*d, g2=pf.createLinearGradient(x0,0,x0+w2,w2*0.55);          // a narrow diagonal band
     g2.addColorStop(0,'rgba(255,255,255,0)'); g2.addColorStop(.5,'rgba(255,255,255,.7)'); g2.addColorStop(1,'rgba(255,255,255,0)');
@@ -1094,7 +1105,7 @@ function drawWalls(rimY){
     const tw=shaftW+16, th=tw*ART.back_1.h/ART.back_1.w, off=-(((cam*.7)%th)+th)%th;
     ctx.save(); ctx.beginPath(); ctx.rect(shaftL,y0,shaftW,H); ctx.clip(); ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=.92;
     ctx.translate(W/2,H/2); ctx.rotate(d[2]); ctx.translate(-W/2+d[0],-H/2+d[1]);
-    for(let y=off-th;y<H+th;y+=th)ctx.drawImage(bk,shaftL-8,y,tw,th+1.5);
+    const bkF=fitted(bk,tw,th+1.5); for(let y=off-th;y<H+th;y+=th)ctx.drawImage(bkF,shaftL-8,y,tw,th+1.5);
     ctx.restore();
   } else { ctx.save(); ctx.beginPath(); ctx.rect(shaftL,y0,shaftW,H); ctx.clip(); drawTiled(backTiles[boilK],240,80,shaftL,shaftR,cam*.7); ctx.restore(); }
   return d;
@@ -1104,10 +1115,10 @@ function drawSides(rimY,d){
   ctx.save(); ctx.beginPath(); ctx.rect(0,Math.max(0,rimY),W,H); ctx.clip();
   if(sd){
     const tw=600, th=tw*ART.side_1.h/ART.side_1.w, off=-(((cam%th)+th)%th);
-    ctx.globalCompositeOperation='multiply';
+    ctx.globalCompositeOperation='multiply'; const sdF=fitted(sd,tw+1,th+1.5);
     ctx.save(); ctx.translate(d[0]*.6,d[1]*.6);
-    for(let k=0;shaftL-k*tw>-tw;k++){const x=shaftL-(k+1)*tw; for(let y=off-th;y<H+th;y+=th){ctx.save();if(k%2){ctx.translate(x+tw,0);ctx.scale(-1,1);ctx.drawImage(sd,0,y,tw+1,th+1.5);}else ctx.drawImage(sd,x,y,tw+1,th+1.5);ctx.restore();}}
-    for(let k=0;shaftR+k*tw<W;k++){const x=shaftR+k*tw; for(let y=off-th;y<H+th;y+=th){ctx.save();if(k%2===0){ctx.translate(x+tw,0);ctx.scale(-1,1);ctx.drawImage(sd,0,y,tw+1,th+1.5);}else ctx.drawImage(sd,x,y,tw+1,th+1.5);ctx.restore();}}
+    for(let k=0;shaftL-k*tw>-tw;k++){const x=shaftL-(k+1)*tw; for(let y=off-th;y<H+th;y+=th){ctx.save();if(k%2){ctx.translate(x+tw,0);ctx.scale(-1,1);ctx.drawImage(sdF,0,y,tw+1,th+1.5);}else ctx.drawImage(sdF,x,y,tw+1,th+1.5);ctx.restore();}}
+    for(let k=0;shaftR+k*tw<W;k++){const x=shaftR+k*tw; for(let y=off-th;y<H+th;y+=th){ctx.save();if(k%2===0){ctx.translate(x+tw,0);ctx.scale(-1,1);ctx.drawImage(sdF,0,y,tw+1,th+1.5);}else ctx.drawImage(sdF,x,y,tw+1,th+1.5);ctx.restore();}}
     ctx.restore();
     ctx.fillStyle='rgba(59,59,64,.05)'; ctx.fillRect(0,0,shaftL,H); ctx.fillRect(shaftR,0,W-shaftR,H);    // side walls read darker than the back wall
   } else { drawTiled(sideTiles[boilK],280,96,0,shaftL,cam); drawTiled(sideTiles[boilK],280,96,shaftR,W,cam); }
@@ -1257,7 +1268,7 @@ function render(){
   if(boostT>0&&state==='play'){ctx.save();ctx.font=HAND(Math.max(22,30*S));ctx.fillStyle=PENCIL_RED;ctx.translate(pts[1].x+44*S*SK,pts[1].y-46*S*SK);ctx.rotate(-.18);ctx.fillText('whoosh!!',0,0);ctx.restore();}
 
   ctx.save(); ctx.globalCompositeOperation='multiply';
-  if(A('paper')){ctx.globalAlpha=.7; for(let y=0;y<H;y+=700)for(let x=0;x<W;x+=700)ctx.drawImage(A('paper'),x,y,700,700);}   // photographed paper, fixed to the screen
+  if(A('paper')){ctx.globalAlpha=.7; const pp=fitted(A('paper'),700,700); for(let y=0;y<H;y+=700)for(let x=0;x<W;x+=700)ctx.drawImage(pp,x,y,700,700);}   // photographed paper, fixed to the screen
   else{ctx.globalAlpha=.85; for(let y=0;y<H;y+=256)for(let x=0;x<W;x+=256)ctx.drawImage(grain,x,y);}
   ctx.restore();
   ctx.restore();
@@ -1266,7 +1277,7 @@ function render(){
     const r=mulberry(42+boilK); ctx.strokeStyle=GRAPH; sEllipse(ctx,tx,ty,10,10,r,1.4,.5);
   }
 
-  {const b=$('boost'); b.style.setProperty('--p',String(Math.max(0,1-boostCD/4))); b.classList.toggle('ready',boostCD<=0);}
+  {const b=$('boost'), pv=Math.round(Math.max(0,1-boostCD/4)*100)/100; if(pv!==boostPv){boostPv=pv; b.style.setProperty('--p',String(pv));} const rd=boostCD<=0; if(rd!==boostRd){boostRd=rd; b.classList.toggle('ready',rd);}}
   const depth=Math.floor(cam/PPM);
   if(depth!==lastDepthShown){
     lastDepthShown=depth;
@@ -1277,11 +1288,30 @@ function render(){
 }
 
 /* ---------- Loop ---------- */
-let last=performance.now(),acc=0;
+let last=performance.now(),acc=0,slowMs=0,lastAdapt=0;
+const DEBUG=/[?&]debug\b/.test(location.search), dbg={ft:[],work:[],el:null,t0:0};
+function adaptQuality(dtMs,now){                   // if frames run slower than ~45 fps for about 2 s while playing, step the canvas resolution down (never back up)
+  if(state!=='play'||qual>=DPR_BY_QUALITY.length-1){slowMs=0;return;}
+  slowMs=dtMs>22?slowMs+dtMs:Math.max(0,slowMs-dtMs*2);
+  if(slowMs>2000&&now-lastAdapt>3000){qual++; lastAdapt=now; slowMs=0; applyDpr();}
+}
 function frame(now){
-  acc+=Math.min(.05,(now-last)/1000); last=now;
+  const dtMs=now-last;
+  if(paused||document.hidden){last=now; requestAnimationFrame(frame); return;}          // hidden tab or paused: no updates, no drawing
+  acc+=Math.min(.05,dtMs/1000); last=now;
+  const w0=performance.now();
   while(acc>=DT){update(DT);acc-=DT;}
-  render(); requestAnimationFrame(frame);
+  render();
+  if(DEBUG)debugTick(dtMs,performance.now()-w0,now);
+  adaptQuality(dtMs,now);
+  requestAnimationFrame(frame);
+}
+function debugTick(dtMs,work,now){
+  if(!dbg.el){dbg.el=document.createElement('pre'); dbg.el.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:6px 8px;background:rgba(0,0,0,.72);color:#9f9;font:12px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;border-radius:4px;'; document.body.appendChild(dbg.el);}
+  dbg.ft.push(dtMs); dbg.work.push(work); if(dbg.ft.length>180){dbg.ft.shift();dbg.work.shift();}
+  if(now-dbg.t0<250)return; dbg.t0=now;
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length, mx=a=>Math.max(...a), mem=performance.memory?(performance.memory.usedJSHeapSize/1048576).toFixed(1)+' MB':'n/a';
+  dbg.el.textContent='frame '+avg(dbg.ft).toFixed(1)+' ms ('+(1000/avg(dbg.ft)).toFixed(0)+' fps), worst '+mx(dbg.ft).toFixed(1)+'\nwork  '+avg(dbg.work).toFixed(1)+' ms, worst '+mx(dbg.work).toFixed(1)+'\ncanvas '+cv.width+'x'+cv.height+'  dpr '+DPR+'  quality '+qual+(lowFx?' (low fx)':'')+'\nparts '+parts.length+'  notes '+notes.length+'  obs '+obs.length+'  heap '+mem+'\naudio nodes live '+sfx.live;
 }
 resize(); initMotes(); reset(); renderHats(); show('start');
 requestAnimationFrame(frame);

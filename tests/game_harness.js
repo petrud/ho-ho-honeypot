@@ -85,7 +85,7 @@ async function run(){
     { // sound: nothing exists before Start; after Start every sound builds without errors; mute is remembered; the button is a real, labelled button
       const mb=document.getElementById('mute'), r=mb.getBoundingClientRect();
       ok('sound: mute button top right, at least 44 px, labelled',r.width>=44&&r.height>=44&&r.right>innerWidth*.9&&r.top<80&&!!mb.getAttribute('aria-label')&&mb.getAttribute('aria-pressed')!==null,Math.round(r.width)+'x'+Math.round(r.height)+' at '+Math.round(r.right)+','+Math.round(r.top));
-      let err=null; try{ sfx.start(); for(const f of [()=>sfx.boost(),()=>sfx.hit('gift'),()=>sfx.hit('ball'),()=>sfx.cookie(),()=>sfx.bell(),()=>sfx.over(),()=>sfx.win(),()=>sfx.wind(800,true),()=>sfx.wind(0)])f(); }catch(e){err=e.message;}
+      let err=null; try{ sfx.start(); sfx.force(true); for(const f of [()=>sfx.boost(),()=>sfx.hit('gift'),()=>sfx.hit('ball'),()=>sfx.cookie(),()=>sfx.bell(),()=>sfx.over(),()=>sfx.win(),()=>sfx.wind(800,true),()=>sfx.wind(0)])f(); }catch(e){err=e.message;}
       ok('sound: all eight sounds build without errors (Web Audio)',!err&&sfx.on,err||'context '+(sfx.ctx&&sfx.ctx.state));
       localStorage.removeItem('chimney-mute'); mb.click(); const m1=sfx.muted&&localStorage.getItem('chimney-mute')==='1'&&mb.getAttribute('aria-pressed')==='true'; mb.click();
       ok('sound: mute button toggles and the choice is remembered',m1&&!sfx.muted&&localStorage.getItem('chimney-mute')==='0'); }
