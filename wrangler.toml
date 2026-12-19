@@ -52,7 +52,7 @@ STATS_CACHE_SECONDS = "20"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "chimney-lab"
-database_id = "00000000-0000-4000-8000-000000000001" # PLACEHOLDER: replace with the id from `wrangler d1 create chimney-lab`
+database_id = "3aef043e-95f4-4b0c-ba5b-89fe0ef32a37"
 migrations_dir = "migrations"
 
 [[env.staging.durable_objects.bindings]]
