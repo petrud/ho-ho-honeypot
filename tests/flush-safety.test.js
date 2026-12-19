@@ -139,6 +139,15 @@ describe("flush safety", () => {
     assert.equal(d1.snapshot().aggregates.rate_limited, 1);
   });
 
+  it("writes nothing when a flush has no pending events or deltas", async () => {
+    const d1 = createMemoryD1();
+    const state = emptyCounter();
+    const result = await flushCounter(state, d1, () => "flush-empty");
+    assert.equal(result.wrote, false);
+    assert.equal(d1.snapshot().events.length, 0);
+    assert.deepEqual(d1.snapshot().aggregates, {});
+  });
+
   it("does not apply the same flush twice after a crash before clearing pending", async () => {
     const d1 = createMemoryD1();
     const state = emptyCounter();

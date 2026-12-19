@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS events (
 );
 
 CREATE INDEX IF NOT EXISTS events_timestamp ON events (timestamp);
-CREATE INDEX IF NOT EXISTS events_source ON events (source);
 
 CREATE TABLE IF NOT EXISTS aggregates (
   name TEXT PRIMARY KEY,

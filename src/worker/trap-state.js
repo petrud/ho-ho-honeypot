@@ -383,6 +383,7 @@ export class TrapState extends DurableObject {
     const locked = this.loadCounter();
     await flushCounter(locked, this.d1Adapter(), () => crypto.randomUUID());
     this.saveCounter(locked);
+    if (!hasPending(locked)) await this.ctx.storage.deleteAlarm();
   }
 
   async alarm() {
