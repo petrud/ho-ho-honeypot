@@ -3,6 +3,7 @@ import {
   applyEvent,
   emptyCounter,
   hasPending,
+  rememberUnique,
   statsFromState,
 } from "./counter.js";
 import { flushCounter } from "./flush.js";
@@ -135,11 +136,8 @@ export class TrapState extends DurableObject {
         deepest_floor: row.deepest_floor,
       };
     }
-    state.dailyUniques = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT day, visitor_hash, metric FROM daily_uniques",
-      ),
-    ).map((row) => `${row.day}|${row.visitor_hash}|${row.metric}`);
+    state.dailyUniques = new Set();
+    state.newUniques = [];
     state.pendingEvents = rows(
       this.ctx.storage.sql.exec(
         "SELECT payload FROM pending_events ORDER BY seq ASC",
@@ -187,7 +185,7 @@ export class TrapState extends DurableObject {
         row.deepest_floor,
       );
     }
-    for (const key of state.dailyUniques) {
+    for (const key of state.newUniques) {
       const [day, visitorHash, metric] = key.split("|");
       this.ctx.storage.sql.exec(
         `INSERT OR IGNORE INTO daily_uniques (day, visitor_hash, metric)
@@ -197,6 +195,7 @@ export class TrapState extends DurableObject {
         metric,
       );
     }
+    state.newUniques = [];
 
     const pendingCount = rows(
       this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM pending_events"),
@@ -445,9 +444,32 @@ export class TrapState extends DurableObject {
     };
   }
 
+  rememberSeenUniques(state, event) {
+    const day = event.timestamp.slice(0, 10);
+    const metrics = [];
+    if (event.visitor) metrics.push("visitor");
+    if (event.naughty) metrics.push("naughty");
+    if (event.thief) metrics.push("thief");
+    if (event.curious) metrics.push("curious");
+    if (event.thief && event.user_initiated) metrics.push("user_initiated_thief");
+    for (const metric of metrics) {
+      const row = rows(
+        this.ctx.storage.sql.exec(
+          `SELECT metric FROM daily_uniques
+           WHERE day = ? AND visitor_hash = ? AND metric = ?`,
+          day,
+          event.visitor_hash,
+          metric,
+        ),
+      )[0];
+      if (row) rememberUnique(state, day, event.visitor_hash, metric);
+    }
+  }
+
   async record(event) {
     await this.ready;
     const state = this.loadCounter();
+    this.rememberSeenUniques(state, event);
     applyEvent(state, event);
     this.saveCounter(state);
 

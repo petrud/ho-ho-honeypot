@@ -4,7 +4,8 @@ export function emptyCounter() {
   return {
     aggregates: {},
     uaStats: {},
-    dailyUniques: [],
+    dailyUniques: new Set(),
+    newUniques: [],
     pendingEvents: [],
     pendingAgg: {},
     pendingUa: {},
@@ -23,8 +24,9 @@ function bump(state, name, by = 1) {
 
 function markUnique(state, day, visitorHash, metric) {
   const key = uniqueKey(day, visitorHash, metric);
-  if (state.dailyUniques.includes(key)) return false;
-  state.dailyUniques.push(key);
+  if (state.dailyUniques.has(key)) return false;
+  state.dailyUniques.add(key);
+  state.newUniques.push(key);
   bump(state, metric);
   return true;
 }
@@ -147,5 +149,14 @@ export function clearPending(state) {
 }
 
 export function cloneCounter(state) {
-  return structuredClone(state);
+  const copy = structuredClone({
+    ...state,
+    dailyUniques: [...state.dailyUniques],
+  });
+  copy.dailyUniques = new Set(copy.dailyUniques);
+  return copy;
+}
+
+export function rememberUnique(state, day, visitorHash, metric) {
+  state.dailyUniques.add(uniqueKey(day, visitorHash, metric));
 }
