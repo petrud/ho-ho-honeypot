@@ -75,6 +75,8 @@ async function run(){
     ok('physics: head above chest above pelvis in every frame (stays upright)',up===n,up+' of '+n);
     ok('physics: feet below knees in every frame and the legs dangle (foot sway sd '+sd.toFixed(1)+' units)',legsBelow===n&&sd>2&&sd<30);
     ok('physics: hands still flail above the chest ('+Math.round(100*handsUp/n)+'% of frames)',handsUp/n>.5);
+    { const f=fallSpeed; const a=f(0),b=f(200),c=f(1225); let mono=true; for(let m=1;m<=1225;m++)if(f(m)<f(m-1))mono=false;
+      ok('speed: 300 at the top, about 450 at 200 m, about 800 at the bottom, never falls', Math.abs(a-300)<1&&Math.abs(b-450)<1&&Math.abs(c-800)<1&&mono, a.toFixed(0)+' / '+b.toFixed(0)+' / '+c.toFixed(0)); }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){
       startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;
@@ -101,7 +103,8 @@ async function run(){
   ok('boost button label is "boost"',document.querySelector('#boost span').textContent==='boost');
   await sleep(1300);
   // lose: hit until out of lives
-  for(let i=0;i<4&&state==='play';i++){invuln=0;hit();await until(()=>invuln>0||state!=='play',3000);}
+  if(state!=="play")startGame(); cam=Math.min(cam,PPM*20);   // the lowered test bottom may already be reached: restart, then keep clear of the (lowered) test bottom while the hits land
+  for(let i=0;i<4&&state==="play";i++){cam=Math.min(cam,PPM*20);invuln=0;hit();for(let k=0;k<6&&invuln<=0&&state==="play";k++)update(DT);}   // stepped, not timed: the lowered test bottom must not be reached meanwhile
   ok('lose: state=over',state==='over',`state=${state} lives=${lives}`);
   await until(()=>vis('over'),3000);
   cardCheck('over','oTip');

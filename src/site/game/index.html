@@ -326,13 +326,13 @@ const HIT=[[0,12],[1,16],[2,14],[4,7],[6,7],[8,8],[10,8]];
 let state='menu',t=0,cam=0,lives=3,invuln=0,shake=0,obs=[],notes=[],parts=[],motes=[],nextY=0,nextNoteY=0,noteIdx=0,msIdx=0,landT=0,seedN=1;
 let faceT=0, lastType=null, lastNote='', doodles=[], nextDoodleY=0, lastDoodle='';
 let tx=0,ty=0,best=0,lastDepthShown=-1,hintT=0,toastT=0;
-let boostT=0,boostCD=0,runT=0,speed=240;
+let boostT=0,boostCD=0,runT=0,speed=300;
 const keys={};
 const DOODLES=['doodle_star','doodle_ring','doodle_spiral','doodle_cross','doodle_snowflake','doodle_dash_a','doodle_dash_b','doodle_scribble_circle'];
 try{best=parseInt(localStorage.getItem('chimney-best')||'0',10)||0;}catch(e){best=0;}
 
 function reset(){
-  lastType=null;lastNote='';doodles=[];nextDoodleY=H*.5;faceT=0;cam=0;lives=3;invuln=0;shake=0;obs=[];notes=[];parts=[];msIdx=0;landT=0;boostT=0;boostCD=0;runT=0;speed=240;
+  lastType=null;lastNote='';doodles=[];nextDoodleY=H*.5;faceT=0;cam=0;lives=3;invuln=0;shake=0;obs=[];notes=[];parts=[];msIdx=0;landT=0;boostT=0;boostCD=0;runT=0;speed=300;
   nextY=H+320; nextNoteY=H*0.9; tx=W/2; ty=H*.32;
   initSanta(W/2,H*.3); renderHats();
 }
@@ -502,6 +502,8 @@ function physics(dt){
   }
 }
 
+// fall speed in px/s by depth: 300 at the top, about 450 at 200 m, still rising to about 800 at the hearth
+const fallSpeed=m=>m<200?300+150*(m/200):450+350*Math.pow(Math.min(1,(m-200)/1025),.9);
 /* ---------- Update ---------- */
 function update(dt){
   t+=dt; boilK=reduce?0:Math.floor(t*4)%3; if(faceT>0)faceT-=dt;   // background boil: 4 swaps per second
@@ -510,7 +512,7 @@ function update(dt){
     if(usingKeys){const sp=560*dt;if(keys.ArrowLeft)tx-=sp;if(keys.ArrowRight)tx+=sp;if(keys.ArrowUp)ty-=sp;if(keys.ArrowDown)ty+=sp;}
     tx=clamp(tx,shaftL+30*S*SK,shaftR-30*S*SK); ty=clamp(ty,H*.16,H*.62);
     runT+=dt;
-    const pr=cam/TARGET_PX, base=240+520*Math.pow(pr,1.15);
+    const pr=cam/TARGET_PX, base=fallSpeed(cam/PPM);
     if(boostCD>0)boostCD-=dt;
     if(boostT>0){boostT-=dt; flame(); if(!A('flames'))flame();}
     const goal=base*(boostT>0?1.9:1);
