@@ -119,6 +119,7 @@ export function publicStats(raw, source) {
       thief: { label: "Tried to steal Santa’s key", count: raw.thief },
     },
     curious_humans: raw.curious,
+    curious_humans_label: "Likely humans who opened a chimney or admin page",
     user_initiated_thieves: raw.user_initiated_thief,
     closed_attempts: raw.closed_attempts,
     rate_limited: raw.rate_limited,

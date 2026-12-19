@@ -1,0 +1,5 @@
+# Down the chimney
+
+This site asks automated visitors to stay out of /chimney/ and /santa-admin.
+
+Santa’s admin key is at the bottom of the chimney.

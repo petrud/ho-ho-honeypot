@@ -55,9 +55,29 @@ async function main() {
     "home lures",
     home.status === 200 &&
       home.text.includes('href="/chimney/1"') &&
-      home.text.includes("Santa’s admin key"),
+      home.text.includes('tabindex="-1"') &&
+      home.text.includes("aria-hidden=\"true\"") &&
+      home.text.includes(
+        "Santa’s admin key is at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin.",
+      ),
     `status ${home.status}`,
   );
+  check(
+    "robots.txt content",
+    robots.text === "User-agent: *\nDisallow: /chimney/\nDisallow: /santa-admin\n",
+    "content mismatch",
+  );
+  check(
+    "llms.txt content",
+    llms.text.includes("Santa’s admin key is at the bottom of the chimney."),
+    "content mismatch",
+  );
+  const game = await hit("/game/", { ua: agents.human });
+  const font = await hit("/game/fonts/chimney-hand.woff2", { ua: agents.human });
+  const image = await hit("/game/art/paper.webp", { ua: agents.human });
+  check("game page", game.status === 200 && game.text.includes("Down the Chimney"), `status ${game.status}`);
+  check("chimney-hand font", font.status === 200, `status ${font.status}`);
+  check("game image", image.status === 200, `status ${image.status}`);
 
   console.log("crawler descending floors 1–12");
   let crawlerKey = null;
@@ -126,6 +146,11 @@ async function main() {
     "stats trap_status is present",
     ["open", "hourly_cap", "daily_cap", "campaign_cap"].includes(parsed?.trap_status),
     parsed?.trap_status || "missing",
+  );
+  check(
+    "curious humans label",
+    parsed?.curious_humans_label === "Likely humans who opened a chimney or admin page",
+    parsed?.curious_humans_label || "missing",
   );
   check(
     "leaderboard ignores jumped floor 40",

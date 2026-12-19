@@ -16,9 +16,14 @@ Likely humans are not counted as bots.
 
 ## Curious humans
 
-**Curious humans** are likely humans who open a chimney page or the workshop admin page. A likely human is a normal browser with no bot signals.
+**Curious humans** are likely humans who open a chimney page or the workshop admin page. A likely human is a normal browser with no bot signals. The public label is “Likely humans who opened a chimney or admin page”.
 
 A visit to the home page, the game, `robots.txt`, or `llms.txt` is not a curious-human count. In production those files are static assets and do not go through the trap Worker.
+
+## Public numbers whose meaning changes
+
+- **Curious humans:** now explicitly limited to likely humans who open `/chimney/` or `/santa-admin`. Home-page visits are not included. The stored count already used that rule, because the Worker never recorded home-page visits. The public label now says so.
+- **Bots that fell in, Ignored Santa’s rules, Tried to steal Santa’s key, user-initiated thieves, deepest-dive leaderboard, closed attempts, and 429 counts:** meaning unchanged.
 
 ## Caps and incomplete counts
 

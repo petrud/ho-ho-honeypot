@@ -28,7 +28,7 @@ Waste the time of AI bots that ignore the site's rules, catch bots that try to m
 
 Extra rules:
 - **User-initiated fetchers** (for example `ChatGPT-User`, `Claude-User`, `Perplexity-User`) usually mean a person asked their assistant to open the page. Count them as visitors only, never as naughty. Report them separately if they submit a key.
-- **Likely humans** (normal browsers with no bot signals) are excluded from bot counts and shown as a separate, playful "curious humans" number.
+- **Likely humans** (normal browsers with no bot signals) are excluded from bot counts and shown as a separate, playful "curious humans" number. Curious humans are likely humans who open a chimney page or the workshop admin page. Home page, game, `robots.txt` and `llms.txt` visits are not curious-human counts.
 - Keep the known-bot list in one config file. Check it against current published crawler lists; do not rely on memory.
 - Display user-agents as "self-identified as GPTBot" and so on, because user-agents can be faked.
 

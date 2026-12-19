@@ -340,6 +340,7 @@ async function handleStats(env) {
       thief: { label: "Tried to steal Santa’s key", count: raw.thief },
     },
     curious_humans: raw.curious,
+    curious_humans_label: "Likely humans who opened a chimney or admin page",
     user_initiated_thieves: raw.user_initiated_thief,
     deepest: raw.deepest.map((row) => ({
       ua_family: row.ua_family,
@@ -393,6 +394,7 @@ export default {
       return handleChimney(request, env, floor);
     }
 
+    if (env.ASSETS) return env.ASSETS.fetch(request);
     return html(badRequestPage(), 404);
   },
 

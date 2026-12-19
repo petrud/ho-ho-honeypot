@@ -52,6 +52,15 @@ describe("classification", () => {
     assert.equal(result.likelyHuman, true);
   });
 
+  it("does not count a likely human on the home page as curious", () => {
+    const result = classify({
+      userAgent: chrome,
+      path: "/",
+    });
+    assert.equal(result.curious, false);
+    assert.equal(result.likelyHuman, true);
+  });
+
   it("treats following the invisible link as bot behaviour", () => {
     const result = classify({
       userAgent: chrome,
