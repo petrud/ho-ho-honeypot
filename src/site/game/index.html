@@ -48,6 +48,16 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #flash.on{animation:flashRed .12s linear 1 both;}
 @keyframes flashRed{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#flash{background:radial-gradient(ellipse at 50% 50%,rgba(226,40,50,0) 55%,rgba(205,25,40,.4) 100%);} #flash.on{animation:flashSoft .2s ease-out 1 both;} @keyframes flashSoft{0%{opacity:0}30%{opacity:1}100%{opacity:0}}}
+#paused{position:absolute; left:50%; top:38%; transform:translate(-50%,-50%) rotate(-3deg); isolation:isolate; border:0; padding:22px 40px 16px; cursor:pointer; background:none; color:var(--graphite); font:700 clamp(40px,9vw,72px)/1 var(--hand-still); text-align:center; z-index:5;}
+#paused[hidden]{display:none;}
+#paused::before{content:""; position:absolute; inset:0; z-index:-2; transform:translate(4px,6px); background:rgba(59,59,64,.22); clip-path:var(--torn-3);}
+#paused::after{content:""; position:absolute; inset:0; z-index:-1; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; clip-path:var(--torn-1);}
+#paused small{display:block; margin-top:8px; font:400 15px/1.2 var(--small); color:var(--soft);}
+#paused:focus-visible{outline:3px dashed var(--graphite); outline-offset:6px;}
+/* the one-time boost hint, next to the boost button */
+#boosthint{position:absolute; right:168px; bottom:52px; font:700 30px/1 var(--hand-still); color:var(--redpencil); opacity:0; transform:rotate(-6deg); transition:opacity .35s; pointer-events:none;}
+#boosthint.show{opacity:1;}
+#boosthint::after{content:" →";}
 #mute{position:absolute; top:18px; right:16px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; border-radius:4px 7px 3px 8px; box-shadow:2px 3px 0 rgba(59,59,64,.2),0 0 0 1px rgba(59,59,64,.07); transform:rotate(2deg); touch-action:manipulation;}
 #mute svg{width:34px; height:34px; display:block; margin:6px;}
 #mute .cross{display:none;} #mute[aria-pressed="true"] .cross{display:block;} #mute[aria-pressed="true"] .wave{opacity:.25;}
@@ -108,6 +118,7 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 .card .tip-label{font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); margin:16px 0 4px; transform:rotate(-1deg); transform-origin:left bottom;}
 .card .tip{font:400 16px/1.5 "Nunito Sans",system-ui,sans-serif; margin:0 0 12px; color:var(--graphite);}
 .card .note{font-family:var(--hand); font-size:22px; line-height:1.15; color:var(--redpencil); margin-top:16px; transform:rotate(-1deg);}
+.card .joke{font-family:var(--hand-still); font-weight:700; font-size:22px; line-height:1.1; color:var(--redpencil); margin:6px 0 10px; transform:rotate(-1deg);}
 .card .stat{font-family:var(--hand-still); font-weight:700; font-size:44px; margin:0; line-height:1;}
 button.go{appearance:none; border:2.5px solid var(--graphite); border-radius:22px 8px 20px 9px; background:var(--marker); color:var(--btn-ink); font:700 27px var(--hand-still); padding:8px 26px 10px; margin-top:6px; cursor:pointer; box-shadow:3px 4px 0 var(--graphite);}
 button.go:active{transform:translate(2px,3px); box-shadow:1px 1px 0 var(--graphite);}
@@ -153,6 +164,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <div class="scene"><span class="long">Sc. 4: Santa gets wrapped (retake?)</span><span class="short">Sc. 4: wrapped!</span></div>
       <h2>Santa got wrapped</h2>
       <p class="stat" id="oDepth">0 m</p>
+      <p class="joke" id="oJoke"></p>
       <p class="small" id="oBest">Your best: 0 m</p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="oTip"></p>
@@ -175,6 +187,10 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
   </div>
 
   <div id="flash" aria-hidden="true"></div>
+
+  <button id="paused" type="button" hidden aria-label="Paused. Press to resume"><i class="tape"></i>PAUSED<small>press P or Esc to resume</small></button>
+
+  <div id="boosthint" aria-hidden="true">boost!</div>
 
   <button id="mute" type="button" aria-pressed="false" aria-label="Sound is on. Press to mute">
     <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 15 L14 15 L22 8 L22 32 L14 25 L7 25 Z" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path class="wave" d="M27 14 Q31 20 27 26" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linecap="round"/><path class="wave" d="M31 10 Q38 20 31 30" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linecap="round"/><path class="cross" d="M26 14 L37 27 M37 13 L26 28" fill="none" stroke="#b8323a" stroke-width="2.8" stroke-linecap="round"/></svg>
@@ -244,6 +260,8 @@ const BOT_NOTES=[
   'beep boop. wrong turn.',
   'still reading? the next page is the same page.'
 ];
+const JOKES=['the bots fell further. don’t tell them.','that’s what the chill pill was for.','retake?','santa has seen worse. probably.','wrapped, tagged and ready to ship.','gravity 1, santa 0.','the chimney wins this round.','plot twist: it was a trap.','this one goes on the blooper reel.','even the bots would call that a fall.'];
+let lastJoke='';
 const TIPS=[
   'A loved one’s voice asking for urgent money? Hang up and call them back on a number you already know.',
   'A delivery text asking for a small fee? Check tracking on the carrier’s own app or site, never the link.',
@@ -642,7 +660,7 @@ const muteBtn=$('mute');
 function paintMute(){const m=sfx.muted; muteBtn.setAttribute('aria-pressed',String(m)); muteBtn.setAttribute('aria-label',m?'Sound is off. Press to turn it on':'Sound is on. Press to mute');}
 muteBtn.addEventListener('click',()=>{sfx.setMuted(!sfx.muted); paintMute();}); paintMute();
 document.addEventListener('visibilitychange',()=>{const c=sfx.ctx; if(!c)return; if(document.hidden)c.suspend(); else if(state==='play'||state==='menu')c.resume();});
-function startGame(){sfx.start();reset();state='play';show(null);cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost to jump away from danger':'steer with mouse or arrows, boost to jump away from danger';$('hint').classList.add('show');$('boost').classList.add('on');}
+function startGame(){sfx.start();setPaused(false);reset();state='play';show(null);cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost to jump away from danger':'steer with mouse or arrows, boost to jump away from danger';$('hint').classList.add('show');$('boost').classList.add('on');}
 function endGame(){
   state='over'; sfx.wind(0); sfx.over(); cv.style.cursor=''; $('boost').classList.remove('on');
   const d=Math.floor(cam/PPM);
@@ -650,6 +668,7 @@ function endGame(){
   $('oDepth').textContent=d.toLocaleString('en-GB')+' m';
   $('oBest').textContent='Your best: '+best.toLocaleString('en-GB')+' m';
   $('oTip').textContent=pick(TIPS);
+  { let j; do{j=pick(JOKES);}while(j===lastJoke); lastJoke=j; $('oJoke').textContent=j; }
   setTimeout(()=>{if(state==='over')show('over');},700);
 }
 function winGame(){state='won';sfx.win();cv.style.cursor='';$('boost').classList.remove('on');best=TARGET_M;try{localStorage.setItem('chimney-best',String(best));}catch(e){} const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
@@ -674,7 +693,20 @@ function lifeLostFx(){
   const f=$('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
 $('flash').addEventListener('animationend',()=>$('flash').classList.remove('on'));
-function boost(){if(state!=='play'||boostCD>0)return; sfx.boost(); boostT=1.1; boostCD=4; shake=Math.max(shake,reduce?0:6);}
+function setPaused(on){
+  if(on===paused||(on&&state!=='play'))return; paused=on; $('paused').hidden=!on; cv.style.cursor=on?'':(state==='play'?'none':'');
+  const c=sfx.ctx; if(c){ if(on)c.suspend(); else if(!document.hidden)c.resume(); }
+  if(on)$('paused').focus({preventScroll:true}); else if(document.activeElement===$('paused'))$('paused').blur();
+}
+$('paused').addEventListener('click',()=>setPaused(false));
+/* first-time hint: when Santa gets within 120 px of an obstacle in level 1, "boost!" shows once next to the button */
+let boostHinted=false; try{boostHinted=localStorage.getItem('chimney-boosthint')==='1';}catch(e){}
+function boostHintCheck(){
+  if(boostHinted||state!=='play'||boostCD>0||cam/PPM>=100)return; const c=pts[1]; let best=1e9;
+  for(const o of obs){ if(o.t==='pickup'||o.hit||o.dead)continue; const [x0,y0,x1,y1]=obsBox(o,false,true), d=Math.hypot(Math.max(x0-c.x,0,c.x-x1),Math.max(y0-c.y,0,c.y-y1)); if(d<best)best=d; }   // distance from Santa's chest to the obstacle's box
+  if(best<=120){ boostHinted=true; try{localStorage.setItem('chimney-boosthint','1');}catch(e){} const el=$('boosthint'); el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1800); }
+}
+function boost(){if(state!=='play'||boostCD>0||paused)return; sfx.boost(); boostT=1.1; boostCD=4; shake=Math.max(shake,reduce?0:6);}
 function flame(){
   if(parts.length>360)return;
   const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
@@ -688,7 +720,7 @@ let usingKeys=false;
 function pointer(e){const r=cv.getBoundingClientRect();tx=e.clientX-r.left;ty=e.clientY-r.top;usingKeys=false;}
 cv.addEventListener('pointermove',pointer);
 cv.addEventListener('pointerdown',e=>{pointer(e);if(e.pointerType==='mouse')boost();});
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '&&state==='play'){e.preventDefault();boost();}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){usingKeys=true;if(state==='play')e.preventDefault();}});
+addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='p'||e.key==='P')&&!e.repeat&&(state==='play'||paused)){e.preventDefault();setPaused(!paused);return;}keys[e.key]=true;if(e.key===' '&&state==='play'){e.preventDefault();boost();}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){usingKeys=true;if(state==='play')e.preventDefault();}});
 addEventListener('keyup',e=>{keys[e.key]=false;});
 addEventListener('resize',()=>{resize();initMotes();gaugeBuilt=false;lastDepthShown=-1;});
 
@@ -791,6 +823,7 @@ function update(dt){
     const depth=cam/PPM, lvNow=levelNo(depth);
     if(lvNow!==curLevel){curLevel=lvNow; bannerText=levelName(lvNow); bannerT=2; sfx.level(); const gl=$('glvl'); if(gl)gl.textContent=bannerText;}
     if(bannerT>0)bannerT-=dt;
+    boostHintCheck();
     if(depth>=(msIdx+1)*150&&depth<TARGET_M-60){
       msIdx++; sfx.bell();
       toast('A note for the bots',BOT_NOTES[(msIdx-1)%BOT_NOTES.length]);

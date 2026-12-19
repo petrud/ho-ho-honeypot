@@ -124,8 +124,20 @@ async function run(){
       const depths=m.concat(tb).map(x=>[...x.matchAll(/(?:^|,|\()(?:\d+(?:\.\d+)?%|calc\(100% - )?\s*(\d+\.\d)px/g)].map(a=>+a[1])).flat(); const lo=Math.min(...depths), hi=Math.max(...depths);
       const clip=sel=>getComputedStyle(document.querySelector(sel),'::after').clipPath;
       ok('torn edges: three masks, 2-6 px jagged, on the depth strip, the lives strip and all three cards',m.every(x=>x.startsWith('polygon('))&&new Set(m).size===3&&tb.every(x=>x.startsWith('polygon('))&&lo>=2&&hi<=6.01&&clip('#hats')!=='none'&&clip('#gauge')!=='none'&&clip('#start .card')!=='none'&&clip('#over .card')!=='none'&&clip('#win .card')!=='none',m.length+' masks, depth '+lo+'-'+hi+' px'); }
+    { // extras: funny game-over line, pause with P or Esc, one-time boost hint
+      const jokes=new Set(); for(let k=0;k<12;k++){state='play'; lives=0; endGame(); jokes.add(document.getElementById('oJoke').textContent);} state='menu';
+      const jk=document.getElementById('oJoke'), jcs=getComputedStyle(jk);
+      ok('game over: a random funny line in the hand font under the score',jokes.size>=4&&[...jokes].every(x=>x&&x===x.trim())&&/Chimney Hand/.test(jcs.fontFamily)&&parseFloat(jcs.fontSize)>=20&&jk.compareDocumentPosition(document.getElementById('oDepth'))&Node.DOCUMENT_POSITION_PRECEDING,jokes.size+' different lines, e.g. '+[...jokes][0]);
+      startGame(); obs=[]; nextY=cam+H+6000; const pl=document.getElementById('paused'), c0=cam;
+      dispatchEvent(new KeyboardEvent('keydown',{key:'p'})); const p1=paused&&!pl.hidden&&/PAUSED/.test(pl.textContent); boost(); const noBoost=boostT===0;
+      dispatchEvent(new KeyboardEvent('keydown',{key:'p'})); const p2=!paused&&pl.hidden; dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); const p3=paused; dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+      ok('pause: P or Esc toggles a taped PAUSED label, the game does not boost while paused',p1&&noBoost&&p2&&p3&&!paused,[p1,noBoost,p2,p3,paused].join());
+      try{localStorage.removeItem('chimney-boosthint');}catch(e){} boostHinted=false; startGame(); obs=[]; nextY=cam+H+6000; cam=10*PPM; boostCD=0; const ch=pts[1]; obs.push({t:'gift',u:Math.min(.9,Math.max(.1,(ch.x-shaftL)/shaftW)),y:cam+ch.y+260,s:50,c:GIFTS[0],rot:0,vu:0,art:'gift_red',seed:seedN++}); invuln=1e9;
+      const bh=document.getElementById('boosthint'); bh.classList.remove('show'); update(DT); const early=bh.classList.contains('show'); let n=0; while(!bh.classList.contains('show')&&n++<200){invuln=1e9;update(DT);} const shown=!early&&bh.classList.contains('show'), once=boostHinted; bh.classList.remove('show'); for(let k=0;k<5;k++)update(DT); const again=bh.classList.contains('show');
+      try{localStorage.removeItem('chimney-boosthint');}catch(e){} boostHinted=true;
+      ok('boost hint: "boost!" appears once when Santa is within 120 px of an obstacle in level 1',shown&&once&&!again,[shown,once,again,'state '+state,'cd '+boostCD,'depth '+(cam/PPM).toFixed(1),'obs '+obs.length+' '+obs.map(o=>o.t+(o.hit?'H':'')+(o.dead?'D':'')).join('/'),'chest '+pts[1].y.toFixed(0)].join(' ')); startGame(); obs=[]; nextY=cam+H+6000; }
     { // life lost: red flash (120 ms), at most one per half second, bigger shake
-      startGame(); obs=[]; nextY=cam+H+6000; invuln=0; const c0=flashCount, f=document.getElementById('flash'); lifeLostFx(); const c1=flashCount, on1=f.classList.contains('on'), sh=shake; lifeLostFx(); const c2=flashCount;
+      startGame(); obs=[]; nextY=cam+H+6000; invuln=0; t+=1; const c0=flashCount, f=document.getElementById('flash'); lifeLostFx(); const c1=flashCount, on1=f.classList.contains('on'), sh=shake; lifeLostFx(); const c2=flashCount;
       t+=.6; lifeLostFx(); const c3=flashCount; const cs=getComputedStyle(f);
       ok('life lost: red flash of 120 ms, never twice within 0.5 s, shake bigger than before (22)',c1===c0+1&&on1&&c2===c1&&c3===c2+1&&cs.animationDuration==='0.12s'&&sh>=22,'flashes '+c0+'>'+c1+'>'+c2+'>'+c3+' duration '+cs.animationDuration+' shake '+sh);
       startGame(); obs=[]; nextY=cam+H+6000; }
