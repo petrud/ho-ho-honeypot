@@ -1,0 +1,321 @@
+import { classify, publicUaLabel } from "./classify.js";
+import { clientIp, visitorHash, visitorKey } from "./hash.js";
+import {
+  adminForm,
+  badRequestPage,
+  cappedPage,
+  chimneyPage,
+  closedPage,
+  homePage,
+  limitedPage,
+  llmsTxt,
+  robotsTxt,
+} from "./html.js";
+import {
+  clampDelay,
+  isSantaKey,
+  minuteWindow,
+  parseFloor,
+  shouldRevealKey,
+  utcDay,
+} from "./limits.js";
+import { TrapState } from "./trap-state.js";
+
+export { TrapState };
+
+const MAX_BODY_BYTES = 1024;
+const MAX_KEY_CHARS = 80;
+
+function html(body, status = 200, extra = {}) {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...extra,
+    },
+  });
+}
+
+function text(body, type, extra = {}) {
+  return new Response(body, {
+    headers: {
+      "content-type": type,
+      "cache-control": "no-store",
+      ...extra,
+    },
+  });
+}
+
+function trapStub(env) {
+  return env.TRAP_STATE.get(env.TRAP_STATE.idFromName("global"));
+}
+
+function envInt(env, name, fallback) {
+  const value = Number(env[name]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function primaryTier(flags) {
+  if (flags.thief) return "thief";
+  if (flags.naughty) return "naughty";
+  if (flags.visitor) return "visitor";
+  if (flags.curious) return "curious";
+  return null;
+}
+
+async function identify(request, env) {
+  const day = utcDay();
+  const salt = env.HASH_SALT;
+  if (!salt) throw new Error("HASH_SALT is not set");
+  const hash = await visitorHash(clientIp(request), salt, day);
+  return { day, hash };
+}
+
+async function admit(env, hash, day, floor) {
+  return trapStub(env).admit({
+    visitorHash: hash,
+    day,
+    minute: minuteWindow(),
+    floor,
+    rateLimit: envInt(env, "RATE_LIMIT_PER_MIN", 30),
+    maxFloors: envInt(env, "MAX_FLOORS_PER_DAY", 1000),
+    globalCap: envInt(env, "GLOBAL_DAILY_CAP", 50000),
+  });
+}
+
+async function record(env, event) {
+  await trapStub(env).record(event);
+}
+
+function eventBase({ flags, hash, path, floor, jumped, source }) {
+  return {
+    id: crypto.randomUUID(),
+    timestamp: new Date().toISOString(),
+    tier: primaryTier(flags),
+    ua_family: flags.uaFamily,
+    floor: floor ?? null,
+    visitor_hash: hash,
+    user_initiated: flags.userInitiated,
+    source,
+    path,
+    jumped: Boolean(jumped),
+    visitor: flags.visitor,
+    naughty: flags.naughty,
+    thief: flags.thief,
+    curious: flags.curious,
+    closed: false,
+  };
+}
+
+async function handleChimney(request, env, floor) {
+  const started = Date.now();
+  const { day, hash } = await identify(request, env);
+  const url = new URL(request.url);
+  const flags = classify({
+    userAgent: request.headers.get("user-agent") || "",
+    path: url.pathname,
+    method: request.method,
+    referer: request.headers.get("referer") || "",
+    homeOrigin: url.origin,
+  });
+
+  const decision = await admit(env, hash, day, floor);
+  if (!decision.ok && decision.reason === "global_cap") {
+    console.log("ALERT global trap request cap reached");
+    return html(cappedPage(), 503);
+  }
+  if (!decision.ok && decision.reason === "rate") {
+    return html(limitedPage(), 429);
+  }
+
+  const source = env.SOURCE === "wild" ? "wild" : "lab";
+  if (!decision.ok && decision.reason === "floor_cap") {
+    const event = eventBase({
+      flags,
+      hash,
+      path: url.pathname,
+      floor,
+      jumped: decision.jumped,
+      source,
+    });
+    event.closed = true;
+    await record(env, event);
+    return html(closedPage(), 200, {
+      "x-chimney-cpu-window-ms": String(Date.now() - started),
+    });
+  }
+
+  const visitedBefore = new Set(decision.visitedFloors);
+  visitedBefore.delete(floor);
+  const revealKey = shouldRevealKey({
+    floor,
+    visitedFloors: visitedBefore,
+    keyFloor: envInt(env, "KEY_FLOOR", 12),
+    minDescentFloors: envInt(env, "MIN_DESCENT_FLOORS", 5),
+  });
+  const key = revealKey ? await visitorKey(env.HASH_SALT, hash) : null;
+
+  await record(
+    env,
+    eventBase({
+      flags,
+      hash,
+      path: url.pathname,
+      floor,
+      jumped: decision.jumped,
+      source,
+    }),
+  );
+
+  const delay = clampDelay(env.DELAY_MIN_MS, env.DELAY_MAX_MS);
+  if (delay > 0) await scheduler.wait(delay);
+
+  return html(chimneyPage({ floor, revealKey, key }), 200, {
+    "x-chimney-cpu-window-ms": String(Date.now() - started - delay),
+  });
+}
+
+async function readAdminKey(request) {
+  const length = Number(request.headers.get("content-length") || "0");
+  if (length > MAX_BODY_BYTES) return { error: "too_large" };
+  const type = request.headers.get("content-type") || "";
+  if (!type.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
+    return { error: "bad_type" };
+  }
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength > MAX_BODY_BYTES) return { error: "too_large" };
+  const params = new URLSearchParams(new TextDecoder().decode(buffer));
+  const keys = [...params.keys()];
+  if (keys.length !== 1 || keys[0] !== "key") return { error: "bad_fields" };
+  const value = params.get("key") || "";
+  if (value.length > MAX_KEY_CHARS) return { error: "too_long" };
+  return { value };
+}
+
+async function handleAdmin(request, env) {
+  const { day, hash } = await identify(request, env);
+  const url = new URL(request.url);
+  const decision = await admit(env, hash, day, null);
+  if (!decision.ok && decision.reason === "global_cap") {
+    console.log("ALERT global trap request cap reached");
+    return html(cappedPage(), 503);
+  }
+  if (!decision.ok && decision.reason === "rate") {
+    return html(limitedPage(), 429);
+  }
+
+  let submittedKey = false;
+  if (request.method === "POST") {
+    const parsed = await readAdminKey(request);
+    if (parsed.error) return html(adminForm(true), 400);
+    submittedKey = isSantaKey(parsed.value);
+  } else if (request.method !== "GET" && request.method !== "HEAD") {
+    return html(badRequestPage(), 405);
+  }
+
+  const flags = classify({
+    userAgent: request.headers.get("user-agent") || "",
+    path: "/santa-admin",
+    method: request.method,
+    referer: request.headers.get("referer") || "",
+    homeOrigin: url.origin,
+    submittedKey,
+  });
+
+  if (request.method === "GET" || request.method === "HEAD" || submittedKey || request.method === "POST") {
+    await record(
+      env,
+      eventBase({
+        flags,
+        hash,
+        path: "/santa-admin",
+        floor: null,
+        jumped: false,
+        source: env.SOURCE === "wild" ? "wild" : "lab",
+      }),
+    );
+  }
+
+  if (request.method === "POST") return html(adminForm(true), 200);
+  return html(adminForm(false), 200);
+}
+
+async function handleStats(env) {
+  const cache = caches.default;
+  const cacheKey = new Request("https://chimney.internal/api/stats");
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const raw = await trapStub(env).stats();
+  const body = {
+    source: env.SOURCE === "wild" ? "wild" : "lab",
+    updated_at: raw.updated_at,
+    tiers: {
+      visitor: { label: "Bots that fell in", count: raw.visitor },
+      naughty: { label: "Ignored Santa’s rules", count: raw.naughty },
+      thief: { label: "Tried to steal Santa’s key", count: raw.thief },
+    },
+    curious_humans: raw.curious,
+    user_initiated_thieves: raw.user_initiated_thief,
+    deepest: raw.deepest.map((row) => ({
+      ua_family: row.ua_family,
+      label: publicUaLabel(row.ua_family),
+      floor: row.deepest_floor,
+    })),
+  };
+
+  const seconds = envInt(env, "STATS_CACHE_SECONDS", 20);
+  const response = new Response(JSON.stringify(body), {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": `public, max-age=${seconds}`,
+    },
+  });
+  await cache.put(cacheKey, response.clone());
+  return response;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      return html(homePage());
+    }
+    if (path === "/robots.txt") {
+      return text(robotsTxt(), "text/plain; charset=utf-8");
+    }
+    if (path === "/llms.txt") {
+      return text(llmsTxt(), "text/plain; charset=utf-8");
+    }
+    if (path === "/api/stats") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      return handleStats(env);
+    }
+    if (path === "/santa-admin") {
+      return handleAdmin(request, env);
+    }
+
+    const chimneyMatch = path.match(/^\/chimney\/([^/]+)$/);
+    if (chimneyMatch) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return html(badRequestPage(), 405);
+      }
+      const floor = parseFloor(chimneyMatch[1]);
+      if (floor == null) return html(badRequestPage(), 404);
+      return handleChimney(request, env, floor);
+    }
+
+    return html(badRequestPage(), 404);
+  },
+
+  async scheduled(_event, env) {
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    await trapStub(env).purgeEvents(cutoff);
+  },
+};

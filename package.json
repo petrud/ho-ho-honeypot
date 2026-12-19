@@ -1,0 +1,17 @@
+{
+  "name": "down-the-chimney",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Christmas trap, live counter, and game from Valtech.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "test": "node --test tests/*.test.js",
+    "simulate": "node tests/simulate.mjs",
+    "db:local": "wrangler d1 execute chimney-lab --local --file schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

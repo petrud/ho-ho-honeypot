@@ -1,0 +1,33 @@
+name = "down-the-chimney-staging"
+main = "src/worker/index.js"
+compatibility_date = "2026-12-19"
+workers_dev = true
+
+# Staging and local runs are lab traffic. Production will set SOURCE = "wild".
+[vars]
+SOURCE = "lab"
+DELAY_MIN_MS = "2000"
+DELAY_MAX_MS = "5000"
+KEY_FLOOR = "12"
+MIN_DESCENT_FLOORS = "5"
+RATE_LIMIT_PER_MIN = "30"
+MAX_FLOORS_PER_DAY = "1000"
+GLOBAL_DAILY_CAP = "50000"
+STATS_CACHE_SECONDS = "20"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chimney-lab"
+database_id = "00000000-0000-4000-8000-000000000001"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "TRAP_STATE"
+class_name = "TrapState"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TrapState"]
+
+[triggers]
+crons = ["15 3 * * *"]
