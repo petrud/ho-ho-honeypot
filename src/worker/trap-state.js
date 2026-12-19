@@ -1,8 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { nextDeepestFloor } from "./limits.js";
 
-const FLUSH_AFTER = 8;
-const FLUSH_MS = 2000;
+export const FLUSH_AFTER = 8;
+export const FLUSH_MS = 2000;
 
 function rows(cursor) {
   return cursor.toArray();
@@ -144,6 +144,11 @@ export class TrapState extends DurableObject {
     )[0];
     const rateCount = rateRow?.count || 0;
     if (rateCount >= rateLimit) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO global_day (day, trap_requests) VALUES (?, 1)
+         ON CONFLICT(day) DO UPDATE SET trap_requests = trap_requests + 1`,
+        day,
+      );
       return { ok: false, reason: "rate", visitedFloors: [], jumped: false };
     }
 
@@ -217,8 +222,14 @@ export class TrapState extends DurableObject {
       this.markUnique(day, event.visitor_hash, "user_initiated_thief");
     }
     if (event.closed) this.bump("closed_attempts");
+    if (event.rate_limited) this.bump("rate_limited");
 
-    if (event.ua_family && event.ua_family !== "browser") {
+    if (
+      event.ua_family &&
+      event.ua_family !== "browser" &&
+      !event.rate_limited &&
+      !event.closed
+    ) {
       const current = rows(
         this.ctx.storage.sql.exec(
           "SELECT visits, deepest_floor FROM ua_stats WHERE ua_family = ?",

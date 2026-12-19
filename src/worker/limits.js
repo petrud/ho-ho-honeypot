@@ -18,6 +18,10 @@ export function checkGlobalCap(trapRequestsToday, cap) {
   return trapRequestsToday < cap;
 }
 
+export function shouldCountAttempt(reason) {
+  return reason === "ok" || reason === "rate" || reason === "floor_cap";
+}
+
 export function isJump(floor, visitedFloors) {
   if (floor <= 1) return false;
   return !visitedFloors.has(floor - 1);

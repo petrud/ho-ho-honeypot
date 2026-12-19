@@ -106,7 +106,22 @@ function eventBase({ flags, hash, path, floor, jumped, source }) {
     thief: flags.thief,
     curious: flags.curious,
     closed: false,
+    rate_limited: false,
   };
+}
+
+async function recordRejected(env, flags, hash, path, floor, jumped, reason) {
+  const event = eventBase({
+    flags,
+    hash,
+    path,
+    floor,
+    jumped,
+    source: env.SOURCE === "wild" ? "wild" : "lab",
+  });
+  if (reason === "floor_cap") event.closed = true;
+  if (reason === "rate") event.rate_limited = true;
+  await record(env, event);
 }
 
 async function handleChimney(request, env, floor) {
@@ -127,21 +142,28 @@ async function handleChimney(request, env, floor) {
     return html(cappedPage(), 503);
   }
   if (!decision.ok && decision.reason === "rate") {
+    await recordRejected(
+      env,
+      flags,
+      hash,
+      url.pathname,
+      floor,
+      decision.jumped,
+      "rate",
+    );
     return html(limitedPage(), 429);
   }
 
-  const source = env.SOURCE === "wild" ? "wild" : "lab";
   if (!decision.ok && decision.reason === "floor_cap") {
-    const event = eventBase({
+    await recordRejected(
+      env,
       flags,
       hash,
-      path: url.pathname,
+      url.pathname,
       floor,
-      jumped: decision.jumped,
-      source,
-    });
-    event.closed = true;
-    await record(env, event);
+      decision.jumped,
+      "floor_cap",
+    );
     return html(closedPage(), 200, {
       "x-chimney-cpu-window-ms": String(Date.now() - started),
     });
@@ -165,7 +187,7 @@ async function handleChimney(request, env, floor) {
       path: url.pathname,
       floor,
       jumped: decision.jumped,
-      source,
+      source: env.SOURCE === "wild" ? "wild" : "lab",
     }),
   );
 
@@ -203,6 +225,22 @@ async function handleAdmin(request, env) {
     return html(cappedPage(), 503);
   }
   if (!decision.ok && decision.reason === "rate") {
+    const flags = classify({
+      userAgent: request.headers.get("user-agent") || "",
+      path: "/santa-admin",
+      method: request.method,
+      referer: request.headers.get("referer") || "",
+      homeOrigin: url.origin,
+    });
+    await recordRejected(
+      env,
+      flags,
+      hash,
+      "/santa-admin",
+      null,
+      false,
+      "rate",
+    );
     return html(limitedPage(), 429);
   }
 

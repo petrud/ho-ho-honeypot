@@ -4,6 +4,7 @@ import {
   checkFloorCap,
   checkGlobalCap,
   checkRateLimit,
+  shouldCountAttempt,
   isJump,
   isSantaKey,
   nextDeepestFloor,
@@ -25,6 +26,13 @@ describe("rate limits and caps", () => {
   it("enforces the global daily cap", () => {
     assert.equal(checkGlobalCap(49999, 50000), true);
     assert.equal(checkGlobalCap(50000, 50000), false);
+  });
+
+  it("counts 429 and closed-for-the-night attempts", () => {
+    assert.equal(shouldCountAttempt("ok"), true);
+    assert.equal(shouldCountAttempt("rate"), true);
+    assert.equal(shouldCountAttempt("floor_cap"), true);
+    assert.equal(shouldCountAttempt("global_cap"), false);
   });
 });
 
