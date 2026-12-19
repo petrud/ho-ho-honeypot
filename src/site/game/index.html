@@ -32,23 +32,26 @@ body{height:100%; background:var(--paper); overflow:hidden; font-family:"Nunito 
 canvas{display:block; width:100%; height:100%; touch-action:none;}
 .hand{font-family:var(--hand);}
 
-#hats{position:absolute; top:14px; left:14px; display:flex; gap:8px; pointer-events:none;}
+/* taped paper strips: the lives (top left) and the depth ruler (right) are little pieces of paper stuck on the page */
+#hats,#gauge{position:absolute; pointer-events:none; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; box-shadow:2px 3px 0 rgba(59,59,64,.2),0 0 0 1px rgba(59,59,64,.07); border-radius:3px 5px 2px 6px;}
+#hats::before,#gauge::before{content:""; position:absolute; top:-11px; left:50%; width:50px; height:20px; margin-left:-25px; transform:rotate(-4deg); background:rgba(236,219,150,.78); box-shadow:0 1px 0 rgba(59,59,64,.12); clip-path:polygon(0 8%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 8%,100% 92%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 92%);}
+#hats{top:20px; left:16px; display:flex; gap:8px; padding:14px 14px 9px; transform:rotate(-1.4deg);}
+#hats::before{left:26px; margin-left:0; transform:rotate(-7deg);}
 #hats span{position:relative; display:block; width:36px; height:32px;}
 #hats svg{width:100%; height:100%;}
-#hats span.lost svg{opacity:.3;}
+#hats span.lost svg,#hats span.lost img{opacity:.3;}
 #hats span.lost::before,#hats span.lost::after{content:""; position:absolute; left:-2px; right:-2px; top:50%; height:2.5px; background:var(--graphite); border-radius:2px; transform:rotate(38deg);}
 #hats span.lost::after{transform:rotate(-34deg);}
-
-#gauge::before{content:""; position:absolute; inset:-34px -8px -34px -62px; background:rgba(246,245,241,.9); border-radius:10px 4px 12px 5px; box-shadow:2px 3px 0 rgba(59,59,64,.14);}
-@media (max-width:900px){#gauge::before{inset:-8px -6px -8px -6px; background:rgba(246,245,241,.5); box-shadow:none;}}   /* narrow screens: the ruler sits over the shaft, so its backdrop stays light and tight */
-#gauge{position:absolute; right:16px; top:50%; transform:translateY(-50%); height:min(60vh,440px); width:70px; pointer-events:none;}
-#gauge .track{position:absolute; right:8px; top:0; bottom:0; width:16px; background:#fff repeating-linear-gradient(to bottom,var(--graphite) 0 1.5px,transparent 1.5px 10%); background-size:8px 100%; background-repeat:no-repeat; background-position:left top; border:2px solid var(--graphite); border-radius:3px 6px 4px 7px;}
-#gauge .fill{position:absolute; left:0; right:0; top:0; height:0; background:rgba(226,67,75,.55); mix-blend-mode:multiply;}
-#gauge .mark{position:absolute; right:2px; top:0; transform:translateY(-50%); display:flex; align-items:center; gap:6px; flex-direction:row-reverse;}
-#gauge .dot{width:16px; height:16px; border-radius:50%; background:var(--marker); border:2.5px solid var(--graphite);}
-#gauge .num{font-family:var(--hand-still); font-weight:700; font-size:20px; white-space:nowrap; color:var(--graphite);}
-#gauge .end{position:absolute; right:0; font-family:var(--small); font-weight:700; font-size:14px; color:var(--soft); white-space:nowrap;}
-#gauge .end.top{top:-24px;} #gauge .end.bot{bottom:-24px;}
+#gauge{right:14px; top:50%; margin-top:calc(min(62vh,470px)/-2); width:96px; height:min(62vh,470px); transform:rotate(1.2deg);}
+#gauge .num{position:absolute; top:20px; left:0; right:0; text-align:center; font-family:var(--hand-still); font-weight:700; font-size:22px; line-height:1; white-space:nowrap; color:var(--graphite);}
+#gauge .num small{font:700 14px var(--small); color:var(--soft);}
+#gauge .rl{position:absolute; left:0; right:0; top:64px; bottom:46px;}
+#gauge .rl svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible;}
+#gauge .fill{position:absolute; left:63px; width:11px; top:0; height:0; background:rgba(226,67,75,.62); mix-blend-mode:multiply; border-radius:3px 4px 2px 5px;}
+#gauge .mark{position:absolute; left:68.5px; top:0; width:0; height:0;}
+#gauge .mark img,#gauge .mark svg{position:absolute; left:-15px; bottom:-3px; width:30px; height:26px;}
+#gauge .hearth{position:absolute; left:50%; margin-left:-22px; bottom:6px; width:44px; height:36px;}
+@media (max-width:900px){#gauge{right:8px; opacity:.93;}}
 
 #toast{position:absolute; left:14px; bottom:20px; max-width:min(300px,calc(100% - 110px)); background:#fffdf6; border:2px solid var(--graphite); border-radius:14px 4px 12px 5px; padding:12px 14px 10px; font-size:14px; line-height:1.4; opacity:0; transform:translateY(10px) rotate(-1.5deg); transition:opacity .35s, transform .35s; pointer-events:none; box-shadow:4px 5px 0 rgba(59,59,64,.15);}
 #toast::before{content:""; position:absolute; top:-11px; left:50%; width:70px; height:20px; transform:translateX(-50%) rotate(3deg); background:rgba(242,214,140,.75);}
@@ -92,10 +95,10 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
   <div id="hats" aria-label="Lives"></div>
 
   <div id="gauge" aria-hidden="true">
-    <div class="end top">0 m</div>
-    <div class="track"><div class="fill" id="gfill"></div></div>
-    <div class="mark" id="gmark"><div class="dot"></div><div class="num" id="gnum">0 m</div></div>
-    <div class="end bot">1,225 m</div>
+    <div class="num" id="gnum">0<small> m</small></div>
+    <div class="rl" id="grl"><svg id="gsvg"></svg><div class="fill" id="gfill"></div><div class="mark" id="gmark"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M4 22 Q9 4 26 5 Q18 10 25 22 Z" fill="#e2434b" stroke="#3b3b40" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="19" width="26" height="7" rx="3.5" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/><circle cx="27" cy="5.5" r="3.8" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/></svg></div></div>
+    <svg class="hearth" viewBox="0 0 44 36"><path d="M4 34 L4 14 Q4 3 22 3 Q40 3 40 14 L40 34" fill="none" stroke="#3b3b40" stroke-width="1.8" stroke-linecap="round"/><path d="M2 34 H42" stroke="#3b3b40" stroke-width="2" stroke-linecap="round"/><path d="M14 33 Q12 24 18 20 Q18 25 21 24 Q20 15 27 11 Q27 19 31 22 Q34 27 30 33 Z" fill="#e2434b" fill-opacity=".75" stroke="#3b3b40" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 33 Q19 28 23 25 Q25 29 25 33 Z" fill="#f7d84a" stroke="#3b3b40" stroke-width="1"/></svg>
+  </div>
   </div>
 
   <div id="toast" role="status"><b id="tkind"></b><span id="ttext"></span></div>
@@ -336,9 +339,28 @@ function reset(){
   nextY=H+320; nextNoteY=H*0.9; tx=W/2; ty=H*.32;
   initSanta(W/2,H*.3); renderHats();
 }
+// the pencil ruler on the depth strip: a wobbly line, a long tick with a hand-written label every 250 m, short ticks every 50 m
+let gaugeBuilt=false;
+function buildGauge(){
+  const rl=$('grl'), h=rl.clientHeight, w=rl.clientWidth; if(!h||!w)return; gaugeBuilt=true;
+  const r=mulberry(77), X=w>90?69:61, yOf=m=>m/TARGET_M*h, wob=()=>(r()-.5)*1.6, pen=(d,sw,o)=>'<path d="'+d+'" fill="none" stroke="#3b3b40" stroke-width="'+sw+'" stroke-linecap="round" stroke-opacity="'+o+'"/>';
+  let out='', d='M'+X+' 0';
+  for(let y=0;y<=h;y+=h/14)d+=' L'+(X+wob()).toFixed(1)+' '+y.toFixed(1);
+  out+=pen(d,2,.9);
+  d='M'+(X+1.2)+' 0'; for(let y=0;y<=h;y+=h/11)d+=' L'+(X+1.2+wob()).toFixed(1)+' '+y.toFixed(1); out+=pen(d,1,.35);
+  for(let m=0;m<=TARGET_M;m+=50){
+    const big=m%250===0, y=yOf(m), len=big?15:6, x2=X-len+wob();
+    out+=pen('M'+(X+3)+' '+(y+wob()).toFixed(1)+' L'+x2.toFixed(1)+' '+(y+wob()).toFixed(1),big?1.8:1,big?.9:.5);
+    if(big&&m<1225&&m>0)out+='<text x="'+(X-19)+'" y="'+(y+7).toFixed(1)+'" text-anchor="end" font-family="Chimney Hand" font-weight="700" font-size="20" fill="#3b3b40">'+m+'</text>';
+  }
+  out+='<text x="'+(X-19)+'" y="7" text-anchor="end" font-family="Chimney Hand" font-weight="700" font-size="20" fill="#3b3b40">0</text>';
+  out+=pen('M'+(X-18)+' '+h+' l8 0',1.8,.9);
+  $('gsvg').innerHTML=out;
+}
 function renderHats(){
   const hat=A('hat')?'<span><img src="'+ART.hat.file+'" alt="" width="36" height="32"></span>':'<span><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M4 22 Q9 4 26 5 Q18 10 25 22 Z" fill="#e2434b" stroke="#3b3b40" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="19" width="26" height="7" rx="3.5" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/><circle cx="27" cy="5.5" r="3.8" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/></svg></span>';
   $('hats').innerHTML=hat.repeat(3);
+  if(A('hat')&&!$('gmark').querySelector('img'))$('gmark').innerHTML='<img src="'+ART.hat.file+'" alt="">';
   [...$('hats').children].forEach((s,i)=>s.classList.toggle('lost',i>=lives));
 }
 
@@ -462,7 +484,7 @@ cv.addEventListener('pointermove',pointer);
 cv.addEventListener('pointerdown',e=>{pointer(e);if(e.pointerType==='mouse')boost();});
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '&&state==='play'){e.preventDefault();boost();}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){usingKeys=true;if(state==='play')e.preventDefault();}});
 addEventListener('keyup',e=>{keys[e.key]=false;});
-addEventListener('resize',()=>{resize();initMotes();});
+addEventListener('resize',()=>{resize();initMotes();gaugeBuilt=false;lastDepthShown=-1;});
 
 /* ---------- Physics ---------- */
 function physics(dt){
@@ -1118,8 +1140,8 @@ function render(){
   if(depth!==lastDepthShown){
     lastDepthShown=depth;
     const p=Math.min(1,cam/TARGET_PX)*100;
-    $('gfill').style.height=p+'%'; $('gmark').style.top=p+'%';
-    $('gnum').textContent=(state==='menu'?0:depth).toLocaleString('en-GB')+' m';
+    $('gfill').style.height=p+'%'; $('gmark').style.top=p+'%'; if(!gaugeBuilt)buildGauge();
+    $('gnum').innerHTML=(state==='menu'?0:depth).toLocaleString('en-GB')+'<small> m</small>';
   }
 }
 
