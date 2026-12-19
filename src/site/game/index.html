@@ -924,7 +924,7 @@ function drawSides(rimY,d){
     for(let k=0;shaftL-k*tw>-tw;k++){const x=shaftL-(k+1)*tw; for(let y=off-th;y<H+th;y+=th){ctx.save();if(k%2){ctx.translate(x+tw,0);ctx.scale(-1,1);ctx.drawImage(sd,0,y,tw+1,th+1.5);}else ctx.drawImage(sd,x,y,tw+1,th+1.5);ctx.restore();}}
     for(let k=0;shaftR+k*tw<W;k++){const x=shaftR+k*tw; for(let y=off-th;y<H+th;y+=th){ctx.save();if(k%2===0){ctx.translate(x+tw,0);ctx.scale(-1,1);ctx.drawImage(sd,0,y,tw+1,th+1.5);}else ctx.drawImage(sd,x,y,tw+1,th+1.5);ctx.restore();}}
     ctx.restore();
-    ctx.fillStyle='rgba(59,59,64,.14)'; ctx.fillRect(0,0,shaftL,H); ctx.fillRect(shaftR,0,W-shaftR,H);    // side walls read darker than the back wall
+    ctx.fillStyle='rgba(59,59,64,.05)'; ctx.fillRect(0,0,shaftL,H); ctx.fillRect(shaftR,0,W-shaftR,H);    // side walls read darker than the back wall
   } else { drawTiled(sideTiles[boilK],280,96,0,shaftL,cam); drawTiled(sideTiles[boilK],280,96,shaftR,W,cam); }
   ctx.restore();
 }

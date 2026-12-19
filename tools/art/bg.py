@@ -14,17 +14,20 @@ p = seamless_h(seamless_v(p, 0.2), 0.2)
 sizes['paper'] = save('paper', np.clip(p, 0, 255).astype(np.uint8), webp_q=80)
 
 # back wall: light and sparse. One big drawing the width of the chimney, flattened, vertically seamless, three warped copies for the boil
-def wall(name, src, out_w, lo, hi, gamma, amp, crop_f=0.03, flat_sigma=0.06):
+def wall(name, src, out_w, lo, hi, gamma, amp, crop_f=0.03, flat_sigma=0.06, ink_keep=None, lift=0):
     g = flatten_light(crop(load(src), crop_f), sigma_frac=flat_sigma)
     g = levels(g, lo, hi, gamma)
     g = resize_w(g, out_w)
     g = seamless_v(g, 0.15)
+    if ink_keep:      # lift the levels so that only `ink_keep` of the grey remains (paper shows between the bricks); `lift` first clears the faint grey
+        ink = 255 - g; before = ink.mean(); ink = np.maximum(ink - lift, 0); ink *= ink_keep * before / ink.mean(); g = 255 - np.clip(ink, 0, 255)
+        print(name, 'mean grey ink', round(float(before), 1), '->', round(float((255 - g).mean()), 1))
     for i in range(3):
         w = g if i == 0 else warp_tile(g, seed=11 * i + len(name), amp=amp)
         sizes[f'{name}_{i + 1}'] = save(f'{name}_{i + 1}', grey_rgb(w), webp_q=78)
     return g.shape
 print('back', wall('back', 'bg_back_v1.png', 1120, 70, 238, 1.0, 3.2))
-print('side', wall('side', 'bg_side_v1.png', 1200, 25, 232, 1.0, 3.5, flat_sigma=0.09))
+print('side', wall('side', 'bg_side_v1.png', 1200, 25, 232, 1.0, 3.5, flat_sigma=0.09, ink_keep=0.60, lift=14))   # 40% less grey than before
 
 # chimney top and hearth: one drawing each, flattened
 def single(name, src, out_w, lo, hi, gamma=1.0):
