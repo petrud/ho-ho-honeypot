@@ -3,12 +3,13 @@ Cut-out: the white page background is flood-filled from the image edges (interio
 that stick out of the drawing are removed, the edge is softened and de-haloed."""
 from common import *
 
+# robots and the paper clip are left out on purpose (removed from the game)
 # name -> (source file, longest side in px of the exported sprite: about 2x the largest size used in the game)
 OBJ = {
   'gift_green': ('obj_gift_green_v1.jpeg', 300), 'gift_red': ('obj_gift_red_v1.jpeg', 300), 'gift_blue': ('obj_gift_blue_v1.jpeg', 300),
   'bauble_red': ('obj_bauble_red_v1.jpeg', 256), 'bauble_gold': ('obj_bauble_gold_v1.jpeg', 256),
   'tree_a': ('obj_tree_a_v1.jpeg', 400), 'cane': ('obj_cane_v1.jpeg', 720), 'key': ('obj_key_v1.jpeg', 320),
-  'robot_a': ('obj_robot_a_v1.jpeg', 340), 'robot_b': ('obj_robot_b_v1.jpeg', 340), 'phone': ('obj_phone_v1.jpeg', 320),
+  'phone': ('obj_phone_v1.jpeg', 320),
   'reindeer': ('obj_reindeer_v1.jpeg', 640), 'stocking': ('obj_stocking_v1.jpeg', 320), 'cookies': ('pickup_cookies_v1.jpeg', 300),
   'rocket': ('fx_rocket_v1.jpeg', 300), 'hat': ('ui_hat.jpeg', 160), 'lights': ('obj_lights_v1.jpeg', 900),
 }
@@ -104,7 +105,7 @@ rgb = load('bg_doodles.jpeg'); g = levels(flatten_light(rgb, 0.08), 90, 235); in
 m = cv2.dilate(((1 - g / 255.) > 0.18).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))
 n, lab, st, _ = cv2.connectedComponentsWithStats(m)
 NAMES = {(282, 259): 'arrow_a', (673, 274): 'arrow_b', (1094, 215): 'arrow_c', (1660, 293): 'scribble_circle', (257, 740): 'star', (660, 766): 'ring',
-         (1250, 720): 'spiral', (1787, 754): 'cross', (1705, 1163): 'clip', (264, 1229): 'dash_a', (1326, 1234): 'snowflake', (699, 1394): 'dash_b'}
+         (1250, 720): 'spiral', (1787, 754): 'cross', (264, 1229): 'dash_a', (1326, 1234): 'snowflake', (699, 1394): 'dash_b'}
 for i in range(1, n):
     x, y, w, h, a = st[i]; name = NAMES.get((x, y))
     if not name: continue

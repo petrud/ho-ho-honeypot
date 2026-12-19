@@ -18,6 +18,7 @@ async function run(){
     const ob=obs.filter(o=>o.t!=='pickup'); let rep=0; for(let i=1;i<ob.length;i++)if(ob[i].t===ob[i-1].t)rep++;
     const types=[...new Set(ob.map(o=>o.t))].sort().join(',');
     ok('spawn: never the same obstacle type twice in a row (400 spawns)',rep===0,rep+' repeats; types: '+types);
+    ok('removed: no robot or paper-clip art, spawn type or note text left',!Object.keys(ART).some(k=>/robot|clip/.test(k))&&!/robot|paper ?clip/i.test(JSON.stringify([ATTACH,MARGIN,TIPS,FACTS]))&&!types.includes('robot')&&!DOODLES.some(d=>/clip/.test(d)));
     ok('spawn: every art obstacle has collision circles',ob.every(o=>!o.art||(ART[o.art].circles||[]).length>0));
     ok('spawn: pickups appear only while a hat is missing',obs.some(o=>o.t==='pickup'));
     obs=keep; lives=3; lastType=null; }
