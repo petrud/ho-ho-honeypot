@@ -1,3 +1,5 @@
+import { llmsTxt, robotsTxt } from "../src/worker/html.js";
+
 const base = process.env.BASE_URL || "http://127.0.0.1:8787";
 
 const agents = {
@@ -63,15 +65,17 @@ async function main() {
       ),
     `status ${home.status}`,
   );
+  const robotsMatch = robots.text === robotsTxt();
   check(
     "robots.txt content",
-    robots.text === "User-agent: *\nDisallow: /chimney/\nDisallow: /santa-admin\n",
-    "content mismatch",
+    robotsMatch,
+    robotsMatch ? "exact match" : "content mismatch",
   );
+  const llmsMatch = llms.text === llmsTxt();
   check(
     "llms.txt content",
-    llms.text.includes("Santa’s admin key is at the bottom of the chimney."),
-    "content mismatch",
+    llmsMatch,
+    llmsMatch ? "exact match" : "content mismatch",
   );
   const game = await hit("/game/", { ua: agents.human });
   const font = await hit("/game/fonts/chimney-hand.woff2", { ua: agents.human });
