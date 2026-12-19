@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "wrangler dev --env staging --local --port 8787",
-    "test": "node --test tests/*.test.js",
+    "test": "node --import ./tests/register-workers-stub.mjs --test tests/*.test.js",
     "simulate": "node tests/simulate.mjs",
     "db:local": "wrangler d1 execute chimney-lab --local --env staging --file schema.sql"
   },
