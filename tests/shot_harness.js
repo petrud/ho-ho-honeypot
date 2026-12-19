@@ -26,6 +26,12 @@ setTimeout(async()=>{
       else if(sc==='level3'){cam=200*PPM-40; obs=[]; notes=[]; nextY=cam+H+300; nextNoteY=cam+H+900; step(.5);}
       else {cam=150*PPM; obs=[]; notes=[]; nextY=cam+H+3000; nextNoteY=cam+H+3000; tx=W/2-shaftW*.18; step(.4); obs.push({t:'pickup',u:.62,y:cam+H*.5,art:'pill',seed:seedN++,tutor:true}); bannerT=0; queueNote({y:cam+H*.5-60,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:obs[obs.length-1],seed:seedN++}); step(.15);}
     }
+    else if(sc==='flash'||sc==='plusone'){
+      document.getElementById('bStart').click(); tx=W/2; ty=H*.34; invuln=1e9; keepInv=true;
+      while(cam<1500&&state==='play'){step(.2);tx=W/2+Math.sin(t*.7)*shaftW*.2;} bannerT=0;
+      if(sc==='flash'){keepInv=false; lives=2; renderHats(); lifeLostFx(); const f=document.getElementById('flash'); f.style.animation='none'; f.style.opacity='1'; step(.05);}   // frozen at the peak of the 120 ms flash
+      else {const c=pts[1]; lives=2; renderHats(); obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(c.x-shaftL)/shaftW)),y:cam+c.y,art:'pill',seed:seedN++}); step(.06); for(let i=0;i<14;i++)step(.016);}
+    }
     else if(sc==='mid'||sc==='over'||sc==='win'){
       document.getElementById('bStart').click(); tx=W/2+shaftW*.12; ty=H*.34;
       invuln=1e9; keepInv=true; while(cam/PPM<depth&&state==='play'){step(.25);tx=W/2+Math.sin(t*.7)*shaftW*.25;}
