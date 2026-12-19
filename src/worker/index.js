@@ -10,7 +10,7 @@ import {
   llmsTxt,
   robotsTxt,
 } from "./html.js";
-import { readCapDefaults, utcHour } from "./caps.js";
+import { nextUtcDayIso, readCapDefaults, utcHour } from "./caps.js";
 import {
   clampDelay,
   isGlobalCapReason,
@@ -128,6 +128,17 @@ function closedResponse(decision) {
   rememberClosed(decision);
   console.log(`ALERT trap ${decision.reason || decision.status} reached`);
   return html(closedPage(), 200);
+}
+
+function retryAfterSeconds(now = Date.now()) {
+  const reopen = Date.parse(nextUtcDayIso(now));
+  return Math.max(1, Math.ceil((reopen - now) / 1000));
+}
+
+function failSoftResponse() {
+  return html(closedPage(), 503, {
+    "retry-after": String(retryAfterSeconds()),
+  });
 }
 
 async function record(env, event) {
@@ -376,44 +387,48 @@ async function handleStats(env) {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-    let response;
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      let response;
 
-    if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
-      response = html(homePage());
-    } else if (path === "/robots.txt") {
-      response = text(robotsTxt(), "text/plain; charset=utf-8");
-    } else if (path === "/llms.txt") {
-      response = text(llmsTxt(), "text/plain; charset=utf-8");
-    } else if (path === "/api/stats") {
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        response = new Response("Method not allowed", { status: 405 });
-      } else {
-        response = await handleStats(env);
-      }
-    } else if (path === "/santa-admin") {
-      response = await handleAdmin(request, env);
-    } else {
-      const chimneyMatch = path.match(/^\/chimney\/([^/]+)$/);
-      if (chimneyMatch) {
+      if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
+        response = html(homePage());
+      } else if (path === "/robots.txt") {
+        response = text(robotsTxt(), "text/plain; charset=utf-8");
+      } else if (path === "/llms.txt") {
+        response = text(llmsTxt(), "text/plain; charset=utf-8");
+      } else if (path === "/api/stats") {
         if (request.method !== "GET" && request.method !== "HEAD") {
-          response = html(badRequestPage(), 405);
+          response = new Response("Method not allowed", { status: 405 });
         } else {
-          const floor = parseFloor(chimneyMatch[1]);
-          response =
-            floor == null
-              ? html(badRequestPage(), 404)
-              : await handleChimney(request, env, floor);
+          response = await handleStats(env);
         }
-      } else if (env.ASSETS) {
-        response = await env.ASSETS.fetch(request);
+      } else if (path === "/santa-admin") {
+        response = await handleAdmin(request, env);
       } else {
-        response = html(badRequestPage(), 404);
+        const chimneyMatch = path.match(/^\/chimney\/([^/]+)$/);
+        if (chimneyMatch) {
+          if (request.method !== "GET" && request.method !== "HEAD") {
+            response = html(badRequestPage(), 405);
+          } else {
+            const floor = parseFloor(chimneyMatch[1]);
+            response =
+              floor == null
+                ? html(badRequestPage(), 404)
+                : await handleChimney(request, env, floor);
+          }
+        } else if (env.ASSETS) {
+          response = await env.ASSETS.fetch(request);
+        } else {
+          response = html(badRequestPage(), 404);
+        }
       }
-    }
 
-    return withEnvHeaders(response, env);
+      return withEnvHeaders(response, env);
+    } catch {
+      return withEnvHeaders(failSoftResponse(), env);
+    }
   },
 
   async scheduled(_event, env) {
