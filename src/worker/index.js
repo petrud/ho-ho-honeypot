@@ -3,7 +3,6 @@ import { clientIp, visitorHash, visitorKey } from "./hash.js";
 import {
   adminForm,
   badRequestPage,
-  cappedPage,
   chimneyPage,
   closedPage,
   homePage,
@@ -11,8 +10,10 @@ import {
   llmsTxt,
   robotsTxt,
 } from "./html.js";
+import { readCapDefaults, utcHour } from "./caps.js";
 import {
   clampDelay,
+  isGlobalCapReason,
   isSantaKey,
   minuteWindow,
   parseFloor,
@@ -57,6 +58,24 @@ function envInt(env, name, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
+function capConfig(env) {
+  return readCapDefaults((name, fallback) => envInt(env, name, fallback));
+}
+
+let closedUntilMs = 0;
+
+function rememberClosed(decision) {
+  if (decision.reopens_at) {
+    closedUntilMs = Date.parse(decision.reopens_at);
+  } else {
+    closedUntilMs = Number.POSITIVE_INFINITY;
+  }
+}
+
+function isolateClosed() {
+  return Date.now() < closedUntilMs;
+}
+
 function primaryTier(flags) {
   if (flags.thief) return "thief";
   if (flags.naughty) return "naughty";
@@ -74,15 +93,30 @@ async function identify(request, env) {
 }
 
 async function admit(env, hash, day, floor) {
+  const caps = capConfig(env);
   return trapStub(env).admit({
     visitorHash: hash,
     day,
+    hour: utcHour(),
     minute: minuteWindow(),
     floor,
     rateLimit: envInt(env, "RATE_LIMIT_PER_MIN", 30),
     maxFloors: envInt(env, "MAX_FLOORS_PER_DAY", 1000),
-    globalCap: envInt(env, "GLOBAL_DAILY_CAP", 50000),
+    dailyCap: caps.dailyCap,
+    hourlyCap: caps.hourlyCap,
+    campaignCap: caps.campaignCap,
   });
+}
+
+async function closedIfCapped(env) {
+  if (isolateClosed()) return html(closedPage(), 200);
+  return null;
+}
+
+function closedResponse(decision) {
+  rememberClosed(decision);
+  console.log(`ALERT trap ${decision.reason || decision.status} reached`);
+  return html(closedPage(), 200);
 }
 
 async function record(env, event) {
@@ -126,6 +160,8 @@ async function recordRejected(env, flags, hash, path, floor, jumped, reason) {
 
 async function handleChimney(request, env, floor) {
   const started = Date.now();
+  const alreadyClosed = await closedIfCapped(env);
+  if (alreadyClosed) return alreadyClosed;
   const { day, hash } = await identify(request, env);
   const url = new URL(request.url);
   const flags = classify({
@@ -137,9 +173,8 @@ async function handleChimney(request, env, floor) {
   });
 
   const decision = await admit(env, hash, day, floor);
-  if (!decision.ok && decision.reason === "global_cap") {
-    console.log("ALERT global trap request cap reached");
-    return html(cappedPage(), 503);
+  if (!decision.ok && isGlobalCapReason(decision.reason)) {
+    return closedResponse(decision);
   }
   if (!decision.ok && decision.reason === "rate") {
     await recordRejected(
@@ -217,12 +252,13 @@ async function readAdminKey(request) {
 }
 
 async function handleAdmin(request, env) {
+  const alreadyClosed = await closedIfCapped(env);
+  if (alreadyClosed) return alreadyClosed;
   const { day, hash } = await identify(request, env);
   const url = new URL(request.url);
   const decision = await admit(env, hash, day, null);
-  if (!decision.ok && decision.reason === "global_cap") {
-    console.log("ALERT global trap request cap reached");
-    return html(cappedPage(), 503);
+  if (!decision.ok && isGlobalCapReason(decision.reason)) {
+    return closedResponse(decision);
   }
   if (!decision.ok && decision.reason === "rate") {
     const flags = classify({

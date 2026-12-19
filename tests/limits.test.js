@@ -24,8 +24,8 @@ describe("rate limits and caps", () => {
   });
 
   it("enforces the global daily cap", () => {
-    assert.equal(checkGlobalCap(49999, 50000), true);
-    assert.equal(checkGlobalCap(50000, 50000), false);
+    assert.equal(checkGlobalCap(149999, 150000), true);
+    assert.equal(checkGlobalCap(150000, 150000), false);
   });
 
   it("counts 429 and closed-for-the-night attempts", () => {
@@ -33,6 +33,9 @@ describe("rate limits and caps", () => {
     assert.equal(shouldCountAttempt("rate"), true);
     assert.equal(shouldCountAttempt("floor_cap"), true);
     assert.equal(shouldCountAttempt("global_cap"), false);
+    assert.equal(shouldCountAttempt("hourly_cap"), false);
+    assert.equal(shouldCountAttempt("daily_cap"), false);
+    assert.equal(shouldCountAttempt("campaign_cap"), false);
   });
 });
 

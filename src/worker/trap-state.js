@@ -6,6 +6,7 @@ import {
   statsFromState,
 } from "./counter.js";
 import { flushCounter } from "./flush.js";
+import { evaluateCaps, utcHour } from "./caps.js";
 
 export const FLUSH_AFTER = 8;
 export const FLUSH_MS = 2000;
@@ -35,6 +36,18 @@ export class TrapState extends DurableObject {
         CREATE TABLE IF NOT EXISTS global_day (
           day TEXT PRIMARY KEY,
           trap_requests INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS global_hour (
+          hour TEXT PRIMARY KEY,
+          trap_requests INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS campaign (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          trap_requests INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS closed_hour (
+          hour TEXT PRIMARY KEY,
+          attempts INTEGER NOT NULL
         );
         CREATE TABLE IF NOT EXISTS aggregates (
           name TEXT PRIMARY KEY,
@@ -262,6 +275,77 @@ export class TrapState extends DurableObject {
     };
   }
 
+  readCapCounts(day, hour) {
+    const dailyCount =
+      rows(
+        this.ctx.storage.sql.exec(
+          "SELECT trap_requests FROM global_day WHERE day = ?",
+          day,
+        ),
+      )[0]?.trap_requests || 0;
+    const hourlyCount =
+      rows(
+        this.ctx.storage.sql.exec(
+          "SELECT trap_requests FROM global_hour WHERE hour = ?",
+          hour,
+        ),
+      )[0]?.trap_requests || 0;
+    const campaignCount =
+      rows(
+        this.ctx.storage.sql.exec(
+          "SELECT trap_requests FROM campaign WHERE id = 1",
+        ),
+      )[0]?.trap_requests || 0;
+    return { dailyCount, hourlyCount, campaignCount };
+  }
+
+  persistClosedHour(hour) {
+    const existing = rows(
+      this.ctx.storage.sql.exec(
+        "SELECT hour FROM closed_hour WHERE hour = ?",
+        hour,
+      ),
+    )[0];
+    if (existing) return false;
+    this.ctx.storage.sql.exec(
+      "INSERT INTO closed_hour (hour, attempts) VALUES (?, 1)",
+      hour,
+    );
+    return true;
+  }
+
+  incrementCountedRequest(day, hour) {
+    this.ctx.storage.sql.exec(
+      `INSERT INTO global_day (day, trap_requests) VALUES (?, 1)
+       ON CONFLICT(day) DO UPDATE SET trap_requests = trap_requests + 1`,
+      day,
+    );
+    this.ctx.storage.sql.exec(
+      `INSERT INTO global_hour (hour, trap_requests) VALUES (?, 1)
+       ON CONFLICT(hour) DO UPDATE SET trap_requests = trap_requests + 1`,
+      hour,
+    );
+    this.ctx.storage.sql.exec(
+      `INSERT INTO campaign (id, trap_requests) VALUES (1, 1)
+       ON CONFLICT(id) DO UPDATE SET trap_requests = trap_requests + 1`,
+    );
+  }
+
+  async checkCaps(input) {
+    await this.ready;
+    const hour = input.hour || utcHour();
+    const counts = this.readCapCounts(input.day, hour);
+    const decision = evaluateCaps({
+      ...counts,
+      hourlyCap: input.hourlyCap,
+      dailyCap: input.dailyCap,
+      campaignCap: input.campaignCap,
+      now: input.now || Date.now(),
+    });
+    if (!decision.ok) this.persistClosedHour(hour);
+    return { ...decision, ...counts, wroteClosedHour: !decision.ok };
+  }
+
   async admit(input) {
     await this.ready;
     const {
@@ -271,18 +355,26 @@ export class TrapState extends DurableObject {
       floor,
       rateLimit,
       maxFloors,
-      globalCap,
+      dailyCap,
+      hourlyCap,
+      campaignCap,
     } = input;
-
-    const globalRow = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT trap_requests FROM global_day WHERE day = ?",
-        day,
-      ),
-    )[0];
-    const trapRequests = globalRow?.trap_requests || 0;
-    if (trapRequests >= globalCap) {
-      return { ok: false, reason: "global_cap", visitedFloors: [], jumped: false };
+    const hour = input.hour || utcHour();
+    const cap = evaluateCaps({
+      ...this.readCapCounts(day, hour),
+      hourlyCap,
+      dailyCap,
+      campaignCap,
+    });
+    if (!cap.ok) {
+      this.persistClosedHour(hour);
+      return {
+        ok: false,
+        reason: cap.status,
+        reopens_at: cap.reopens_at,
+        visitedFloors: [],
+        jumped: false,
+      };
     }
 
     const rateRow = rows(
@@ -294,11 +386,7 @@ export class TrapState extends DurableObject {
     )[0];
     const rateCount = rateRow?.count || 0;
     if (rateCount >= rateLimit) {
-      this.ctx.storage.sql.exec(
-        `INSERT INTO global_day (day, trap_requests) VALUES (?, 1)
-         ON CONFLICT(day) DO UPDATE SET trap_requests = trap_requests + 1`,
-        day,
-      );
+      this.incrementCountedRequest(day, hour);
       return { ok: false, reason: "rate", visitedFloors: [], jumped: false };
     }
 
@@ -308,11 +396,7 @@ export class TrapState extends DurableObject {
       visitorHash,
       minute,
     );
-    this.ctx.storage.sql.exec(
-      `INSERT INTO global_day (day, trap_requests) VALUES (?, 1)
-       ON CONFLICT(day) DO UPDATE SET trap_requests = trap_requests + 1`,
-      day,
-    );
+    this.incrementCountedRequest(day, hour);
 
     let visited = new Set();
     let floorCount = 0;

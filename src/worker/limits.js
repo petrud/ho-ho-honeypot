@@ -22,6 +22,15 @@ export function shouldCountAttempt(reason) {
   return reason === "ok" || reason === "rate" || reason === "floor_cap";
 }
 
+export function isGlobalCapReason(reason) {
+  return (
+    reason === "hourly_cap" ||
+    reason === "daily_cap" ||
+    reason === "campaign_cap" ||
+    reason === "global_cap"
+  );
+}
+
 export function isJump(floor, visitedFloors) {
   if (floor <= 1) return false;
   return !visitedFloors.has(floor - 1);
