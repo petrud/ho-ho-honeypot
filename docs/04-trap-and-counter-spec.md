@@ -39,7 +39,7 @@ Extra rules:
 - Event retention: 30 days. Aggregates kept.
 
 ## Stats API
-- `GET /api/stats` returns tier counts, the deepest-dive leaderboard by ua_family, curious humans, and `updated_at`.
+- `GET /api/stats` returns tier counts, the deepest-dive leaderboard by ua_family, curious humans, `updated_at`, `trap_status` (`open`, `hourly_cap`, `daily_cap` or `campaign_cap`), `reopens_at` if the trap reopens, and `counts_complete`. After a global cap, counts are not claimed as complete.
 - Cached 15–30 s. Read-only. No personal data.
 
 ## Privacy and safety

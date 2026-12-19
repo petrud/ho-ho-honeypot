@@ -322,10 +322,18 @@ async function handleStats(env) {
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
-  const raw = await trapStub(env).stats();
+  const caps = capConfig(env);
+  const raw = await trapStub(env).stats({
+    dailyCap: caps.dailyCap,
+    hourlyCap: caps.hourlyCap,
+    campaignCap: caps.campaignCap,
+  });
   const body = {
     source: env.SOURCE === "wild" ? "wild" : "lab",
     updated_at: raw.updated_at,
+    trap_status: raw.trap_status,
+    reopens_at: raw.reopens_at,
+    counts_complete: raw.counts_complete,
     tiers: {
       visitor: { label: "Bots that fell in", count: raw.visitor },
       naughty: { label: "Ignored Santa’s rules", count: raw.naughty },

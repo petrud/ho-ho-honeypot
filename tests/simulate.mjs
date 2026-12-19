@@ -123,6 +123,11 @@ async function main() {
   const gpt = parsed?.deepest?.find((row) => row.ua_family === "GPTBot");
   check("stats source is lab", parsed?.source === "lab", parsed?.source || "unparsed");
   check(
+    "stats trap_status is present",
+    ["open", "hourly_cap", "daily_cap", "campaign_cap"].includes(parsed?.trap_status),
+    parsed?.trap_status || "missing",
+  );
+  check(
     "leaderboard ignores jumped floor 40",
     Boolean(gpt) && gpt.floor === 12,
     gpt ? `GPTBot floor ${gpt.floor}` : "GPTBot missing",

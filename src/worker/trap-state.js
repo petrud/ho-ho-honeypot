@@ -474,10 +474,25 @@ export class TrapState extends DurableObject {
     await this.flush();
   }
 
-  async stats() {
+  async stats(input = {}) {
     await this.ready;
     await this.flush();
-    return statsFromState(this.loadCounter());
+    const now = input.now || Date.now();
+    const day = input.day || new Date(now).toISOString().slice(0, 10);
+    const hour = input.hour || utcHour(now);
+    const status = evaluateCaps({
+      ...this.readCapCounts(day, hour),
+      hourlyCap: input.hourlyCap,
+      dailyCap: input.dailyCap,
+      campaignCap: input.campaignCap,
+      now,
+    });
+    return {
+      ...statsFromState(this.loadCounter()),
+      trap_status: status.status,
+      reopens_at: status.reopens_at,
+      counts_complete: status.ok,
+    };
   }
 
   async purgeEvents(beforeIso) {

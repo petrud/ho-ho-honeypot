@@ -110,6 +110,9 @@ export function publicStats(raw, source) {
   return {
     source,
     updated_at: raw.updated_at,
+    trap_status: raw.trap_status || "open",
+    reopens_at: raw.reopens_at ?? null,
+    counts_complete: raw.counts_complete !== false,
     tiers: {
       visitor: { label: "Bots that fell in", count: raw.visitor },
       naughty: { label: "Ignored Santa’s rules", count: raw.naughty },
