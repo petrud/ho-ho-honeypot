@@ -22,6 +22,10 @@ async function run(){
     ok('spawn: every art obstacle has collision circles',ob.every(o=>!o.art||(ART[o.art].circles||[]).length>0));
     ok('spawn: pickups appear only while a hat is missing',obs.some(o=>o.t==='pickup'));
     obs=keep; lives=3; lastType=null; }
+  { let sw=0,last=boilK; for(let i=0;i<120;i++){update(DT);if(boilK!==last){sw++;last=boilK;}}
+    let dx=0,dy=0,dr=0; for(const tt of [0,1.3,2.7,4.1,6.3,8.9,10.1,13,17,21,25,40,60]){const keep=t;t=tt;const d=drift();dx=Math.max(dx,Math.abs(d[0]));dy=Math.max(dy,Math.abs(d[1]));dr=Math.max(dr,Math.abs(d[2]));t=keep;}
+    ok('boil: background swaps 4 times a second ('+sw+' swaps in 2 s)',sw>=7&&sw<=9);
+    ok('drift: handheld drift at most 1.2 px and 0.1 degrees (half of before)',dx<=1.2&&dy<=1.0&&dr*57.3<=0.1,dx.toFixed(2)+' '+dy.toFixed(2)+' px, '+(dr*57.3).toFixed(3)+' deg'); }
   ok('menu shows title card',state==='menu'&&vis('start'));
   { // fixed fonts: record 3 s of the title screen; no text box may change size, and no element may change font
     const sel='#start h1,#start .scene,#start .note,#start p,#start button,#gauge .num,#hats,#boost span';
@@ -48,7 +52,7 @@ async function run(){
     invuln=1e9; let g=0; while(g++<2000&&!notes.some(n=>{const y=n.y-cam;return y>40&&y<H-80;}))update(DT);
     log.clear(); for(let k=0;k<180;k++){invuln=1e9;update(DT);render();}
     const nt=[...log.entries()].filter(([t2])=>notes.some(n=>n.text===t2));
-    const bad=[...log.entries()].filter(([t2,e])=>e.fonts.size>1||e.w.size>1); const jit=nt.map(([t2,e])=>Math.max(...e.xs)-Math.min(...e.xs));
+    const bad=[...log.entries()].filter(([t2,e])=>e.fonts.size>1||e.w.size>1); const jit=nt.map(([t2,e])=>{const xs=[...e.xs].sort((p,q)=>p-q);let worst=0,lo=xs[0];for(let k=1;k<=xs.length;k++){if(k===xs.length||xs[k]-xs[k-1]>3){worst=Math.max(worst,xs[k-1]-lo);lo=xs[k];}}return worst;});   // two notes with the same text are told apart by position
     ok('text: canvas text recorded for 3 s ('+log.size+' strings): one font and one width each',log.size>0&&bad.length===0,bad.map(b=>b[0]).join(','));
     ok('text: note jitter stays within ±0.5 px (range '+Math.max(0,...jit).toFixed(2)+' px)',nt.length>0&&Math.max(...jit)<=1.001);
     ctx.fillText=ft; startGame(); await sleep(300);          // fresh game for the checks that follow

@@ -26,8 +26,8 @@ def wall(name, src, out_w, lo, hi, gamma, amp, crop_f=0.03, flat_sigma=0.06, ink
         w = g if i == 0 else warp_tile(g, seed=11 * i + len(name), amp=amp)
         sizes[f'{name}_{i + 1}'] = save(f'{name}_{i + 1}', grey_rgb(w), webp_q=78)
     return g.shape
-print('back', wall('back', 'bg_back_v1.png', 1120, 70, 238, 1.0, 3.2))
-print('side', wall('side', 'bg_side_v1.png', 1200, 25, 232, 1.0, 3.5, flat_sigma=0.09, ink_keep=0.60, lift=14))   # 40% less grey than before
+print('back', wall('back', 'bg_back_v1.png', 1120, 70, 238, 1.0, 1.6))   # warp strength halved (was 3.2)
+print('side', wall('side', 'bg_side_v1.png', 1200, 25, 232, 1.0, 1.75, flat_sigma=0.09, ink_keep=0.60, lift=14))   # 40% less grey than before
 
 # chimney top and hearth: one drawing each, flattened
 def single(name, src, out_w, lo, hi, gamma=1.0):
