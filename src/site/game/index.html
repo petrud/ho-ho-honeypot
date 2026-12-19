@@ -695,12 +695,13 @@ function update(dt){
     if(invuln>0)invuln-=dt;
     else{
       outer: for(const o of obs){
-        if(o.t==='pickup')continue;
+        if(o.t==='pickup'||o.hit)continue;                       // an obstacle that already cost a life never costs another
         const ag=artGeo(o), g=ag?null:geo(o), oy=ag?ag.cy:(g.cy!==undefined?g.cy:g.y); if(oy>H+260||oy<-300)continue;
         for(const [i,r] of HIT){
           const p=pts[i],h=ag?hitArt(p.x,p.y,r*S*SK*HITK,ag):hitTest(p.x,p.y,r*S*SK*HITK,o,g);
           if(h){
-            lives--;renderHats();invuln=1.5;faceT=1;shake=14;o.dead=true;sfx.hit(o.t);
+            lives--;renderHats();invuln=1.5;faceT=1;shake=14;o.hit=true;   // the obstacle stays in the world and keeps scrolling; only pickups disappear
+            sfx.hit(o.t);
             burst(p.x,p.y,o.t==='gift'?[o.c[0],o.c[1]]:o.t==='ball'?[o.c,MGOLD]:o.t==='tree'?[MGREEN,MGOLD]:o.t==='ginger'||o.t==='reindeer'?[MBROWN,'#ffffff']:o.t==='phone'?[MGOLD,MRED]:o.t==='stocking'?[MRED,'#ffffff']:[MRED,'#ffffff']);
             const d=Math.hypot(h[0],h[1])||1,nx=h[0]/d||0,ny=h[1]/d||-1;
             for(const q of pts){q.ox-=nx*7;q.oy-=ny*7;}

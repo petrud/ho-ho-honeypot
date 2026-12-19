@@ -98,6 +98,16 @@ async function run(){
         worst=Math.min(worst,free/(80*S*SK)); obs.length=0; }
       ok('spacing: every obstacle leaves a gap of at least 2.5x Santa\'s width (600 spawns)',worst>=2.49,'smallest gap '+worst.toFixed(2)+'x');
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // hits: an obstacle stays in the world after it hits Santa, and one obstacle never costs two lives
+      const res=[]; for(const ty of ['cane','gift','tree','ball','reindeer','stocking','phone']){
+        startGame(); obs=[]; nextY=cam+H+9000; lastType=null; cam=0; let o=null;
+        for(let i=0;i<400&&!(o&&o.t===ty);i++){obs=[]; lastType=null; spawn(500*PPM+i*50); o=obs.find(q=>q.t===ty);}
+        if(!o){res.push(ty+':no spawn');continue;} o.y=cam+H*.4; o.vu=0; o.spin=0; lives=3; invuln=0; let lostAt=-1; const n0=obs.length;
+        for(let k=0;k<150;k++){ const ag=artGeo(o); if(ag&&ag.circ.length){const c=ag.circ[0]; for(const q of pts){q.x=q.ox=c[0];q.y=q.oy=c[1];}} update(DT); if(lives<3&&lostAt<0)lostAt=k; }
+        res.push(ty+':'+(lives===2&&!o.dead&&obs.includes(o)&&o.hit&&o.y<cam+H*5?'ok':'BAD lives '+lives+' dead '+o.dead+' in '+obs.includes(o)));
+      }
+      ok('hits: the obstacle stays in the world after a hit and one obstacle costs exactly one life (all types)',res.every(x=>/:ok$/.test(x)),res.join(' '));
+      startGame(); obs=[]; nextY=cam+H+6000; }
     { // levels: names, unlocks, banner for 2 s, label next to the ruler
       ok('levels: 1 to 12 every 100 m, then FINAL STRETCH from 1,200 m',levelName(levelNo(0))==='LEVEL 1'&&levelName(levelNo(99))==='LEVEL 1'&&levelName(levelNo(100))==='LEVEL 2'&&levelName(levelNo(1199))==='LEVEL 12'&&levelName(levelNo(1200))==='FINAL STRETCH'&&levelName(levelNo(1225))==='FINAL STRETCH');
       const kinds=lv=>{lastType=null; const set=new Set(); for(let i=0;i<300;i++){set.add(spawnTable(lv).map(a=>a[0]).join()); } return [...new Set([].concat(...[...set].map(x=>x.split(','))))].sort().join('+');};
