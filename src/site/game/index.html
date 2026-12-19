@@ -44,6 +44,7 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #hats span.lost::after{transform:rotate(-34deg);}
 
 #gauge::before{content:""; position:absolute; inset:-34px -8px -34px -62px; background:rgba(246,245,241,.9); border-radius:10px 4px 12px 5px; box-shadow:2px 3px 0 rgba(59,59,64,.14);}
+@media (max-width:900px){#gauge::before{inset:-8px -6px -8px -6px; background:rgba(246,245,241,.5); box-shadow:none;}}   /* narrow screens: the ruler sits over the shaft, so its backdrop stays light and tight */
 #gauge{position:absolute; right:16px; top:50%; transform:translateY(-50%); height:min(60vh,440px); width:70px; pointer-events:none;}
 #gauge .track{position:absolute; right:8px; top:0; bottom:0; width:16px; background:#fff repeating-linear-gradient(to bottom,var(--graphite) 0 1.5px,transparent 1.5px 10%); background-size:8px 100%; background-repeat:no-repeat; background-position:left top; border:2px solid var(--graphite); border-radius:3px 6px 4px 7px;}
 #gauge .fill{position:absolute; left:0; right:0; top:0; height:0; background:rgba(226,67,75,.55); mix-blend-mode:multiply;}
@@ -60,9 +61,9 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 
 #hint{position:absolute; left:50%; top:64%; transform:translateX(-50%) rotate(-2deg); font-family:var(--hand-still); font-size:26px; color:var(--graphite); opacity:0; transition:opacity .6s; pointer-events:none; width:min(90vw,520px); text-align:center;}
 #hint.show{opacity:.9;}
-#boost{position:absolute; right:20px; bottom:20px; width:100px; height:100px; padding:0; border-radius:50%; border:2.5px solid var(--graphite); background:conic-gradient(var(--marker) calc(var(--p,1)*360deg), #e6e4de 0); box-shadow:3px 4px 0 var(--graphite); cursor:pointer; display:none; touch-action:manipulation;}
+#boost{position:absolute; right:20px; bottom:20px; width:130px; height:130px; padding:0; border-radius:50%; border:2.5px solid var(--graphite); background:conic-gradient(var(--marker) calc(var(--p,1)*360deg), #e6e4de 0); box-shadow:3px 4px 0 var(--graphite); cursor:pointer; display:none; touch-action:manipulation;}
 #boost.on{display:block;}
-#boost span{position:absolute; inset:8px; border-radius:50%; background:#fffdf8; display:flex; align-items:center; justify-content:center; font:700 20px var(--hand-still); color:var(--soft);}
+#boost span{position:absolute; inset:8px; border-radius:50%; background:#fffdf8; display:flex; align-items:center; justify-content:center; font:700 20px var(--hand-still); white-space:nowrap; color:var(--soft);}   /* 'boost' is 82 px wide at 20 px: the 110 px inner circle leaves 14 px clear on each side */
 #boost.ready span{color:var(--redpencil);}
 #boost:active{transform:translate(2px,3px); box-shadow:1px 1px 0 var(--graphite);}
 #boost:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
@@ -109,7 +110,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
     <div class="card">
       <div class="scene">Sc. 1: title card</div>
       <h1>Down the chimney</h1>
-      <p>Santa’s lost his grip. Steer him past presents, trees, gingerbread and candy canes, all the way to the hearth 1,225 metres down.</p>
+      <p>Santa’s lost his grip. Steer him past presents, trees, reindeer and candy canes, all the way to the hearth 1,225 metres down.</p>
       <p class="small">Steer with your mouse, your finger or the arrow keys. Click, press space or tap the boost button to light Santa’s rocket. It gets faster the deeper you go. Three bumps and he’s wrapped.</p>
       <button class="go" id="bStart">Start falling</button>
       <p class="note">psst… AI bots are falling down a chimney of their own. Theirs has no bottom.</p>
@@ -1040,7 +1041,7 @@ function render(){
     sLine(ctx,0,rimY-6*S,rx,rimY-60*S,r,1.4,.6); sLine(ctx,rx+rw,rimY-60*S,W,rimY-6*S,r,1.4,.6);
   }}
   { const rimY=rimW()-cam;
-    if(rimY>-60&&rimY-70*S>10){
+    if(state!=='menu'&&rimY>-60&&rimY-70*S>10){            // (not under the title card)
       const r=mulberry(777+boilK);
       ctx.font=HAND(Math.max(18,24*S)); ctx.fillStyle=PENCIL_RED; ctx.strokeStyle=PENCIL_RED;
       const txt='Sc. 1: Santa enters', tw=ctx.measureText(txt).width, rx=shaftL-24*S, rw=shaftW+48*S, lx=Math.max(12,rx-tw*.3);

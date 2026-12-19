@@ -65,6 +65,10 @@ async function run(){
   // boost with the space key
   const cd0=boostCD; dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(200);
   ok('boost: rocket lights (boostT>0, cooldown set)',boostT>0&&boostCD>0&&cd0<=0,`boostT=${boostT.toFixed(2)} cd=${boostCD.toFixed(2)}`);
+  { const b=document.getElementById('boost'), sp=b.querySelector('span'), br=sp.getBoundingClientRect(), cx=br.left+br.width/2, cy=br.top+br.height/2, rad=br.width/2;
+    const rg=document.createRange(); rg.selectNodeContents(sp); const tr=rg.getBoundingClientRect();
+    const far=Math.max(...[[tr.left,tr.top],[tr.right,tr.top],[tr.left,tr.bottom],[tr.right,tr.bottom]].map(([x,y])=>Math.hypot(x-cx,y-cy)));
+    ok('boost button: text sits inside the ring with at least 10 px clear',rad-far>=10,'inner radius '+rad.toFixed(0)+', farthest text corner '+far.toFixed(0)+' px, clear '+(rad-far).toFixed(1)+' px; text '+tr.width.toFixed(0)+' px wide'); }
   ok('boost button label is "boost"',document.querySelector('#boost span').textContent==='boost');
   await sleep(1300);
   // lose: hit until out of lives
