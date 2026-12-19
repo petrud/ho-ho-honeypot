@@ -27,6 +27,7 @@ export class TrapState extends DurableObject {
     this.d1RowsWritten = 0;
     this.d1RowsRead = 0;
     this.setAlarmCalls = 0;
+    this.writeStatsReady = false;
     this.ready = ctx.blockConcurrencyWhile(async () => {
       this.sql(`
         CREATE TABLE IF NOT EXISTS rate (
@@ -90,16 +91,72 @@ export class TrapState extends DurableObject {
           id INTEGER PRIMARY KEY CHECK (id = 1),
           flush_id TEXT
         );
+        CREATE TABLE IF NOT EXISTS write_stats (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          do_sql_rows_written INTEGER NOT NULL,
+          do_sql_rows_read INTEGER NOT NULL,
+          d1_rows_written INTEGER NOT NULL,
+          d1_rows_read INTEGER NOT NULL,
+          set_alarm_calls INTEGER NOT NULL
+        );
       `);
+      this.loadWriteStats();
+      this.writeStatsReady = true;
       await this.loadAggregatesFromD1();
     });
   }
 
   sql(query, ...binds) {
     const cursor = this.ctx.storage.sql.exec(query, ...binds);
+    const writtenBefore = Number(cursor.rowsWritten) || 0;
+    const readBefore = Number(cursor.rowsRead) || 0;
     const result = cursor.toArray();
-    addCursorWrites(this, cursor);
+    this.sqlRowsWritten += Math.max(
+      writtenBefore,
+      Number(cursor.rowsWritten) || 0,
+    );
+    this.sqlRowsRead += Math.max(readBefore, Number(cursor.rowsRead) || 0);
+    if (this.writeStatsReady && !String(query).includes("write_stats")) {
+      this.persistWriteStats();
+    }
     return result;
+  }
+
+  loadWriteStats() {
+    const row = this.ctx.storage.sql
+      .exec(
+        `SELECT do_sql_rows_written, do_sql_rows_read, d1_rows_written, d1_rows_read, set_alarm_calls
+         FROM write_stats WHERE id = 1`,
+      )
+      .toArray()[0];
+    if (!row) return;
+    this.sqlRowsWritten = Number(row.do_sql_rows_written) || 0;
+    this.sqlRowsRead = Number(row.do_sql_rows_read) || 0;
+    this.d1RowsWritten = Number(row.d1_rows_written) || 0;
+    this.d1RowsRead = Number(row.d1_rows_read) || 0;
+    this.setAlarmCalls = Number(row.set_alarm_calls) || 0;
+  }
+
+  persistWriteStats() {
+    if (!this.writeStatsReady) return;
+    this.ctx.storage.sql
+      .exec(
+        `INSERT INTO write_stats (
+           id, do_sql_rows_written, do_sql_rows_read, d1_rows_written, d1_rows_read, set_alarm_calls
+         ) VALUES (1, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           do_sql_rows_written = excluded.do_sql_rows_written,
+           do_sql_rows_read = excluded.do_sql_rows_read,
+           d1_rows_written = excluded.d1_rows_written,
+           d1_rows_read = excluded.d1_rows_read,
+           set_alarm_calls = excluded.set_alarm_calls`,
+        this.sqlRowsWritten || 0,
+        this.sqlRowsRead || 0,
+        this.d1RowsWritten || 0,
+        this.d1RowsRead || 0,
+        this.setAlarmCalls || 0,
+      )
+      .toArray();
   }
 
   writeStats() {
@@ -115,6 +172,7 @@ export class TrapState extends DurableObject {
   addD1Meta(meta) {
     this.d1RowsWritten += Number(meta?.rows_written) || 0;
     this.d1RowsRead += Number(meta?.rows_read) || 0;
+    this.persistWriteStats();
   }
 
   async loadAggregatesFromD1() {
@@ -478,6 +536,7 @@ export class TrapState extends DurableObject {
       if (!alarm) {
         await this.ctx.storage.setAlarm(Date.now() + FLUSH_MS);
         this.setAlarmCalls += 1;
+        this.persistWriteStats();
       }
     }
   }
