@@ -108,6 +108,11 @@ async function run(){
       }
       ok('hits: the obstacle stays in the world after a hit and one obstacle costs exactly one life (all types)',res.every(x=>/:ok$/.test(x)),res.join(' '));
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // life lost: red flash (120 ms), at most one per half second, bigger shake
+      startGame(); obs=[]; nextY=cam+H+6000; invuln=0; const c0=flashCount, f=document.getElementById('flash'); lifeLostFx(); const c1=flashCount, on1=f.classList.contains('on'), sh=shake; lifeLostFx(); const c2=flashCount;
+      t+=.6; lifeLostFx(); const c3=flashCount; const cs=getComputedStyle(f);
+      ok('life lost: red flash of 120 ms, never twice within 0.5 s, shake bigger than before (22)',c1===c0+1&&on1&&c2===c1&&c3===c2+1&&cs.animationDuration==='0.12s'&&sh>=22,'flashes '+c0+'>'+c1+'>'+c2+'>'+c3+' duration '+cs.animationDuration+' shake '+sh);
+      startGame(); obs=[]; nextY=cam+H+6000; }
     { // levels: names, unlocks, banner for 2 s, label next to the ruler
       ok('levels: 1 to 12 every 100 m, then FINAL STRETCH from 1,200 m',levelName(levelNo(0))==='LEVEL 1'&&levelName(levelNo(99))==='LEVEL 1'&&levelName(levelNo(100))==='LEVEL 2'&&levelName(levelNo(1199))==='LEVEL 12'&&levelName(levelNo(1200))==='FINAL STRETCH'&&levelName(levelNo(1225))==='FINAL STRETCH');
       const kinds=lv=>{lastType=null; const set=new Set(); for(let i=0;i<300;i++){set.add(spawnTable(lv).map(a=>a[0]).join()); } return [...new Set([].concat(...[...set].map(x=>x.split(','))))].sort().join('+');};
