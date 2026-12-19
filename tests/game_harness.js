@@ -19,7 +19,7 @@ async function run(){
     const ob=obs.filter(o=>o.t!=='pickup'); let rep=0; for(let i=1;i<ob.length;i++)if(ob[i].t===ob[i-1].t)rep++;
     const types=[...new Set(ob.map(o=>o.t))].sort().join(',');
     ok('spawn: never the same obstacle type twice in a row (400 spawns)',rep===0,rep+' repeats; types: '+types);
-    ok('removed: no robot or paper-clip art, spawn type or note text left',!Object.keys(ART).some(k=>/robot|clip/.test(k))&&!/robot|paper ?clip/i.test(JSON.stringify([ATTACH,MARGIN,TIPS,FACTS]))&&!types.includes('robot')&&!DOODLES.some(d=>/clip/.test(d)));
+    ok('removed: no robot or paper-clip art, spawn type or note text left',!Object.keys(ART).some(k=>/robot|clip/.test(k))&&!/robot|paper ?clip/i.test(JSON.stringify([ATTACH,MARGIN,TIPS]))&&!types.includes('robot')&&!DOODLES.some(d=>/clip/.test(d)));
     ok('spawn: every art obstacle has collision circles',ob.every(o=>!o.art||(ART[o.art].circles||[]).length>0));
     ok('spawn: pickups appear only while a hat is missing',obs.some(o=>o.t==='pickup'));
     obs=keep; lives=3; lastType=null; }
@@ -112,6 +112,10 @@ async function run(){
       const got=lives===2&&chillT>2.9&&faceNow()===null; let sp=0; for(let k=0;k<150;k++){update(DT);} sp=speed; const base=fallSpeed(cam/PPM);
       ok('pill: +1 life, calm face, and 3 s of speed 20% slower',got&&Math.abs(sp/(base*.8)-1)<.04&&A('pill')&&!!ART.pill.circles.length,'lives '+lives+' chill '+chillT.toFixed(2)+' speed '+sp.toFixed(0)+' vs '+(base*.8).toFixed(0));
       for(let k=0;k<60;k++)update(DT); ok('pill: the effect ends after 3 s',chillT<=0&&faceNow()!=='panic');
+      startGame(); obs=[]; nextY=cam+H+6000; }
+    { // tips every 150 m are messages for the bots; scam tips only on the game-over card
+      const seenT=[]; startGame(); obs=[]; nextY=cam+H+6000; for(let m=1;m<=2;m++){cam=m*150*PPM+PPM; invuln=1e9; update(DT); seenT.push(document.getElementById('tkind').textContent+': '+document.getElementById('ttext').textContent);}
+      ok('notes for bots: every 150 m shows a message for the bots, never a fact or a scam tip',seenT.length===2&&new Set(seenT).size===2&&seenT.every(x=>/^A note for the bots: /.test(x)&&BOT_NOTES.some(n=>x.endsWith(n)))&&!/Christmas around|Scam-proof/.test(seenT.join()),seenT.join(' | '));
       startGame(); obs=[]; nextY=cam+H+6000; }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){

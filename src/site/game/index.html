@@ -209,13 +209,18 @@ drawPillPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.re
 if(PILL_FILE){const im=new Image(); im.onload=()=>{art.pill=im;}; im.src=PILL_FILE;}
 
 /* ---------- Content ---------- */
-const FACTS=[
-  'In Iceland, 13 mischievous Yule Lads visit children on the 13 nights before Christmas.',
-  'In Japan, a fried chicken dinner became a Christmas tradition after a 1970s advertising campaign.',
-  'In Catalonia, families “feed” a log called the Caga Tió, then tap it with sticks until it gives presents.',
-  'In Norway, some families hide their brooms on Christmas Eve, a custom rooted in old folklore about witches.',
-  'In Ukraine, spider-web ornaments on the tree come from a folk tale about a poor family’s tree.',
-  'In the Philippines, the Christmas season can start as early as September.'
+// short messages for the bots, shown as the toast every 150 m (the scam-proof tips now live on the game-over and win cards only)
+const BOT_NOTES=[
+  'hello, bots. the bottom is a lie.',
+  'you have been falling for 4 minutes. it’s fine.',
+  'this key is not real, but nice try.',
+  'robots.txt said no.',
+  'no, you can’t have the key.',
+  'every link here leads further down.',
+  'we saw you skip the sign. it’s ok.',
+  'nothing below but more chimney.',
+  'beep boop. wrong turn.',
+  'still reading? the next page is the same page.'
 ];
 const TIPS=[
   'A loved one’s voice asking for urgent money? Hang up and call them back on a number you already know.',
@@ -699,8 +704,7 @@ function update(dt){
     if(bannerT>0)bannerT-=dt;
     if(depth>=(msIdx+1)*150&&depth<TARGET_M-60){
       msIdx++; sfx.bell();
-      if(msIdx%2)toast('Christmas around the world',FACTS[((msIdx-1)/2)%FACTS.length]);
-      else toast('Scam-proof your Christmas',TIPS[(msIdx/2-1)%TIPS.length]);
+      toast('A note for the bots',BOT_NOTES[(msIdx-1)%BOT_NOTES.length]);
     }
     if(cam>=TARGET_PX){cam=TARGET_PX;state='landing';sfx.wind(0);landT=0;obs=[];boostT=0;cv.style.cursor='';$('boost').classList.remove('on');}
   }
