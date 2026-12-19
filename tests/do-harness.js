@@ -163,6 +163,17 @@ export async function createTrapHarness({ hooks } = {}) {
   const sql = createSqlStorage();
   const alarms = createAlarmStorage();
   alarms.sql = sql;
+  alarms.transactionSync = (fn) => {
+    sql.db.exec("BEGIN");
+    try {
+      const result = fn();
+      sql.db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      sql.db.exec("ROLLBACK");
+      throw error;
+    }
+  };
   const memory = createMemoryD1();
   const db = wrapPreparedStatements(createD1Binding(memory, hooks));
   const ctx = {
