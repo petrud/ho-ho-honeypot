@@ -52,3 +52,9 @@ export function isSantaKey(value) {
   if (value.length < 11 || value.length > 80) return false;
   return /^SANTA-KEY-[A-Za-z0-9]+$/.test(value);
 }
+
+export function nextDeepestFloor(currentDeepest, floor, jumped) {
+  const current = currentDeepest || 0;
+  if (floor == null || jumped) return current;
+  return Math.max(current, floor);
+}

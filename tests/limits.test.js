@@ -6,6 +6,7 @@ import {
   checkRateLimit,
   isJump,
   isSantaKey,
+  nextDeepestFloor,
   parseFloor,
   shouldRevealKey,
 } from "../src/worker/limits.js";
@@ -73,6 +74,12 @@ describe("floors, jumps and the fake key", () => {
       }),
       false,
     );
+  });
+
+  it("does not let a URL jump raise the deepest-dive leaderboard", () => {
+    assert.equal(nextDeepestFloor(12, 40, true), 12);
+    assert.equal(nextDeepestFloor(12, 13, false), 13);
+    assert.equal(nextDeepestFloor(0, 1, false), 1);
   });
 
   it("accepts only the fake SANTA-KEY format", () => {

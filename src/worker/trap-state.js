@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { nextDeepestFloor } from "./limits.js";
 
 const FLUSH_AFTER = 8;
 const FLUSH_MS = 2000;
@@ -225,7 +226,11 @@ export class TrapState extends DurableObject {
         ),
       )[0];
       const visits = (current?.visits || 0) + (event.visitor || event.naughty ? 1 : 0);
-      const deepest = Math.max(current?.deepest_floor || 0, event.floor || 0);
+      const deepest = nextDeepestFloor(
+        current?.deepest_floor || 0,
+        event.floor,
+        event.jumped,
+      );
       this.ctx.storage.sql.exec(
         `INSERT INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)
          ON CONFLICT(ua_family) DO UPDATE SET visits = excluded.visits, deepest_floor = excluded.deepest_floor`,
