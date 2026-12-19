@@ -97,7 +97,7 @@ async function run(){
   document.getElementById('bWin').click(); await sleep(300);
   ok('play again after win',state==='play'&&lives===3);
   { // notes: size, placement and rules over 6 rounds of play (obstacles cannot hurt: invuln)
-    let maxOn=0,blocked=0,outside=0,seen=new Set(),order=[],frames=0,fsMin=1e9,fsMax=0;
+    let overFrames=0,maxOn=0,blocked=0,outside=0,seen=new Set(),order=[],frames=0,fsMin=1e9,fsMax=0;
     for(let round=0;round<6;round++){
       startGame(); invuln=1e9; order.push('|new game|');
       for(let k=0;k<60*40&&state==='play';k++){
@@ -105,7 +105,7 @@ async function run(){
         render(); frames++;
         const vis=notes.filter(n=>{const y=n.y-cam;return y>-n.fs&&y<H+n.fs;}); maxOn=Math.max(maxOn,vis.length);
         for(const n of vis){const ny=n.y-cam,x=shaftL+n.fx*shaftW,box=[x-4,ny-n.fs-2,x+n.w+4,ny+n.fs*.5]; fsMin=Math.min(fsMin,n.fs);fsMax=Math.max(fsMax,n.fs);
-          if(x<shaftL||x+n.w>shaftR)outside++; const bad=n.a>.5&&(overlap(box,santaBox())||obs.some(o=>!o.dead&&overlap(box,obsBox(o,false,true)))); n._bs=bad?(n._bs||0)+1:0; if(n._bs===8)blocked++;}   // a note that is still visible over something after 8 frames (0.13 s) counts
+          if(x<shaftL||x+n.w>shaftR)outside++; if(overlap(box,santaBox()))overFrames++; if(n.a!==1)blocked++;}   // a note whose alpha is not 1 has been hidden or faded
         for(const n of notes)if(!seen.has(n.seed)){seen.add(n.seed);order.push(n.text);}
       }
     }
@@ -113,7 +113,7 @@ async function run(){
     ok('notes: at most 2 on screen at once ('+order.length+' notes, '+frames+' frames)',maxOn<=2&&order.length>12,'max '+maxOn);
     ok('notes: never the same note twice in a row',rep===0,rep+' repeats');
     ok('notes: always inside the chimney',outside===0,outside+' frames outside');
-    ok('notes: never visibly over an obstacle or Santa (fade-out takes under 0.13 s)',blocked===0,blocked+' notes');
+    ok('notes: never hide or fade (alpha stays 1 while on screen, Santa passed over a note in '+overFrames+' frames)',blocked===0&&overFrames>0,blocked+' notes changed');
     ok('notes: text is about 60% of the old size',Math.abs(fsMax/(22*S)-.6)<.25&&fsMin>=12,fsMin.toFixed(1)+'-'+fsMax.toFixed(1)+' px, S='+S.toFixed(2));
   }
   R.boil=document.documentElement.classList.contains('hb');

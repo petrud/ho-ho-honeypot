@@ -673,7 +673,7 @@ function obsBox(o,world,still){                               // [x0,y0,x1,y1]; 
 function santaBox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}return [x0-34*S*SK,y0-40*S*SK,x1+34*S*SK,y1+36*S*SK];}
 function queueNote(n){
   const fs=noteFs(), pad=12*S; ctx.save(); ctx.font=NOTE_FONT(fs); const w=ctx.measureText(n.text).width; ctx.restore();
-  n.w=w; n.a=0;
+  n.w=w; n.a=1;
   const xs=[n.side?shaftR-pad-w:shaftL+pad, n.side?shaftL+pad:shaftR-pad-w, shaftL+(shaftW-w)/2];
   if(n.target)xs.unshift(n.side?Math.min(shaftR-pad-w,shaftL+shaftW*.55):Math.max(shaftL+pad,shaftL+shaftW*.45-w));
   const step=fs*1.9;
@@ -702,17 +702,15 @@ function drawNote(n){
   const r=mulberry(n.seed*17+boilK), fs=n.fs||noteFs();
   ctx.save(); ctx.font=NOTE_FONT(fs); ctx.fillStyle=n.col; ctx.strokeStyle=n.col; ctx.lineCap='round';
   const tw=ctx.measureText(n.text).width, x=clamp(shaftL+n.fx*shaftW,shaftL+6*S,shaftR-6*S-tw);
-  // a drifting obstacle or Santa moving over the note: the note fades out until the way is clear
-  const box=[x-4,ny-fs-2,x+tw+4,ny+fs*.5], blocked=overlap(box,santaBox())||obs.some(o=>!o.dead&&overlap(box,obsBox(o,false,true)));
-  n.a+=((blocked?0:1)-n.a)*.2; if(n.a<.02){ctx.restore();return;}
-  ctx.globalAlpha=n.a;
+  // notes never hide or fade: they were checked against the obstacles once, when they spawned, and now just scroll with the world (Santa passes in front)
+  ctx.globalAlpha=1;
   if(n.target&&!n.target.dead){
     const tp=targetPoint(n.target), left=tp.x<x+tw/2, sx=left?x-6:x+tw+6, sy=ny-fs*.3;
     const ex=tp.x+(sx<tp.x?-1:1)*tp.r*.6, ey=tp.y-6;
     if(Math.hypot(ex-sx,ey-sy)>30&&!arrowSprite(sx,sy,ex,ey,n.seed)) sArrow(ctx,sx,sy,ex,ey,r,1.5,.8);
   }
   const jr=reduce?null:mulberry(n.seed*7+Math.floor(t*4)), jx=jr?(jr()-.5):0, jy=jr?(jr()-.5):0;   // ±0.5 px, 4 times a second: a transform only, never layout
-  ctx.translate(x+tw/2+jx,ny+jy); ctx.rotate(n.rot); ctx.globalAlpha=n.a*.9;
+  ctx.translate(x+tw/2+jx,ny+jy); ctx.rotate(n.rot); ctx.globalAlpha=.9;
   ctx.fillText(n.text,-tw/2,0);
   if(n.ul)sLine(ctx,-tw/2,fs*.28,tw/2,fs*.25,r,1.2,.7);
   ctx.restore();
