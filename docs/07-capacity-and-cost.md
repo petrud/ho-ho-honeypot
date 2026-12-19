@@ -236,25 +236,43 @@ Keep 1,000. One visitor walking 1,000 floors is the trap doing its job: about 33
 
 A lower value such as 250 would save writes from one persistent crawler, but it would also shorten the time-wasting. The daily global cap is the bill control. The per-visitor floor cap is the fairness and abuse control.
 
+### Spending limits, checked against current Cloudflare docs
+
+Checked 19 December 2026. A hard spending limit here means Cloudflare’s docs say the product can be paused or blocked when a dollar or usage threshold is reached. A notification or budget alert only emails. It does not stop usage.
+
+| Product | Hard spending limit? | What the docs say |
+|---|---|---|
+| Workers | **Yes.** | [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/): “Set spending limits for Workers and Durable Objects.” When a Workers limit is reached, Cloudflare blocks supported operations. [Workers spending limits](https://developers.cloudflare.com/workers/platform/spend-management/): the limit covers requests and CPU time after included usage, excludes the monthly subscription fee, and “is not an exact maximum bill.” [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) also point to this spending limit. |
+| Durable Objects | **Yes.** | Same billing page: Durable Objects have their own product-wide spending limit. Counted charges are requests, duration, and SQLite rows read and written. Stored data is excluded and can continue during a pause. [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) and [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/) both say to set a Durable Objects spending limit. |
+| D1 | **No hard spending limit found.** | [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/) lists Workers and Durable Objects, and says “Support for more products is coming soon.” [D1 billing](https://developers.cloudflare.com/d1/observability/billing/) offers notifications for rows read and rows written. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) says that on Paid, usage above the included amounts is billed. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) lists size and query limits, not a dollar spending cap. |
+| Whole account | **No.** Budget alerts email only. | [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/): “Budget alerts are informational only. They do not pause or limit usage.” [Usage-based billing](https://developers.cloudflare.com/billing/understand/usage-based-billing/) says the same for spending limits vs alerts. |
+
+What I could not verify:
+
+- Whether this Cloudflare account already has Workers or Durable Objects spending limits turned on. I did not open billing settings, and I did not ask for tokens.
+- Whether D1 usage notifications are available on this account’s plan. The D1 billing page says the notifications exist. The usage-based billing page says some notifications need Professional or higher.
+- Whether a spending limit would fire in time to stop a sudden spike. The docs say reporting and blocking take time, and a limit is not an exact invoice ceiling.
+- Any future D1 spending-limit feature. The current billing page says more products are coming soon.
+
 ### What to ask the Valtech owner to set
 
-Cloudflare spending limits are account-wide. A limit on this account also covers the staging Worker.
+Cloudflare spending limits are account-wide. A limit on this account also covers the staging Worker. See [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/).
 
 | Control | Where | Suggested value | What it does |
 |---|---|---|---|
 | Workers Paid | Billing | On, before production | Removes the Free daily caps. $5/month minimum. |
-| Workers spending limit | Billing → Spend Management | **$5** | Pauses Workers on the account if request and CPU charges after included usage reach $5. Does not include the $5 subscription. Does not include D1. |
-| Durable Objects spending limit | Billing → Spend Management | **$5** | Pauses Durable Objects if their charges after included usage reach $5. Does not include stored-data charges. |
-| Budget alert | Billing → Billable Usage | **$15** | Emails when account usage charges cross $15. Does not stop anything. |
-| D1 rows-written notification | Notifications, or D1 billing | **40 million rows** | Emails before the 50 million included writes are used up. D1 will keep writing after that. |
+| Workers spending limit | Billing → Spend Management | **$5** | Hard limit for Workers request and CPU charges after included usage. Pauses Workers on the account. Does not include the $5 subscription. Does not include D1 or Durable Objects. [Workers spending limits](https://developers.cloudflare.com/workers/platform/spend-management/) |
+| Durable Objects spending limit | Billing → Spend Management | **$5** | Hard limit for Durable Object charges after included usage, except stored data. [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| Budget alert | Billing → Billable Usage | **$15** | Emails when account usage charges cross $15. Does not stop anything. [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) |
+| D1 rows-written notification | D1 billing / Notifications | **40 million rows** | Emails before the 50 million included writes are used up. D1 will keep writing after that. [D1 billing](https://developers.cloudflare.com/d1/observability/billing/) |
 
-Also add an email address on the Workers and Durable Objects spending limits. Dashboard limits do not send mail unless a notification address is set.
+Also add an email address on the Workers and Durable Objects spending limits. Dashboard limits do not send mail unless a notification address is set. [Spending limits and alerts](https://developers.cloudflare.com/billing/manage/spend-management/)
 
 These controls do **not** make a surprise bill impossible on their own:
 
-- D1 has usage notifications, and no hard spending cap in the current billing docs.
-- Spending limits can lag, and they are not an exact invoice ceiling.
-- The production daily trap cap is required even after the billing limits are set.
+- D1 has notifications, not a hard spending limit, in the current docs.
+- Workers and Durable Objects spending limits can lag, and they are not an exact invoice ceiling.
+- The production daily trap cap is required even after the billing limits are set, because it is the control that stops D1 writes.
 
 If the owner wants a stricter ceiling, keep `GLOBAL_DAILY_CAP` at **50,000** until the flush rewrite in section 4 is done. Do not launch with the cap unset.
 
