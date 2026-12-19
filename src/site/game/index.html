@@ -37,6 +37,11 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #hats::before,#gauge::before{content:""; position:absolute; top:-11px; left:50%; width:50px; height:20px; margin-left:-25px; transform:rotate(-4deg); background:rgba(236,219,150,.78); box-shadow:0 1px 0 rgba(59,59,64,.12); clip-path:polygon(0 8%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 8%,100% 92%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 92%);}
 #hats{top:20px; left:16px; display:flex; gap:8px; padding:14px 14px 9px; transform:rotate(-1.4deg);}
 #hats::before{left:26px; margin-left:0; transform:rotate(-7deg);}
+#mute{position:absolute; top:18px; right:16px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; border-radius:4px 7px 3px 8px; box-shadow:2px 3px 0 rgba(59,59,64,.2),0 0 0 1px rgba(59,59,64,.07); transform:rotate(2deg); touch-action:manipulation;}
+#mute svg{width:34px; height:34px; display:block; margin:6px;}
+#mute .cross{display:none;} #mute[aria-pressed="true"] .cross{display:block;} #mute[aria-pressed="true"] .wave{opacity:.25;}
+#mute:active{transform:rotate(2deg) translate(1px,2px); box-shadow:1px 1px 0 rgba(59,59,64,.2);}
+#mute:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
 #game.card-up #hats{visibility:hidden;}   /* the scene label above a card would sit on the lives strip */
 #hats span{position:relative; display:block; width:36px; height:32px;}
 #hats svg{width:100%; height:100%;}
@@ -150,6 +155,10 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <button class="go" id="bWin">Fall again</button>
     </div>
   </div>
+
+  <button id="mute" type="button" aria-pressed="false" aria-label="Sound is on. Press to mute">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 15 L14 15 L22 8 L22 32 L14 25 L7 25 Z" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path class="wave" d="M27 14 Q31 20 27 26" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linecap="round"/><path class="wave" d="M31 10 Q38 20 31 30" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linecap="round"/><path class="cross" d="M26 14 L37 27 M37 13 L26 28" fill="none" stroke="#b8323a" stroke-width="2.8" stroke-linecap="round"/></svg>
+  </button>
 </div>
 
 <script>
@@ -466,9 +475,66 @@ function initMotes(){motes=[];for(let i=0;i<40;i++)motes.push({u:rand(),y:rand()
 /* ---------- UI ---------- */
 function show(id){['start','over','win'].forEach(k=>$(k).hidden=(k!==id)); $('game').classList.toggle('card-up',!!id); if(id){const b=$(id).querySelector('button'); b&&b.focus();}}
 function toast(kind,text){$('tkind').textContent=kind;$('ttext').textContent=text;$('toast').classList.add('show');toastT=6;}
-function startGame(){reset();state='play';show(null);cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost with the button':'steer with mouse or arrows, boost with space';$('hint').classList.add('show');$('boost').classList.add('on');}
+/* ---------- Sound: everything is made with the Web Audio API (no files), and only starts after the player presses Start ---------- */
+const sfx=(()=>{
+  let ac=null, master=null, windG=null, windF=null, muted=false, vol=.32;
+  try{muted=localStorage.getItem('chimney-mute')==='1';}catch(e){}
+  const quiet=reduce?.4:1;                                              // reduced motion: the wind is much quieter
+  function ensure(){
+    if(ac)return true; const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return false;
+    try{ ac=new AC(); }catch(e){ return false; }
+    master=ac.createGain(); master.gain.value=muted?0:vol; master.connect(ac.destination);
+    const len=ac.sampleRate*2, nb=ac.createBuffer(1,len,ac.sampleRate), d=nb.getChannelData(0); let b=0;
+    for(let i=0;i<len;i++){b=.985*b+.015*(Math.random()*2-1); d[i]=b*8;}   // brown-ish noise for the wind
+    noiseBuf=nb;
+    const src=ac.createBufferSource(); src.buffer=nb; src.loop=true; windF=ac.createBiquadFilter(); windF.type='lowpass'; windF.frequency.value=300; windF.Q.value=.7;
+    windG=ac.createGain(); windG.gain.value=0; src.connect(windF); windF.connect(windG); windG.connect(master); src.start();
+    return true;
+  }
+  let noiseBuf=null;
+  const now=()=>ac.currentTime;
+  function tone(type,f0,f1,t0,dur,vl,o){ o=o||{};
+    const osc=ac.createOscillator(), g=ac.createGain(); osc.type=type; osc.frequency.setValueAtTime(f0,t0); if(f1&&f1!==f0)osc.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+(o.atk||.008)); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    let tail=osc; if(o.lp){const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=o.lp; osc.connect(f); tail=f;}
+    tail.connect(g); g.connect(master); osc.start(t0); osc.stop(t0+dur+.05); return osc;
+  }
+  function noise(t0,dur,vl,f0,f1,q,type){
+    const src=ac.createBufferSource(); src.buffer=noiseBuf; src.loop=true; const f=ac.createBiquadFilter(), g=ac.createGain();
+    f.type=type||'bandpass'; f.Q.value=q||1; f.frequency.setValueAtTime(f0,t0); f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vl,t0+dur*.25); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0,Math.random()); src.stop(t0+dur+.05);
+  }
+  const bell=(t0,f,vl,dur)=>{ tone('sine',f,0,t0,dur||.5,vl); tone('sine',f*2.76,0,t0,(dur||.5)*.5,vl*.45); tone('sine',f*5.4,0,t0,(dur||.5)*.25,vl*.2); };   // a small metallic bell: three partials
+  const rattle=(t0,n,vl)=>{ for(let i=0;i<n;i++)bell(t0+i*(.035+Math.random()*.03),2400+Math.random()*1800,vl*(.6+Math.random()*.4),.16); };   // jingle bells shaken
+  const api={
+    start(){ if(!ensure())return; if(ac.state==='suspended')ac.resume(); },
+    get on(){return !!ac;}, get muted(){return muted;}, get ctx(){return ac;},
+    setMuted(m){ muted=!!m; try{localStorage.setItem('chimney-mute',muted?'1':'0');}catch(e){} if(master){const t=now(); master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(muted?0:vol,t,.03);} },
+    wind(spd,boosting){ if(!ac)return; const k=Math.max(0,Math.min(1,(spd-250)/700)), t=now();
+      windG.gain.setTargetAtTime(spd>0?(.05+.16*k+(boosting?.05:0))*quiet:0,t,.15); windF.frequency.setTargetAtTime(220+spd*1.9+(boosting?500:0),t,.2); },
+    boost(){ if(!ac)return; const t=now(); noise(t,1.0,.5,500,3200,1.2); const o=tone('sawtooth',110,520,t,.9,.09,{lp:1800,atk:.05}); },
+    hit(type){ if(!ac)return; const t=now(); const o=tone('triangle',420,130,t,.5,.35,{lp:1500});
+      const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=14; lg.gain.value=40; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+.55);
+      rattle(t+.02,7,.07); if(type==='ball'){bell(t,2900,.16,.35); bell(t+.04,4300,.09,.3);} },
+    cookie(){ if(!ac)return; const t=now(); tone('sine',784,0,t,.22,.2); tone('triangle',784,0,t,.22,.06); tone('sine',1175,0,t+.1,.4,.2); tone('triangle',1175,0,t+.1,.4,.06); },
+    bell(){ if(!ac)return; const t=now(); bell(t,2300,.07,.5); bell(t+.09,3100,.05,.4); bell(t+.17,2700,.04,.4); },
+    over(){ if(!ac)return; const t=now(); const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
+      o.type='sawtooth'; o.frequency.setValueAtTime(330,t); o.frequency.setValueAtTime(311,t+.45); o.frequency.exponentialRampToValueAtTime(247,t+1.3);   // two steps down, then a slide
+      f.type='lowpass'; f.Q.value=7; f.frequency.value=700; lfo.frequency.value=4.5; lg.gain.value=420; lfo.connect(lg); lg.connect(f.frequency);   // the "wah-wah" is the filter moving
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.16,t+.05); g.gain.setValueAtTime(.16,t+1.0); g.gain.exponentialRampToValueAtTime(.0001,t+1.45);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t+1.5); lfo.stop(t+1.5); },
+    win(){ if(!ac)return; const t=now(); [523,659,784,1047,784,1047].forEach((f,i)=>{ const at=t+i*(i<4?.13:.2); bell(at,f*2,.14,.55); tone('triangle',f,0,at,.3,.07); }); rattle(t+.7,10,.06); },
+  };
+  return api;
+})();
+const muteBtn=$('mute');
+function paintMute(){const m=sfx.muted; muteBtn.setAttribute('aria-pressed',String(m)); muteBtn.setAttribute('aria-label',m?'Sound is off. Press to turn it on':'Sound is on. Press to mute');}
+muteBtn.addEventListener('click',()=>{sfx.setMuted(!sfx.muted); paintMute();}); paintMute();
+document.addEventListener('visibilitychange',()=>{const c=sfx.ctx; if(!c)return; if(document.hidden)c.suspend(); else if(state==='play'||state==='menu')c.resume();});
+function startGame(){sfx.start();reset();state='play';show(null);cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost with the button':'steer with mouse or arrows, boost with space';$('hint').classList.add('show');$('boost').classList.add('on');}
 function endGame(){
-  state='over'; cv.style.cursor=''; $('boost').classList.remove('on');
+  state='over'; sfx.wind(0); sfx.over(); cv.style.cursor=''; $('boost').classList.remove('on');
   const d=Math.floor(cam/PPM);
   if(d>best){best=d;try{localStorage.setItem('chimney-best',String(best));}catch(e){}}
   $('oDepth').textContent=d.toLocaleString('en-GB')+' m';
@@ -476,9 +542,9 @@ function endGame(){
   $('oTip').textContent=pick(TIPS);
   setTimeout(()=>{if(state==='over')show('over');},700);
 }
-function winGame(){state='won';cv.style.cursor='';$('boost').classList.remove('on');best=TARGET_M;try{localStorage.setItem('chimney-best',String(best));}catch(e){} const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
+function winGame(){state='won';sfx.win();cv.style.cursor='';$('boost').classList.remove('on');best=TARGET_M;try{localStorage.setItem('chimney-best',String(best));}catch(e){} const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
-function boost(){if(state!=='play'||boostCD>0)return; boostT=1.1; boostCD=4; shake=Math.max(shake,6);}
+function boost(){if(state!=='play'||boostCD>0)return; sfx.boost(); boostT=1.1; boostCD=4; shake=Math.max(shake,6);}
 function flame(){
   const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
   const x=ch.x-uy*16*S*SK-ux*40*S*SK, y=ch.y+ux*16*S*SK-uy*40*S*SK;
@@ -548,7 +614,7 @@ function update(dt){
     if(boostT>0){boostT-=dt; flame(); if(!A('flames'))flame();}
     const goal=base*(boostT>0?1.9:1);
     speed+=(goal-speed)*Math.min(1,dt*(boostT>0?8:3));
-    cam+=speed*dt;
+    cam+=speed*dt; sfx.wind(speed,boostT>0);
     while(nextY<cam+H+220&&nextY<TARGET_PX+H*.15){spawn(nextY);nextY+=(300-175*pr)*S*(.8+rand()*.45);}
     while(nextDoodleY<cam+H+120&&nextDoodleY<TARGET_PX-H*.5){
       const nm=pick(DOODLES.filter(k=>k!==lastDoodle&&A(k))); lastDoodle=nm||lastDoodle;
@@ -565,7 +631,7 @@ function update(dt){
     doodles=doodles.filter(d=>d.y-cam>-160);
     for(const o of obs){
       if(o.t!=='pickup'||o.dead)continue; const ag=artGeo(o); if(!ag||ag.cy>H+200||ag.cy<-200)continue;
-      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK,ag)){o.dead=true;if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
+      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK,ag)){o.dead=true;sfx.cookie();if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
     }
     if(invuln>0)invuln-=dt;
     else{
@@ -575,7 +641,7 @@ function update(dt){
         for(const [i,r] of HIT){
           const p=pts[i],h=ag?hitArt(p.x,p.y,r*S*SK,ag):hitTest(p.x,p.y,r*S*SK,o,g);
           if(h){
-            lives--;renderHats();invuln=1.5;faceT=1;shake=14;o.dead=true;
+            lives--;renderHats();invuln=1.5;faceT=1;shake=14;o.dead=true;sfx.hit(o.t);
             burst(p.x,p.y,o.t==='gift'?[o.c[0],o.c[1]]:o.t==='ball'?[o.c,MGOLD]:o.t==='tree'?[MGREEN,MGOLD]:o.t==='ginger'||o.t==='reindeer'?[MBROWN,'#ffffff']:o.t==='phone'?[MGOLD,MRED]:o.t==='stocking'?[MRED,'#ffffff']:[MRED,'#ffffff']);
             const d=Math.hypot(h[0],h[1])||1,nx=h[0]/d||0,ny=h[1]/d||-1;
             for(const q of pts){q.ox-=nx*7;q.oy-=ny*7;}
@@ -587,11 +653,11 @@ function update(dt){
     }
     const depth=cam/PPM;
     if(depth>=(msIdx+1)*150&&depth<TARGET_M-60){
-      msIdx++;
+      msIdx++; sfx.bell();
       if(msIdx%2)toast('Christmas around the world',FACTS[((msIdx-1)/2)%FACTS.length]);
       else toast('Scam-proof your Christmas',TIPS[(msIdx/2-1)%TIPS.length]);
     }
-    if(cam>=TARGET_PX){cam=TARGET_PX;state='landing';landT=0;obs=[];boostT=0;cv.style.cursor='';$('boost').classList.remove('on');}
+    if(cam>=TARGET_PX){cam=TARGET_PX;state='landing';sfx.wind(0);landT=0;obs=[];boostT=0;cv.style.cursor='';$('boost').classList.remove('on');}
   }
   if(state==='landing'){landT+=dt;if(landT>1.8)winGame();}
   if(shake>0)shake=Math.max(0,shake-40*dt);

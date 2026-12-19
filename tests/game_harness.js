@@ -6,6 +6,7 @@ for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{R.errors
 const sleep=ms=>{const n=Math.round(ms/(DT*1000));for(let i=0;i<n;i++)update(DT);render();return new Promise(r=>setTimeout(r,ms));};   // rAF does not run in headless virtual time: step the game's own fixed update
 const ok=(name,cond,extra='')=>{R.steps.push((cond?'PASS ':'FAIL ')+name+(extra?'  ['+extra+']':''));};
 const vis=id=>!document.getElementById(id).hidden;
+ok('sound: no audio context exists before Start is pressed',sfx.ctx===null&&state==='menu');
 async function until(f,ms=15000,step=50){let t=0;while(t<ms){if(f())return true;await sleep(step);t+=step;}return f();}
 async function run(){
   try{
@@ -81,6 +82,13 @@ async function run(){
       for(let k=0;k<Math.round(3.8/DT);k++)update(DT); const on1=h.classList.contains('show'); for(let k=0;k<Math.round(0.4/DT);k++)update(DT); const on2=h.classList.contains('show');
       ok('hint: short, Nunito Sans 16 px, along the bottom edge, shown 4 s then fades',on0&&on1&&!on2&&cs.fontSize==='16px'&&/Nunito/.test(cs.fontFamily)&&r.top>innerHeight*.8&&h.textContent.length<60,cs.fontSize+' top '+Math.round(r.top)+'/'+innerHeight+' on '+[on0,on1,on2]+' "'+h.textContent+'"');
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // sound: nothing exists before Start; after Start every sound builds without errors; mute is remembered; the button is a real, labelled button
+      const mb=document.getElementById('mute'), r=mb.getBoundingClientRect();
+      ok('sound: mute button top right, at least 44 px, labelled',r.width>=44&&r.height>=44&&r.right>innerWidth*.9&&r.top<80&&!!mb.getAttribute('aria-label')&&mb.getAttribute('aria-pressed')!==null,Math.round(r.width)+'x'+Math.round(r.height)+' at '+Math.round(r.right)+','+Math.round(r.top));
+      let err=null; try{ sfx.start(); for(const f of [()=>sfx.boost(),()=>sfx.hit('gift'),()=>sfx.hit('ball'),()=>sfx.cookie(),()=>sfx.bell(),()=>sfx.over(),()=>sfx.win(),()=>sfx.wind(800,true),()=>sfx.wind(0)])f(); }catch(e){err=e.message;}
+      ok('sound: all eight sounds build without errors (Web Audio)',!err&&sfx.on,err||'context '+(sfx.ctx&&sfx.ctx.state));
+      localStorage.removeItem('chimney-mute'); mb.click(); const m1=sfx.muted&&localStorage.getItem('chimney-mute')==='1'&&mb.getAttribute('aria-pressed')==='true'; mb.click();
+      ok('sound: mute button toggles and the choice is remembered',m1&&!sfx.muted&&localStorage.getItem('chimney-mute')==='0'); }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){
       startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;
