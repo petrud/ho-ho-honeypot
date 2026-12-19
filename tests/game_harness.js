@@ -91,6 +91,7 @@ async function run(){
       ok('sound: mute button toggles and the choice is remembered',m1&&!sfx.muted&&localStorage.getItem('chimney-mute')==='0'); }
     { // spacing: first 100 m hold 3-4 obstacles; every spawned obstacle leaves a lane of 2.5x Santa's width
       startGame(); obs=[]; nextY=1000; cam=0; lastType=null; for(let k=0;k<40000&&nextY<100*PPM+800;k++){ cam+=H; while(nextY<cam+H+220&&nextY<100*PPM+800){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(0);} if(nextY>=100*PPM+800)break; }
+      { const l1=notes.filter(n=>n.y<L1_END), tx_=l1.map(n=>n.text), pk=obs.filter(o=>o.t==='pickup'), tg=l1.filter(n=>n.target); ok('onboarding: level 1 has two "dodge this" notes and one "grab this" note, each with an arrow target, and nothing else',tx_.filter(x=>x==='dodge this').length===2&&tx_.filter(x=>x==='grab this').length===1&&l1.length===3&&tg.length===3&&pk.length===1,tx_.join(' | ')); }
       const first=obs.filter(o=>o.t!=='pickup'&&o.y<100*PPM).length; ok('spacing: the first 100 m hold 3 or 4 obstacles',first>=3&&first<=4,first+' obstacles');
       let worst=1e9; const need=2.5*80*S*SK; obs=[]; lastType=null; for(let i=0;i<600;i++){spawn(5000+i*400); const o=obs[obs.length-1]; if(!o||o.t==='pickup')continue; const w=obsSize(o).w; let free;
         if(o.t==='cane'||o.t==='reindeer')free=shaftW-w; else {const c=shaftL+o.u*shaftW, lo=o.u0, hi=o.u1; const wl=(c-w/2)-shaftL, wr=shaftR-(c+w/2); free=Math.max(wl,wr); if(o.vu){const f=(u)=>Math.max(u*shaftW-w/2,shaftW-u*shaftW-w/2); free=Math.min(f(lo),f(hi),free);} }
@@ -164,7 +165,7 @@ async function run(){
         const vis=notes.filter(n=>{const y=n.y-cam;return y>-n.fs&&y<H+n.fs;}); maxOn=Math.max(maxOn,vis.length);
         for(const n of vis){const ny=n.y-cam,x=shaftL+n.fx*shaftW,box=[x-4,ny-n.fs-2,x+n.w+4,ny+n.fs*.5]; fsMin=Math.min(fsMin,n.fs);fsMax=Math.max(fsMax,n.fs);
           if(x<shaftL||x+n.w>shaftR)outside++; if(overlap(box,santaBox()))overFrames++; if(n.a!==1)blocked++;}   // a note whose alpha is not 1 has been hidden or faded
-        for(const n of notes)if(!seen.has(n.seed)){seen.add(n.seed);order.push(n.text);}
+        for(const n of notes)if(!seen.has(n.seed)){seen.add(n.seed);if(n.text!=='dodge this'&&n.text!=='grab this')order.push(n.text);}   // the level 1 teaching notes repeat on purpose
       }
     }
     let rep=0; for(let i=1;i<order.length;i++)if(order[i]===order[i-1])rep++;

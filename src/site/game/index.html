@@ -424,7 +424,13 @@ function spawn(wy){
   else o={t:'ginger',u:.15+rand()*.7,y:wy,s:48+rand()*14,rot:rand()*6,spin:(rand()<.5?-1:1)*(.6+rand()*1.4),vu:(rand()-.5)*.35*(.3+pr)};
   fitLane(o); o.seed=seedN++; obs.push(o);
   // a milk-and-cookies pickup (+1 hat) sometimes appears between obstacles, but only when a hat has been lost
-  if(lives<3&&A('cookies')&&rand()<.3&&!obs.some(p=>p.t==='pickup'&&p.y>wy-900)) obs.push({t:'pickup',u:.22+rand()*.56,y:wy+(130+rand()*50)*S,art:'cookies',seed:seedN++});
+  if(wy>=L1_END&&lives<3&&A('cookies')&&rand()<.3&&!obs.some(p=>p.t==='pickup'&&p.y>wy-900)) obs.push({t:'pickup',u:.22+rand()*.56,y:wy+(130+rand()*50)*S,art:'cookies',seed:seedN++});
+  if(wy<L1_END){                                                         // level 1 teaches by notes: "dodge this" on the first two obstacles, "grab this" on the first pickup (no other notes here)
+    const idx=Math.round((wy-1000)/L1_STEP), ou=(o.t==='cane'||o.t==='reindeer')?(o.side?.8:.2):o.u;
+    if(idx<2)queueNote({y:wy-46,side:ou<.5?1:0,text:'dodge this',col:PENCIL_RED,rot:-.04,target:o,seed:seedN++});
+    if(idx===1){const pk={t:'pickup',u:.5,y:wy+400,art:'cookies',seed:seedN++,tutor:true}; obs.push(pk); queueNote({y:pk.y-46,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:pk,seed:seedN++});}
+    return;
+  }
   if(rand()<.3){
     const ou=(o.t==='cane'||o.t==='reindeer')?(o.side?.8:.2):o.u;
     queueNote({y:wy-46,side:ou<.5?1:0,text:pickNote(ATTACH[o.t]||ATTACH.gift),col:rand()<.4?PENCIL_RED:GRAPH,rot:(rand()-.5)*.1,target:o,seed:seedN++});
@@ -640,6 +646,7 @@ function update(dt){
       nextDoodleY+=420+rand()*560;
     }
     while(nextNoteY<cam+H+200&&nextNoteY<TARGET_PX){
+      if(nextNoteY<L1_END){nextNoteY+=700;continue;}
       queueNote({y:nextNoteY,side:rand()<.5?0:1,text:pickNote(MARGIN),col:rand()<.35?PENCIL_RED:'#55555b',rot:(rand()-.5)*.12,ul:rand()<.35,seed:seedN++});
       nextNoteY+=700+rand()*600;
     }
@@ -1101,7 +1108,8 @@ function drawHearth(floorY){
 function drawArt(o,g){
   if(g.cy-g.Hh>H+60||g.cy+g.Hh<-60)return;
   ctx.save(); ctx.translate(g.px,g.py); ctx.rotate(g.rot); if(g.flip)ctx.scale(-1,1);
-  if(o.t==='pickup'){const gl=ctx.createRadialGradient(0,-g.pvy,2,0,-g.pvy,g.W*.8);gl.addColorStop(0,'rgba(247,216,74,.55)');gl.addColorStop(1,'rgba(247,216,74,0)');ctx.globalCompositeOperation='multiply';ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,-g.pvy,g.W*.8,0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over';}
+  if(o.t==='pickup'){const pu=reduce?.5:.5+.5*Math.sin(t*3.2), gr=g.W*(.72+.14*pu), gl=ctx.createRadialGradient(0,-g.pvy,2,0,-g.pvy,gr);gl.addColorStop(0,'rgba(247,216,74,'+(.4+.3*pu)+')');gl.addColorStop(1,'rgba(247,216,74,0)');ctx.globalCompositeOperation='multiply';ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,-g.pvy,gr,0,Math.PI*2);ctx.fill();   // soft pulsing glow: pickups only, obstacles never glow
+ctx.globalCompositeOperation='source-over';}
   ctx.drawImage(g.img,-g.W/2,-g.Hh/2-g.pvy,g.W,g.Hh); ctx.restore();
 }
 function drawDoodle(d){
