@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Chimney Hand: test page</title>
+<style>
+@font-face{font-family:"Chimney Hand";src:url(chimney-hand.woff2) format("woff2"),url(chimney-hand.woff) format("woff"),url(chimney-hand.otf) format("opentype")}
+body{margin:0;font:14px system-ui;color:#3b3b40}
+.top{padding:14px 24px;background:#fff}h1{font-size:18px;margin:0 0 4px}.n{color:#6a6a70;margin:0}
+.wrap{display:flex;gap:0;align-items:flex-start}
+.col{flex:1;padding:18px 24px;min-width:0}
+.white{background:#fff}.paper{background:#f6f5f1 url(../../../design/bg_paper.png) center/cover}
+.hand{font-family:"Chimney Hand",sans-serif;line-height:1.5;margin:0 0 .35em;color:#3b3b40;font-kerning:normal}
+.lab{font:700 12px system-ui;color:#b8323a;margin:18px 0 4px}
+.s20{font-size:20px}.s32{font-size:32px}.s48{font-size:48px}
+.src{padding:14px 24px;background:#fff}.src img{width:100%;max-width:900px;display:block;border:1px solid #ddd}
+.red{color:#b8323a}
+</style>
+<div class="top"><h1>Chimney Hand: the real font (OTF/WOFF) at 20, 32 and 48 px</h1>
+<p class="n">Left: white background. Right: paper texture. Two versions of each letter rotate automatically (OpenType <code>calt</code>), with kerning.</p></div>
+<div class="wrap">
+ <div class="col white" id="a"></div><div class="col paper" id="b"></div>
+</div>
+<div class="src"><h1>Source image</h1><img src="_source_preview.png"></div>
+<script>
+const T=["Santa’s lost his grip!","AI bots enter here ↓","1,225 m (12/25, get it?)","JUST JUMP, JUDGE!","PACK MY BOX WITH FIVE DOZEN LIQUOR JUGS","THE FIVE BOXING WIZARDS JUMP QUICKLY","The quick brown fox jumps over the lazy dog","BOXING WIZARDS, GO GIG, AGE? ÅÄÖ – “yes” (50%) 3+4=7 a/b *","WAVE A TOY, AWAY TYPE, FAVA: LT LY PA VA YA FA To Ty"];
+for(const id of ['a','b'])for(const s of [20,32,48]){const c=document.getElementById(id);
+ c.insertAdjacentHTML('beforeend',`<div class="lab">${s} px</div>`+T.map(t=>`<p class="hand s${s}">${t}</p>`).join(''));}
+</script>
