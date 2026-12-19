@@ -334,7 +334,7 @@ function resize(){
 
 /* ---------- Santa ragdoll ---------- */
 let pts=[],sticks=[];
-const SK=1.5;      // Santa is 1.5x the first prototype: ragdoll, hit circles and puppet all scale together
+const SK=1.275, HITK=.8;      // Santa is 1.275x the first prototype (1.5x scaled down 15%); hit shapes are 80% of the drawn size. Santa is 1.275x the first prototype: ragdoll, hit circles and puppet all scale together
 const SANTA_O=[[0,-24],[0,0],[0,34],[-20,6],[-32,-10],[20,6],[32,-10],[-10,56],[-14,78],[10,56],[14,78]];
 function initSanta(cx,cy){
   const o=SANTA_O;
@@ -631,7 +631,7 @@ function update(dt){
     doodles=doodles.filter(d=>d.y-cam>-160);
     for(const o of obs){
       if(o.t!=='pickup'||o.dead)continue; const ag=artGeo(o); if(!ag||ag.cy>H+200||ag.cy<-200)continue;
-      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK,ag)){o.dead=true;sfx.cookie();if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
+      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
     }
     if(invuln>0)invuln-=dt;
     else{
@@ -639,7 +639,7 @@ function update(dt){
         if(o.t==='pickup')continue;
         const ag=artGeo(o), g=ag?null:geo(o), oy=ag?ag.cy:(g.cy!==undefined?g.cy:g.y); if(oy>H+260||oy<-300)continue;
         for(const [i,r] of HIT){
-          const p=pts[i],h=ag?hitArt(p.x,p.y,r*S*SK,ag):hitTest(p.x,p.y,r*S*SK,o,g);
+          const p=pts[i],h=ag?hitArt(p.x,p.y,r*S*SK*HITK,ag):hitTest(p.x,p.y,r*S*SK*HITK,o,g);
           if(h){
             lives--;renderHats();invuln=1.5;faceT=1;shake=14;o.dead=true;sfx.hit(o.t);
             burst(p.x,p.y,o.t==='gift'?[o.c[0],o.c[1]]:o.t==='ball'?[o.c,MGOLD]:o.t==='tree'?[MGREEN,MGOLD]:o.t==='ginger'||o.t==='reindeer'?[MBROWN,'#ffffff']:o.t==='phone'?[MGOLD,MRED]:o.t==='stocking'?[MRED,'#ffffff']:[MRED,'#ffffff']);
