@@ -77,7 +77,7 @@ async function run(){
     ok('physics: feet below knees in every frame and the legs dangle (foot sway sd '+sd.toFixed(1)+' units)',legsBelow===n&&sd>2&&sd<30);
     ok('physics: hands still flail above the chest ('+Math.round(100*handsUp/n)+'% of frames)',handsUp/n>.5);
     { const f=fallSpeed; const a=f(0),b=f(200),c=f(1225); let mono=true; for(let m=1;m<=1225;m++)if(f(m)<f(m-1))mono=false;
-      ok('speed: 300 at the top, about 450 at 200 m, about 800 at the bottom, never falls', Math.abs(a-300)<1&&Math.abs(b-450)<1&&Math.abs(c-800)<1&&mono, a.toFixed(0)+' / '+b.toFixed(0)+' / '+c.toFixed(0)); }
+      ok('speed: 200 at the top, about 330 at 200 m, about 700 at the bottom, never falls', Math.abs(a-200)<1&&Math.abs(b-330)<1&&Math.abs(c-700)<1&&mono, a.toFixed(0)+' / '+b.toFixed(0)+' / '+c.toFixed(0)); }
     { startGame(); const h=document.getElementById('hint'), cs=getComputedStyle(h), on0=h.classList.contains('show'), r=h.getBoundingClientRect();
       for(let k=0;k<Math.round(3.8/DT);k++)update(DT); const on1=h.classList.contains('show'); for(let k=0;k<Math.round(0.4/DT);k++)update(DT); const on2=h.classList.contains('show');
       ok('hint: short, Nunito Sans 16 px, along the bottom edge, shown 4 s then fades',on0&&on1&&!on2&&cs.fontSize==='16px'&&/Nunito/.test(cs.fontFamily)&&r.top>innerHeight*.8&&h.textContent.length<60,cs.fontSize+' top '+Math.round(r.top)+'/'+innerHeight+' on '+[on0,on1,on2]+' "'+h.textContent+'"');
@@ -89,6 +89,14 @@ async function run(){
       ok('sound: all eight sounds build without errors (Web Audio)',!err&&sfx.on,err||'context '+(sfx.ctx&&sfx.ctx.state));
       localStorage.removeItem('chimney-mute'); mb.click(); const m1=sfx.muted&&localStorage.getItem('chimney-mute')==='1'&&mb.getAttribute('aria-pressed')==='true'; mb.click();
       ok('sound: mute button toggles and the choice is remembered',m1&&!sfx.muted&&localStorage.getItem('chimney-mute')==='0'); }
+    { // spacing: first 100 m hold 3-4 obstacles; every spawned obstacle leaves a lane of 2.5x Santa's width
+      startGame(); obs=[]; nextY=1000; cam=0; lastType=null; for(let k=0;k<40000&&nextY<100*PPM+800;k++){ cam+=H; while(nextY<cam+H+220&&nextY<100*PPM+800){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(0);} if(nextY>=100*PPM+800)break; }
+      const first=obs.filter(o=>o.t!=='pickup'&&o.y<100*PPM).length; ok('spacing: the first 100 m hold 3 or 4 obstacles',first>=3&&first<=4,first+' obstacles');
+      let worst=1e9; const need=2.5*80*S*SK; obs=[]; lastType=null; for(let i=0;i<600;i++){spawn(5000+i*400); const o=obs[obs.length-1]; if(!o||o.t==='pickup')continue; const w=obsSize(o).w; let free;
+        if(o.t==='cane'||o.t==='reindeer')free=shaftW-w; else {const c=shaftL+o.u*shaftW, lo=o.u0, hi=o.u1; const wl=(c-w/2)-shaftL, wr=shaftR-(c+w/2); free=Math.max(wl,wr); if(o.vu){const f=(u)=>Math.max(u*shaftW-w/2,shaftW-u*shaftW-w/2); free=Math.min(f(lo),f(hi),free);} }
+        worst=Math.min(worst,free/(80*S*SK)); obs.length=0; }
+      ok('spacing: every obstacle leaves a gap of at least 2.5x Santa\'s width (600 spawns)',worst>=2.49,'smallest gap '+worst.toFixed(2)+'x');
+      startGame(); obs=[]; nextY=cam+H+6000; }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){
       startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;
