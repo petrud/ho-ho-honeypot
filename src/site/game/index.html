@@ -202,7 +202,7 @@ function drawPillPlaceholder(){
   g.save(); cap(); g.clip(); g.fillStyle='#e2434b'; g.fillRect(-L,-R,L,2*R); g.fillStyle='#fdf6e3'; g.fillRect(0,-R,L,2*R);
   g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(-L,-R+8,2*L,9); g.fillStyle='rgba(59,59,64,.12)'; g.fillRect(-L,R-14,2*L,14); g.restore();
   g.lineJoin='round'; g.lineWidth=5; g.strokeStyle='#3b3b40'; cap(); g.stroke(); g.lineWidth=3; g.beginPath(); g.moveTo(0,-R+2); g.lineTo(0,R-2); g.stroke();
-  g.fillStyle='#3b3b40'; g.font='700 30px "Chimney Hand","Segoe Print","Comic Sans MS",cursive'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CHILL',52,3);
+  g.fillStyle='#3b3b40'; g.font='700 46px "Chimney Hand","Segoe Print","Comic Sans MS",cursive'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CHILL',54,4);
   art.pill=c;
 }
 drawPillPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPillPlaceholder);
