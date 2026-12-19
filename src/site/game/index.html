@@ -471,17 +471,23 @@ function physics(dt){
     const p=pts[i]; let ax=0,ay=0;
     if(falling)ay=1700;
     else if(i===1){ax=(tx-p.x)*95;ay=(ty-p.y)*95;}
-    else if(i===0){ax=(pts[1].x-p.x)*40;ay=(pts[1].y-24*S*SK-p.y)*40;}
-    else if(i===2){ax=(pts[1].x-p.x)*40;ay=(pts[1].y+34*S*SK-p.y)*40;}
+    else if(i===0){ax=(pts[1].x-p.x)*110;ay=(pts[1].y-24*S*SK-p.y)*110;}      // stronger head and pelvis springs keep him upright
+    else if(i===2){ax=(pts[1].x-p.x)*110;ay=(pts[1].y+34*S*SK-p.y)*110;}
     else if(i===4||i===6){ay=-320;ax=Math.sin(t*7+i*1.9)*150;}
-    else if(i===8||i===10){ay=-60;ax=Math.sin(t*6+i*1.3)*120;}
-    else{ay=-120;ax=Math.sin(t*7+i*1.9)*80;}
+    else if(i===7||i===9){ay=420;ax=Math.sin(t*3.1+i*1.7)*70;}      // legs hang down and dangle: knees pulled down...
+    else if(i===8||i===10){ay=900;ax=Math.sin(t*2.6+i*1.3)*90;}     // ...feet pulled down harder, each with a gentle sideways sway
+    else{ay=-120;ax=Math.sin(t*7+i*1.9)*80;}                       // elbows and hands still flail upward
     const f=(i===1&&!falling)?.84:.975, vx=(p.x-p.ox)*f, vy=(p.y-p.oy)*f;
     p.ox=p.x;p.oy=p.y;p.x+=vx+ax*dt*dt;p.y+=vy+ay*dt*dt;
   }
   const floorY=TARGET_PX+H-70-cam;
   for(let k=0;k<8;k++){
     for(const [a,b,L] of sticks){const A=pts[a],B=pts[b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1e-6,df=(d-L)/d*.5;A.x+=dx*df;A.y+=dy*df;B.x-=dx*df;B.y-=dy*df;}
+    if(!falling){                                                     // leg limits: knees at least 14 and feet at least 30 units below the pelvis, legs never cross into each other
+      const U=S*SK, pel=pts[2];
+      for(const [kn,ft] of [[7,8],[9,10]]){if(pts[kn].y<pel.y+14*U)pts[kn].y=pel.y+14*U; if(pts[ft].y<pel.y+30*U)pts[ft].y=pel.y+30*U;}
+      for(const [a,b,md] of [[7,9,14],[8,10,22]]){const A=pts[a],B=pts[b];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);if(d<md*U){if(d<1e-6){dx=1;dy=0;d=1;}const m=(md*U-d)/2/d;A.x-=dx*m;A.y-=dy*m;B.x+=dx*m;B.y+=dy*m;}}
+    }
     for(let i=0;i<pts.length;i++){
       const p=pts[i],r=(i===0?12:i===1?14:7)*S*SK;
       if(p.x<shaftL+r){p.x=shaftL+r;p.ox=p.x+(p.x-p.ox)*.3;}

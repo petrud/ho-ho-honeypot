@@ -61,6 +61,21 @@ async function run(){
   // keyboard steering, as a player would
   dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); await sleep(400); dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowLeft'}));
   // take a hit: drop a gift onto Santa
+  { // ragdoll: legs hang down and dangle, he stays upright, 10 s of wild steering
+    startGame(); invuln=1e9; obs=[]; nextY=1e9; const U=S*SK; let minKnee=1e9,minFoot=1e9,minKK=1e9,minFF=1e9,up=0,n=0,sx=[],legsBelow=0,handsUp=0;
+    for(let k=0;k<600;k++){
+      const ph=k/60; tx=W/2+Math.sin(ph*2.3)*shaftW*.4+(k%90<5?200:0); ty=H*(.25+.2*Math.abs(Math.sin(ph*1.1))); invuln=1e9; update(DT); if(k<60)continue; n++;
+      const P=pts, pel=P[2]; minKnee=Math.min(minKnee,(P[7].y-pel.y)/U,(P[9].y-pel.y)/U); minFoot=Math.min(minFoot,(P[8].y-pel.y)/U,(P[10].y-pel.y)/U);
+      minKK=Math.min(minKK,Math.hypot(P[7].x-P[9].x,P[7].y-P[9].y)/U); minFF=Math.min(minFF,Math.hypot(P[8].x-P[10].x,P[8].y-P[10].y)/U);
+      if(P[0].y<P[1].y&&P[1].y<pel.y)up++; sx.push((P[8].x-pel.x)/U); if(P[8].y>P[7].y&&P[10].y>P[9].y)legsBelow++; if(P[4].y<P[1].y&&P[6].y<P[1].y)handsUp++;
+    }
+    const mean=sx.reduce((a,b)=>a+b,0)/sx.length, sd=Math.sqrt(sx.reduce((a,b)=>a+(b-mean)**2,0)/sx.length);
+    ok('physics: knees stay at least 14 and feet at least 30 units below the pelvis',minKnee>=13.9&&minFoot>=29.9,'min knee '+minKnee.toFixed(1)+', min foot '+minFoot.toFixed(1));
+    ok('physics: knees at least 14 apart, feet at least 22 apart (never crossing)',minKK>=13.5&&minFF>=21.5,'min '+minKK.toFixed(1)+' / '+minFF.toFixed(1));
+    ok('physics: head above chest above pelvis in every frame (stays upright)',up===n,up+' of '+n);
+    ok('physics: feet below knees in every frame and the legs dangle (foot sway sd '+sd.toFixed(1)+' units)',legsBelow===n&&sd>2&&sd<30);
+    ok('physics: hands still flail above the chest ('+Math.round(100*handsUp/n)+'% of frames)',handsUp/n>.5);
+    startGame(); obs=[]; nextY=cam+H+6000; }
   const hit=()=>{const p=pts[1]; obs.push({t:'gift',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y-30,s:60,c:GIFTS[0],rot:0,vu:0});};
   const before=lives; hit(); await until(()=>lives<before,3000);
   ok('hit: lose one life',lives===before-1,`lives ${before} -> ${lives}`);
