@@ -1,6 +1,8 @@
 # 07: Capacity and cost for production
 
-Checked 19 December 2026 against Cloudflare’s current docs. Nothing in this report was deployed. Production config was not changed.
+Checked 19 December 2026 against Cloudflare’s current docs. Nothing in this report was deployed to production. Production config was not changed.
+
+The D1 write counts below were measured again on staging database `chimney-lab` after the incremental flush and the `events_source` index drop. Probe rows were deleted afterwards. Lab tier counts were left unchanged.
 
 ## One-page summary for the Valtech owner
 
@@ -8,7 +10,9 @@ Please approve **Workers Paid** before the trap is public. The plan starts at **
 
 The trap writes a database row for every counted visit. That is what keeps the counter honest. Those writes, not the pretty pages, drive the bill.
 
-If we keep the current code and cap trap traffic at **100,000 requests per day**:
+The counter now writes only the summary rows that changed. A 7-day launch at the recommended cap is still about **$5.15**. Uncapped traffic is cheaper than the old full rewrite, and it is still not safe to leave uncapped.
+
+If we cap trap traffic at **100,000 requests per day**:
 
 - A 7-day launch week is about **$5.15**.
 - Almost all of that is the $5 subscription.
@@ -19,12 +23,14 @@ If traffic is **not** capped:
 | Trap requests per day | 7-day cost, current code | Main risk |
 |---|---|---|
 | 100,000 | about $5.15 | Fits the paid plan’s included usage |
-| 1,000,000 | about $97 | Database writes become the bill |
-| 10,000,000 | about $1,665 | Writes, and the database may fill its 10 GB limit |
+| 1,000,000 | about $237 if Durable Object SQLite writes match the planning estimate of 40 per trap request | Durable Object SQLite writes, which were not measured on a live object |
+| 10,000,000 | about $3,001 on that same estimate | Writes, and the database may fill its 10 GB limit |
 
 These figures cover the trap Worker, its database, and its Durable Object. They do not include the later game site, tax, or a full month of uncapped traffic.
 
-A viral spike must not be able to run up a surprise bill. Please set all of the following before launch:
+The 1,000,000 and 10,000,000 rows are planning figures. D1 writes were measured. Durable Object SQLite writes were not. If those SQLite writes stay near the old planning figure of 12 per trap request, the same two weeks cost about **$41** and **$1,041**. Either way, a viral spike must not be able to run up a surprise bill.
+
+Please set all of the following before launch:
 
 1. **Workers Paid** on the Cloudflare account.
 2. Production caps: **100,000 trap requests per day**, **1,000 floors per visitor per day**.
@@ -68,21 +74,24 @@ Workers Paid minimum charge: **$5 USD per month**. Included usage is monthly.
 | Durable Object SQLite rows read | First **25 billion / month** included, then **$0.001 / million rows**. |
 | Durable Object SQLite storage | **5 GB-month** included, then **$0.20 / GB-month**. One object can store up to **10 GB**. |
 
-D1 write rule from the pricing page: an index adds another written row when a write includes the indexed column. I measured this on the staging database `chimney-lab` with temporary probe rows, then deleted those rows. Lab counts were left unchanged.
+D1 write rule from the pricing page: an index adds another written row when a write includes the indexed column.
 
-Measured on that database:
+Measured on `chimney-lab` after the index drop:
 
 | Statement | `rows_written` |
 |---|---|
-| `INSERT` one `events` row | **4** (table row, primary key, `events_timestamp`, `events_source`) |
-| `INSERT OR REPLACE` one `aggregates` or `ua_stats` row | **2** |
-| `UPDATE` one `aggregates` value that is not the key | **1** |
+| `INSERT` one `events` row | **3** (table row, primary key, `events_timestamp`) |
+| `INSERT` one `applied_flushes` row | **2** |
+| First `INSERT` of an `aggregates` or `ua_stats` row | **2** |
+| Additive `aggregates` update, or `updated_at` replace | **1** |
+| `ua_stats` update of visits and deepest floor | **1** |
+| `SELECT` of one `applied_flushes` id | **0** written, **1** read |
 | `DELETE` one probe row | **1** |
 
 ### What I could not verify
 
 - Production CPU time. Production is not deployed. Staging’s last sample was p50 0.74 ms and p99 2.53 ms over 51 invocations. The cost tables below use **3 ms per Worker request** as a planning figure, not a production measurement.
-- Durable Object SQLite `rowsWritten` for our exact statements. Those counts live on the object’s SQL cursor. I did not change code to log them. Section 3 uses a conservative **12 SQLite writes per trap request**.
+- Durable Object SQLite `rowsWritten` for our exact statements. Those counts live on the object’s SQL cursor. I did not change code to log them. Section 3 uses a conservative **40 SQLite writes per trap request**, counted from the statements the Durable Object now runs. The old report used 12.
 - Exact bytes per stored event. Storage notes use **400 bytes per event**, including indexes. That is an estimate.
 - Whether this Cloudflare account is already on Workers Paid.
 - The later game site on Pages. This report prices the trap only.
@@ -101,11 +110,11 @@ Canonical case: one successful `/chimney/{n}` request. Rate-limited and “close
 
 **One successful trap request = 2 Durable Object requests.**
 
-A later alarm is a third Durable Object request. Under steady traffic the object sets a 2-second alarm, so alarms add up to **43,200 Durable Object requests per day**. `/api/stats` is cached for 20 seconds and is not part of this per-trap count.
+A later alarm is a third Durable Object request. Under steady low traffic the object sets a 2-second alarm, so alarms add up to **43,200 Durable Object requests per day**. After a batch of 8, the alarm is cleared. An empty alarm writes nothing. `/api/stats` is cached for 20 seconds and is not part of this per-trap count.
 
 ### D1 rows
 
-The request itself usually writes **0 D1 rows**. The Durable Object keeps the event in memory and flushes later:
+The request itself usually writes **0 D1 rows**. The Durable Object keeps the event and the pending deltas in SQLite storage and flushes later:
 
 - after **8** pending events, or
 - after **2 seconds**, via the alarm.
@@ -117,31 +126,37 @@ When that event is flushed, the measured cost is:
 | Event table row | 1 |
 | Primary key on `id` | 1 |
 | Index `events_timestamp` | 1 |
-| Index `events_source` | 1 |
-| **Event total** | **4** |
+| **Event total** | **3** |
 
-Each flush also rewrites **every** aggregate row and **every** user-agent row with `INSERT OR REPLACE`, at 2 D1 rows each. After a mixed run, staging currently has 6 aggregate rows and 2 user-agent rows. A public launch will collect more user-agent names. The estimates below assume **8 aggregate rows and 25 user-agent rows**:
+Each flush also writes:
 
-`(8 + 25) × 2 = 66` D1 rows rewritten on every flush, including an alarm flush that finds no new events.
+| Flush overhead, already-counted crawler traffic | Rows written |
+|---|---|
+| `applied_flushes` id, so a retry cannot add the same deltas twice | 2 |
+| `updated_at` | 1 |
+| One or two `ua_stats` rows that changed | 1 each |
+| **Planning overhead used below** | **5** |
 
-So one trap request causes:
+A unique visitor, naughty, thief, or curious count adds one more aggregate write the first time that daily hash is seen in that tier. Repeat requests do not add that write. Deepest floor uses `MAX()`, and only sequential descents can raise it.
 
-- **2 Durable Object requests** immediately
-- **4 D1 rows** when its event is stored
-- a share of the **66-row** summary rewrite on the next flush
+Before this change, one event cost 4 D1 rows, and every flush rewrote every summary row: **66** D1 rows with the planning mix of 8 aggregate rows and 25 user-agent names. A flush of 8 repeat crawler floors cost **98** D1 rows. It now costs **29**. An empty alarm cost **66**. It now costs **0**.
+
+At 100,000 trap requests per day, one request now causes about **5.16** D1 rows: 3 for the event, plus a share of the 5-row flush overhead across 43,200 flushes. The old model was about **32.5**.
 
 The 30-day `events` table is required by `docs/04`. Repeat visits still create events. The live counter itself is the aggregate tables.
+
+`applied_flushes` rows are not deleted by the nightly purge. They are small next to the events table. They are included in the write counts above.
 
 ## 3. Seven-day launch cost, current code
 
 Assumptions:
 
 - Every request in the scenario is a trap request.
-- The Durable Object stays busy, so the 2-second alarm keeps firing.
 - At 100,000 requests/day, traffic is about 1.16 requests/second, so flushes are driven by the 2-second alarm: **43,200 flushes/day**.
-- At 1,000,000 and 10,000,000 requests/day, flushes are driven by the batch of 8, **plus** the leftover 2-second alarms.
+- At 1,000,000 and 10,000,000 requests/day, traffic fills a batch of 8 before 2 seconds, so flushes are **requests / 8**. Continuous traffic does not add empty alarms.
+- Each flush writes 5 overhead rows, plus 3 D1 rows per event.
 - Worker CPU: 3 ms per request.
-- Durable Object SQLite writes: 12 per trap request, plus one per alarm. This part is estimated.
+- Durable Object SQLite writes: 40 per trap request, plus one per alarm. This part is estimated from the statements in `src/worker/trap-state.js`.
 - Duration: one Durable Object kept active for 7 × 86,400 seconds × 0.125 GB = **75,600 GB-s**, inside the 400,000 GB-s included amount.
 - Included monthly amounts are applied once. The rest of the month is treated as idle.
 - Add the **$5** subscription.
@@ -150,27 +165,29 @@ Assumptions:
 
 - Worker requests: `100,000 × 7 = 700,000`. Included. **$0**.
 - CPU: `700,000 × 3 = 2,100,000` ms. Included. **$0**.
-- D1 event writes: `700,000 × 4 = 2,800,000`.
-- Flushes: `43,200 × 7 = 302,400`. Summary rewrites: `302,400 × 66 = 19,958,400`.
-- D1 writes total: `2,800,000 + 19,958,400 = 22,758,400`. Included. **$0**.
+- D1 event writes: `700,000 × 3 = 2,100,000`.
+- Flushes: `43,200 × 7 = 302,400`. Overhead: `302,400 × 5 = 1,512,000`.
+- D1 writes total: `2,100,000 + 1,512,000 = 3,612,000`. Included. **$0**.
 - Durable Object requests: `700,000 × 2 + 302,400 = 1,702,400`. Overage `702,400`, rounded up to 1 million × $0.15 = **$0.15**.
 - Duration: included. **$0**.
-- Durable Object SQLite writes, estimated: `700,000 × 12 + 302,400 = 8,702,400`. Included. **$0**.
+- Durable Object SQLite writes, estimated: `700,000 × 40 + 302,400 = 28,302,400`. Included. **$0**.
 - **Total: $5.00 + $0.15 = $5.15**.
+
+The old full-rewrite model for this same week was 22,758,400 D1 writes, still inside the included 50 million, and the same **$5.15**.
 
 ### 1,000,000 trap requests per day
 
 - Worker requests: `1,000,000 × 7 = 7,000,000`. Included. **$0**.
 - CPU: `7,000,000 × 3 = 21,000,000` ms. Included. **$0**.
-- D1 event writes: `7,000,000 × 4 = 28,000,000`.
-- Count flushes: `1,000,000 / 8 × 7 = 875,000`. Alarm flushes: `43,200 × 7 = 302,400`. Total flushes: `1,177,400`.
-- Summary rewrites: `1,177,400 × 66 = 77,708,400`.
-- D1 writes total: `28,000,000 + 77,708,400 = 105,708,400`.
-- D1 overage: `105,708,400 − 50,000,000 = 55,708,400` × $1 / million = **$55.71**.
-- Durable Object requests: `7,000,000 × 2 + 302,400 = 14,302,400`. Overage `13,302,400`, rounded up to 14 million × $0.15 = **$2.10**.
+- D1 event writes: `7,000,000 × 3 = 21,000,000`.
+- Flushes: `1,000,000 / 8 × 7 = 875,000`. Overhead: `875,000 × 5 = 4,375,000`.
+- D1 writes total: `21,000,000 + 4,375,000 = 25,375,000`. Included. **$0**.
+- Durable Object requests: `7,000,000 × 2 = 14,000,000`. Overage `13,000,000` × $0.15 / million = **$1.95**.
 - Duration: included. **$0**.
-- Durable Object SQLite writes, estimated: `7,000,000 × 12 + 302,400 = 84,302,400`. Overage `34,302,400` × $1 / million = **$34.30**.
-- **Total: $5.00 + $55.71 + $2.10 + $34.30 = $97.11**.
+- Durable Object SQLite writes, estimated: `7,000,000 × 40 = 280,000,000`. Overage `230,000,000` × $1 / million = **$230.00**.
+- **Total: $5.00 + $1.95 + $230.00 = $236.95**.
+
+If Durable Object SQLite writes are 12 per trap request, that line is `84,000,000`, overage **$34.00**, and the week is about **$40.95**. The old full-rewrite week was about **$97**, mostly D1.
 
 Storage estimate: `7,000,000 × 400` bytes ≈ 2.8 GB for the week. That fits in 10 GB. Thirty days at this rate would not: `30,000,000 × 400` bytes ≈ 12 GB.
 
@@ -178,38 +195,39 @@ Storage estimate: `7,000,000 × 400` bytes ≈ 2.8 GB for the week. That fits in
 
 - Worker requests: `10,000,000 × 7 = 70,000,000`. Overage `60,000,000` × $0.30 / million = **$18.00**.
 - CPU: `70,000,000 × 3 = 210,000,000` ms. Overage `180,000,000` × $0.02 / million = **$3.60**.
-- D1 event writes: `70,000,000 × 4 = 280,000,000`.
-- Count flushes: `10,000,000 / 8 × 7 = 8,750,000`. Alarm flushes: `302,400`. Total flushes: `9,052,400`.
-- Summary rewrites: `9,052,400 × 66 = 597,458,400`.
-- D1 writes total: `280,000,000 + 597,458,400 = 877,458,400`.
-- D1 overage: `877,458,400 − 50,000,000 = 827,458,400` × $1 / million = **$827.46**.
-- Durable Object requests: `70,000,000 × 2 + 302,400 = 140,302,400`. Overage `139,302,400`, rounded up to 140 million × $0.15 = **$21.00**.
+- D1 event writes: `70,000,000 × 3 = 210,000,000`.
+- Flushes: `10,000,000 / 8 × 7 = 8,750,000`. Overhead: `8,750,000 × 5 = 43,750,000`.
+- D1 writes total: `210,000,000 + 43,750,000 = 253,750,000`.
+- D1 overage: `253,750,000 − 50,000,000 = 203,750,000` × $1 / million = **$203.75**.
+- Durable Object requests: `70,000,000 × 2 = 140,000,000`. Overage `139,000,000` × $0.15 / million = **$20.85**.
 - Duration: included. **$0**.
-- Durable Object SQLite writes, estimated: `70,000,000 × 12 + 302,400 = 840,302,400`. Overage `790,302,400` × $1 / million = **$790.30**.
-- **Total: $5.00 + $18.00 + $3.60 + $827.46 + $21.00 + $790.30 = $1,665.36**.
+- Durable Object SQLite writes, estimated: `70,000,000 × 40 = 2,800,000,000`. Overage `2,750,000,000` × $1 / million = **$2,750.00**.
+- **Total: $5.00 + $18.00 + $3.60 + $203.75 + $20.85 + $2,750.00 = $3,001.20**.
+
+If Durable Object SQLite writes are 12 per trap request, that line is `840,000,000`, overage **$790.00**, and the week is about **$1,041.20**. The old full-rewrite week was about **$1,665**.
 
 Storage estimate: `70,000,000 × 400` bytes ≈ 28 GB. That is over the **10 GB** D1 database limit. At this rate the database can fill before the week ends, even if the bill is paid.
 
-### Hidden cost in the current flush
+### What still costs money after the flush change
 
-The live counter rewrite is larger than the event insert. At 100,000 requests/day for **31 days**, the same model gives about **101 million** D1 writes, about **$51** of D1 overage, even though Worker requests stay inside the included 10 million. A 7-day launch at the recommended cap stays inside included D1 writes. A full month at that cap would not, unless the flush is made cheaper first.
+D1 is no longer the main launch-week risk at 100,000 or 1,000,000 requests per day. At 100,000 requests per day for **31 days**, D1 writes are about `31 × 516,000 = 15,996,000`, still inside the included 50 million. The old model gave about 101 million D1 writes for that month.
 
-## 4. Low-risk ways to reduce writes
+Durable Object SQLite writes are the remaining uncertainty. On every counted request the object currently rewrites its aggregate table, its user-agent table, and the pending deltas. That is why the planning figure rose from 12 to 40. Those writes were not measured on a live object.
 
-None of these are implemented. Each keeps the three public tiers, daily visitor hashes, lab/wild separation, and “self-identified as…” labels.
+## 4. Write savings that were kept, and savings that were refused
 
-| Change | What it saves | Trade-off |
+These checks used the honesty rules in `docs/04` and `docs/01`. Public counts stay the same.
+
+| Change | Status | Why |
 |---|---|---|
-| Drop the `events_source` index | 1 D1 row per event, so event writes fall from 4 to 3 | A later query that filters lab vs wild would scan more rows. Production and staging already use separate databases, so this index is weak protection. |
-| Keep `events_timestamp` | Nothing. Leave it. | The nightly 30-day purge deletes by timestamp. Removing this index would make that purge read the whole events table. |
-| On flush, `UPDATE` changed aggregate rows instead of `INSERT OR REPLACE` of every row | Measured replace costs 2 rows; update of a non-key value costs 1 | Flush code gets a little more careful. Counts stay the same. |
-| Skip the summary rewrite when an alarm finds no pending events | Up to 66 D1 rows per empty alarm | Stats stay correct, because nothing changed. Need a test that an empty alarm does not drop a real pending event. |
-| Clear the 2-second alarm after a batch-of-8 flush | Avoids a second summary rewrite right after a count flush | Must still flush leftover events if traffic stops mid-batch. |
-| Write a user-agent row only when visits or deepest floor change | Fewer `ua_stats` rewrites on repeat floors and jumps | Leaderboard rules stay as they are: jumped floors still do not raise the deepest floor. |
-| Store repeat-floor visits only in aggregates, not as events | Large event-write saving | **Not allowed** without a spec change. `docs/04` keeps an `events` row for the audit trail and the 30-day retention. |
-| Stop writing events for rate-limited or closed attempts | Fewer rows under abuse | **Not recommended.** Those attempts are counted on purpose, and the honesty rules say limited attempts still count. |
-
-The safe first package is: drop `events_source`, update summaries instead of replacing every row, and do not rewrite summaries on an empty alarm. That cuts D1 writes without changing what the public counter means.
+| Incremental summary updates | Done | Only changed rows are written. Unique tier counts still rise only on the first daily hash. Deepest floor still uses `MAX()` from sequential descents. |
+| Skip the summary rewrite when an alarm finds no pending events | Done | An empty flush writes nothing. |
+| Clear the 2-second alarm after a batch-of-8 flush | Done | Leftover events still flush on the next alarm if traffic stops mid-batch. |
+| Write a user-agent row only when visits or deepest floor change | Done | Jumps still do not raise the deepest floor. Rate-limited and closed attempts still do not update the leaderboard. |
+| Drop the `events_source` index | Done | Code, stats, cleanup, and tests were searched. Nothing filters or groups by `source`. The column stays. Staging uses `chimney-lab`. Production is configured for `chimney-wild`. |
+| Keep `events_timestamp` | Kept | The nightly 30-day purge deletes by timestamp. |
+| Store repeat-floor visits only in aggregates, not as events | Refused | `docs/04` keeps an `events` row for the audit trail and the 30-day retention. |
+| Stop writing events for rate-limited or closed attempts | Refused | Those attempts are counted on purpose. |
 
 ## 5. Recommended production caps and billing controls
 
@@ -224,7 +242,7 @@ This is the spike brake. After 100,000 trap requests in a UTC day, the Worker re
 
 Why 100,000:
 
-- A 7-day launch at the cap stays near **$5.15** with the current code.
+- A 7-day launch at the cap stays near **$5.15** with the current code, including the higher Durable Object SQLite estimate.
 - Thirty days of events at 400 bytes is about 1.2 GB, inside the 10 GB database limit.
 - 50,000 would also be safe, and is the current placeholder. 100,000 leaves more room for a real crawl day without opening the 1,000,000/day cost case.
 
@@ -232,7 +250,7 @@ Home page, `robots.txt`, `llms.txt`, and `/api/stats` do not count toward this t
 
 ### `MAX_FLOORS_PER_DAY = 1000`
 
-Keep 1,000. One visitor walking 1,000 floors is the trap doing its job: about 33 to 83 minutes of 2–5 s pages. That visitor can write at most 4,000 D1 event rows, which is small next to the daily cap. After 1,000 floors the visitor still gets “The chimney is closed for the night”, and the attempt is still counted.
+Keep 1,000. One visitor walking 1,000 floors is the trap doing its job: about 33 to 83 minutes of 2–5 s pages. That visitor can write at most 3,000 D1 event rows, which is small next to the daily cap. After 1,000 floors the visitor still gets “The chimney is closed for the night”, and the attempt is still counted.
 
 A lower value such as 250 would save writes from one persistent crawler, but it would also shorten the time-wasting. The daily global cap is the bill control. The per-visitor floor cap is the fairness and abuse control.
 
@@ -274,7 +292,7 @@ These controls do **not** make a surprise bill impossible on their own:
 - Workers and Durable Objects spending limits can lag, and they are not an exact invoice ceiling.
 - The production daily trap cap is required even after the billing limits are set, because it is the control that stops D1 writes.
 
-If the owner wants a stricter ceiling, keep `GLOBAL_DAILY_CAP` at **50,000** until the flush rewrite in section 4 is done. Do not launch with the cap unset.
+If the owner wants a stricter ceiling, keep `GLOBAL_DAILY_CAP` at **50,000** until production CPU and Durable Object SQLite writes have been measured. Do not launch with the cap unset.
 
 ## 6. What this means for launch
 
