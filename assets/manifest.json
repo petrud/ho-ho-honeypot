@@ -1,0 +1,201 @@
+{
+ "santa_puppet": {
+  "source": "assets/raw/santa_rig_front.png",
+  "fallback": "code-drawn Santa (drawSanta in src/site/game/index.html)",
+  "parts": {
+   "upper_arm_L": {
+    "file": "assets/processed/santa/parts/upper_arm_L.png",
+    "pivot": [
+     47.1,
+     41.8
+    ],
+    "size": [
+     128,
+     174
+    ],
+    "axis_deg_in_rig": -153.5,
+    "distal": [
+     47.1,
+     137.4
+    ]
+   },
+   "forearm_L": {
+    "file": "assets/processed/santa/parts/forearm_L.png",
+    "pivot": [
+     97.2,
+     16.5
+    ],
+    "size": [
+     168,
+     253
+    ],
+    "axis_deg_in_rig": -153.5
+   },
+   "upper_arm_R": {
+    "file": "assets/processed/santa/parts/upper_arm_R.png",
+    "pivot": [
+     79.9,
+     41.8
+    ],
+    "size": [
+     128,
+     174
+    ],
+    "axis_deg_in_rig": -26.5,
+    "distal": [
+     79.9,
+     137.4
+    ]
+   },
+   "forearm_R": {
+    "file": "assets/processed/santa/parts/forearm_R.png",
+    "pivot": [
+     70.2,
+     16.5
+    ],
+    "size": [
+     168,
+     253
+    ],
+    "axis_deg_in_rig": -26.5
+   },
+   "thigh_L": {
+    "file": "assets/processed/santa/parts/thigh_L.png",
+    "pivot": [
+     61.3,
+     22.5
+    ],
+    "size": [
+     144,
+     212
+    ],
+    "axis_deg_in_rig": 103.65,
+    "distal": [
+     61.3,
+     166.6
+    ]
+   },
+   "shin_L": {
+    "file": "assets/processed/santa/parts/shin_L.png",
+    "pivot": [
+     87.9,
+     25.1
+    ],
+    "size": [
+     155,
+     304
+    ],
+    "axis_deg_in_rig": 98.81
+   },
+   "thigh_R": {
+    "file": "assets/processed/santa/parts/thigh_R.png",
+    "pivot": [
+     83.0,
+     22.6
+    ],
+    "size": [
+     147,
+     212
+    ],
+    "axis_deg_in_rig": 76.35,
+    "distal": [
+     83.0,
+     166.7
+    ]
+   },
+   "shin_R": {
+    "file": "assets/processed/santa/parts/shin_R.png",
+    "pivot": [
+     66.7,
+     25.1
+    ],
+    "size": [
+     154,
+     304
+    ],
+    "axis_deg_in_rig": 81.19
+   },
+   "torso": {
+    "file": "assets/processed/santa/parts/torso.png",
+    "pivot": [
+     163.5,
+     42.5
+    ],
+    "size": [
+     327,
+     469
+    ],
+    "axis_deg_in_rig": 90.0
+   },
+   "head": {
+    "file": "assets/processed/santa/parts/head.png",
+    "pivot": [
+     117.0,
+     216.5
+    ],
+    "size": [
+     209,
+     275
+    ],
+    "axis_deg_in_rig": -90.0
+   },
+   "_joints_in_torso_px": {
+    "neck": [
+     163.5,
+     62.5
+    ],
+    "shoulder_L": [
+     37.5,
+     56.5
+    ],
+    "shoulder_R": [
+     289.5,
+     56.5
+    ],
+    "hip_L": [
+     82.5,
+     407.5
+    ],
+    "hip_R": [
+     244.5,
+     407.5
+    ]
+   },
+   "_notes": {
+    "out_scale": 0.5,
+    "overlap": 0.15,
+    "convention": "part images are stored with the limb axis pointing DOWN from the pivot (head: upright from the neck); axis_deg_in_rig is the direction proximal->distal in the original rig (screen angle, y down)"
+   }
+  },
+  "faces": {
+   "note": "RGBA face patches in head-part pixels (x,y = top-left corner in the head image); drawn over the head to swap expressions",
+   "panic": {
+    "file": "assets/processed/santa/faces/panic.png",
+    "x": 38.0,
+    "y": 63.5,
+    "size": [
+     158,
+     118
+    ]
+   },
+   "dizzy": {
+    "file": "assets/processed/santa/faces/dizzy.png",
+    "x": 38.0,
+    "y": 63.5,
+    "size": [
+     158,
+     118
+    ]
+   },
+   "joy": {
+    "file": "assets/processed/santa/faces/joy.png",
+    "x": 38.0,
+    "y": 63.5,
+    "size": [
+     158,
+     118
+    ]
+   }
+  }
+ }
+}
