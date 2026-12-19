@@ -27,6 +27,22 @@ for m in sorted(J['glyphs'], key=lambda m: (m['cp'], m['v'])):
     im = cv2.imread(f"{D}/glyphs/{m['file']}", cv2.IMREAD_UNCHANGED)
     GL.setdefault(m['key'], []).append(dict(a=im[..., 3], x=m['x'], top=m['top']))
 
+# ---------- twin versions: same cap height, same baseline ----------
+# The two drawn versions of a character are scaled (uniformly) to the pair's mean top and bottom, so swapping them
+# (the boil) changes the stroke shape but never the size or the position of the letter.
+def match_pair(k):
+    gs = GL[k]
+    if len(gs) < 2: return
+    a, b = gs[0], gs[1]
+    T = (a['top'] + b['top']) / 2; B = (a['top'] - a['a'].shape[0] + b['top'] - b['a'].shape[0]) / 2
+    for g in (a, b):
+        h = g['a'].shape[0]; s = (T - B) / h
+        if abs(s - 1) > 1e-3:
+            w = max(1, int(round(g['a'].shape[1] * s))); hh = max(1, int(round(h * s)))
+            g['a'] = cv2.resize(g['a'], (w, hh), interpolation=cv2.INTER_AREA)
+        g['top'] = T
+for k in GL: match_pair(k)
+
 # ---------- spacing ----------
 def rows(g):
     """for each y (unit, baseline 0) in [-200, 800): left / right ink edge x (relative to the ink box), nan where no ink"""
@@ -58,6 +74,12 @@ for k, gs in GL.items():
             g['rsb'] = float(np.clip(M0 - ALPHA * (dr - dr_ref), 0.0, 1.5 * M0))
         if k in 'Gg': g['rsb'] += 0.10 * CAP              # G's crossbar reaches far to the right: extra room before the next letter or the word space
         g['adv'] = g['w'] + g['lsb'] + g['rsb']
+# twin versions share one advance width: the narrower drawing is centred in it (so the neighbours never move)
+for k, gs in GL.items():
+    if len(gs) > 1:
+        adv = max(g['adv'] for g in gs)
+        for g in gs:
+            extra = (adv - g['adv']) / 2; g['lsb'] += extra; g['rsb'] += extra; g['adv'] = adv
 
 def clearance(a, b):
     """smallest horizontal gap between the ink of a (left) and b (right), same y, with b placed at a's advance"""
@@ -145,6 +167,7 @@ def build(flip, fam, path):
     for k in sorted(GL, key=ord):
         if k == ' ': continue
         vs = GL[k]; v1, v2 = (vs[0], vs[1] if len(vs) > 1 else vs[0])
+        assert int(round(v1['adv'])) == int(round(v2['adv'])), k
         if flip: v1, v2 = v2, v1
         add(uname(k), v1); add(uname(k) + '.alt', v2)
         cmap[ord(k)] = uname(k); defaults.append(uname(k)); alts.append(uname(k) + '.alt')

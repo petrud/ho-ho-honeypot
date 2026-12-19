@@ -1,0 +1,74 @@
+(function(){
+const R={errors:[],steps:[],fonts:{}}; window.__R=R;
+addEventListener('error',e=>R.errors.push('error: '+(e.message||e.target&&e.target.src||'resource')+' '+(e.filename||'')+':'+(e.lineno||'')),true);
+addEventListener('unhandledrejection',e=>R.errors.push('rejection: '+e.reason));
+for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{R.errors.push('console.'+k+': '+a.join(' '));o.apply(console,a);};}
+const sleep=ms=>{const n=Math.round(ms/(DT*1000));for(let i=0;i<n;i++)update(DT);render();return new Promise(r=>setTimeout(r,ms));};   // rAF does not run in headless virtual time: step the game's own fixed update
+const ok=(name,cond,extra='')=>{R.steps.push((cond?'PASS ':'FAIL ')+name+(extra?'  ['+extra+']':''));};
+const vis=id=>!document.getElementById(id).hidden;
+async function until(f,ms=15000,step=50){let t=0;while(t<ms){if(f())return true;await sleep(step);t+=step;}return f();}
+async function run(){
+  try{
+  await document.fonts.ready;
+  ok('fonts loaded (both handwriting families)',document.fonts.check('700 24px "Chimney Hand"')&&document.fonts.check('700 24px "Chimney Hand B"'));
+  ok('puppet images loaded (10 parts, 3 faces)',puppet.ready&&Object.keys(puppet.img).length===10&&Object.keys(puppet.face).length===3);
+  ok('menu shows title card',state==='menu'&&vis('start'));
+  { // boil: swapping the two handwriting versions must not change any size or position
+    const root=document.documentElement, q=sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent);
+    const els=[...q('#start h1'),...q('#start .scene'),...q('#start .note')];
+    const box=()=>els.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.x,r.y].map(v=>Math.round(v*100)/100).join(',');}).join('|');
+    root.classList.remove('hb'); const a1=box(); root.classList.add('hb'); const b1=box(); root.classList.remove('hb');
+    ok('boil: swapping fonts changes no box size or position ('+els.length+' text blocks)',els.length>=3&&a1===b1,a1===b1?'':a1+' vs '+b1);
+    const c=document.createElement('canvas').getContext('2d'); let worst=0;
+    for(const t of ['more soot here?','Sc. 4: Santa gets wrapped (retake?)','AI bots enter here ↓','legal: are elves contractors?']){c.font='700 40px "Chimney Hand"';const wa=c.measureText(t).width;c.font='700 40px "Chimney Hand B"';worst=Math.max(worst,Math.abs(wa-c.measureText(t).width));}
+    ok('boil: canvas text measures the same in both versions',worst<0.01,'max diff '+worst.toFixed(3)+' px');
+    const t0=R.toggles=0; const mo=new MutationObserver(()=>R.toggles++); mo.observe(root,{attributes:true,attributeFilter:['class']});
+    await sleep(2000); mo.disconnect();
+    ok('boil: 4 swaps per second ('+R.toggles+' in 2 s)',R.toggles>=7&&R.toggles<=9);
+    const sels=['#gauge .num','#boost','button.go','#hint','#start h1','#start .scene'], ff=()=>sels.map(x=>getComputedStyle(document.querySelector(x)).fontFamily);
+    root.classList.remove('hb'); const f0=ff(); root.classList.add('hb'); const f1=ff(); root.classList.remove('hb');
+    const moved=sels.filter((x,i)=>f0[i]!==f1[i]);
+    ok('boil: only headings and scene labels swap fonts; ruler, buttons and hint stay still',moved.join()==='#start h1,#start .scene',moved.join(' '));
+  }
+  document.getElementById('bStart').click(); await sleep(300);
+  ok('start: state=play, 3 lives, card hidden',state==='play'&&lives===3&&!vis('start'),`state=${state} lives=${lives}`);
+  // keyboard steering, as a player would
+  dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); await sleep(400); dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowLeft'}));
+  // take a hit: drop a gift onto Santa
+  const hit=()=>{const p=pts[1]; obs.push({t:'gift',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y-30,s:60,c:GIFTS[0],rot:0,vu:0});};
+  const before=lives; hit(); await until(()=>lives<before,3000);
+  ok('hit: lose one life',lives===before-1,`lives ${before} -> ${lives}`);
+  ok('face: panic right after a hit',faceNow()==='panic',faceNow());
+  ok('hit: hat icon marked lost',document.querySelectorAll('#hats span.lost').length===3-lives);
+  await sleep(1200); ok('face: back to neutral after 1 s (2 lives left)',faceNow()===null,String(faceNow()));
+  invuln=0; hit(); await until(()=>lives<2,3000); await sleep(1200); ok('face: dizzy at 1 life left',lives===1&&faceNow()==='dizzy',lives+' '+faceNow());
+  lives=2; renderHats(); invuln=0;
+  // boost with the space key
+  const cd0=boostCD; dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(200);
+  ok('boost: rocket lights (boostT>0, cooldown set)',boostT>0&&boostCD>0&&cd0<=0,`boostT=${boostT.toFixed(2)} cd=${boostCD.toFixed(2)}`);
+  ok('boost button label is "boost"',document.querySelector('#boost span').textContent==='boost');
+  await sleep(1300);
+  // lose: hit until out of lives
+  for(let i=0;i<4&&state==='play';i++){invuln=0;hit();await until(()=>invuln>0||state!=='play',3000);}
+  ok('lose: state=over',state==='over',`state=${state} lives=${lives}`);
+  await until(()=>vis('over'),3000);
+  ok('lose: game-over card shown with depth',vis('over')&&/ m$/.test(document.getElementById('oDepth').textContent),document.getElementById('oDepth').textContent);
+  // restart
+  document.getElementById('bAgain').click(); await sleep(300);
+  ok('restart: play, 3 lives, over card hidden',state==='play'&&lives===3&&!vis('over'),`state=${state} lives=${lives}`);
+  // reach the bottom (TARGET_M is lowered in the test copy); stay alive so we test the landing + win path
+  let guard=0; while(state==='play'&&guard++<400){invuln=5; if(boostCD<=0)dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(100);}
+  ok('bottom: reached landing',state==='landing'||state==='won',`state=${state} depth=${Math.floor(cam/PPM)} m of ${TARGET_M}`);
+  await until(()=>vis('win'),8000);
+  ok('bottom: win card shown with time',vis('win')&&/^\d+:\d\d$/.test(document.getElementById('wTime').textContent),document.getElementById('wTime').textContent);
+  ok('face: joy on the win screen',faceNow()==='joy',String(faceNow()));
+  puppet.ready=false; render(); puppet.ready=true; render(); ok('fallback drawing runs without the images',true);
+  document.getElementById('bWin').click(); await sleep(300);
+  ok('play again after win',state==='play'&&lives===3);
+  R.boil=document.documentElement.classList.contains('hb');
+  }catch(e){R.errors.push('harness exception: '+e.stack);}
+  R.done=true;
+  const pre=document.createElement('pre'); pre.id='rep'; pre.textContent='@@'+JSON.stringify(R)+'@@'; document.body.appendChild(pre);
+}
+setTimeout(run,500);
+})();
