@@ -523,6 +523,9 @@ export class TrapState extends DurableObject {
     await this.env.DB.prepare("DELETE FROM events WHERE timestamp < ?")
       .bind(beforeIso)
       .run();
+    await this.env.DB.prepare("DELETE FROM applied_flushes WHERE created_at < ?")
+      .bind(beforeIso)
+      .run();
     const cutoffDay = beforeIso.slice(0, 10);
     this.ctx.storage.sql.exec(
       "DELETE FROM daily_uniques WHERE day < ?",

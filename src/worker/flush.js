@@ -8,8 +8,8 @@ export function ensureFlushId(state, makeId) {
 export function buildFlushStatements(state) {
   const statements = [
     {
-      sql: "INSERT INTO applied_flushes (id) VALUES (?)",
-      binds: [state.flushId],
+      sql: "INSERT INTO applied_flushes (id, created_at) VALUES (?, ?)",
+      binds: [state.flushId, new Date().toISOString()],
     },
   ];
 

@@ -7,7 +7,7 @@ function emptyDb() {
     events: [],
     aggregates: {},
     uaStats: {},
-    appliedFlushes: new Set(),
+    appliedFlushes: new Map(),
   };
 }
 
@@ -21,7 +21,7 @@ export function createMemoryD1() {
       if (target.appliedFlushes.has(binds[0])) {
         throw new Error("UNIQUE applied_flushes.id");
       }
-      target.appliedFlushes.add(binds[0]);
+      target.appliedFlushes.set(binds[0], binds[1] || null);
       return;
     }
     if (sql.includes("INSERT INTO events")) {
@@ -65,18 +65,24 @@ export function createMemoryD1() {
         events: clone(db.events),
         aggregates: clone(db.aggregates),
         uaStats: clone(db.uaStats),
-        appliedFlushes: [...db.appliedFlushes],
+        appliedFlushes: [...db.appliedFlushes.keys()],
+        appliedFlushTimes: Object.fromEntries(db.appliedFlushes),
       };
     },
     async hasFlush(flushId) {
       return db.appliedFlushes.has(flushId);
+    },
+    purgeAppliedFlushes(beforeIso) {
+      for (const [id, createdAt] of db.appliedFlushes) {
+        if (!createdAt || createdAt < beforeIso) db.appliedFlushes.delete(id);
+      }
     },
     async batch(statements) {
       const working = {
         events: clone(db.events),
         aggregates: clone(db.aggregates),
         uaStats: clone(db.uaStats),
-        appliedFlushes: new Set(db.appliedFlushes),
+        appliedFlushes: new Map(db.appliedFlushes),
       };
       for (let i = 0; i < statements.length; i += 1) {
         if (failMode === "halfway" && i === Math.floor(statements.length / 2)) {
