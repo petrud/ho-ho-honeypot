@@ -320,10 +320,11 @@ function resize(){
 
 /* ---------- Santa ragdoll ---------- */
 let pts=[],sticks=[];
+const SK=1.5;      // Santa is 1.5x the first prototype: ragdoll, hit circles and puppet all scale together
 const SANTA_O=[[0,-24],[0,0],[0,34],[-20,6],[-32,-10],[20,6],[32,-10],[-10,56],[-14,78],[10,56],[14,78]];
 function initSanta(cx,cy){
   const o=SANTA_O;
-  pts=o.map(([x,y])=>({x:cx+x*S,y:cy+y*S,ox:cx+x*S,oy:cy+y*S}));
+  pts=o.map(([x,y])=>({x:cx+x*S*SK,y:cy+y*S*SK,ox:cx+x*S*SK,oy:cy+y*S*SK}));
   sticks=[[0,1],[1,2],[1,3],[3,4],[1,5],[5,6],[2,7],[7,8],[2,9],[9,10],[0,2]].map(([a,b])=>[a,b,Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y)]);
 }
 const HIT=[[0,12],[1,16],[2,14],[4,7],[6,7],[8,8],[10,8]];
@@ -459,7 +460,7 @@ $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=
 function boost(){if(state!=='play'||boostCD>0)return; boostT=1.1; boostCD=4; shake=Math.max(shake,6);}
 function flame(){
   const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
-  const x=ch.x-uy*16*S-ux*40*S, y=ch.y+ux*16*S-uy*40*S;
+  const x=ch.x-uy*16*S*SK-ux*40*S*SK, y=ch.y+ux*16*S*SK-uy*40*S*SK;
   parts.push({x:x+(rand()-.5)*6*S,y:y+cam,vx:(rand()-.5)*60-ux*120,vy:-uy*160-60-rand()*80,life:.35+rand()*.25,c:pick([MORANGE,MYELLOW,MRED]),s:(9+rand()*9)*S,fire:true,rot:0});
 }
 $('boost').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();boost();});
@@ -480,8 +481,8 @@ function physics(dt){
     const p=pts[i]; let ax=0,ay=0;
     if(falling)ay=1700;
     else if(i===1){ax=(tx-p.x)*95;ay=(ty-p.y)*95;}
-    else if(i===0){ax=(pts[1].x-p.x)*40;ay=(pts[1].y-24*S-p.y)*40;}
-    else if(i===2){ax=(pts[1].x-p.x)*40;ay=(pts[1].y+34*S-p.y)*40;}
+    else if(i===0){ax=(pts[1].x-p.x)*40;ay=(pts[1].y-24*S*SK-p.y)*40;}
+    else if(i===2){ax=(pts[1].x-p.x)*40;ay=(pts[1].y+34*S*SK-p.y)*40;}
     else if(i===4||i===6){ay=-320;ax=Math.sin(t*7+i*1.9)*150;}
     else if(i===8||i===10){ay=-60;ax=Math.sin(t*6+i*1.3)*120;}
     else{ay=-120;ax=Math.sin(t*7+i*1.9)*80;}
@@ -492,7 +493,7 @@ function physics(dt){
   for(let k=0;k<8;k++){
     for(const [a,b,L] of sticks){const A=pts[a],B=pts[b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1e-6,df=(d-L)/d*.5;A.x+=dx*df;A.y+=dy*df;B.x-=dx*df;B.y-=dy*df;}
     for(let i=0;i<pts.length;i++){
-      const p=pts[i],r=(i===0?12:i===1?14:7)*S;
+      const p=pts[i],r=(i===0?12:i===1?14:7)*S*SK;
       if(p.x<shaftL+r){p.x=shaftL+r;p.ox=p.x+(p.x-p.ox)*.3;}
       if(p.x>shaftR-r){p.x=shaftR-r;p.ox=p.x+(p.x-p.ox)*.3;}
       if(state!=='over'&&p.y>floorY-r){p.y=floorY-r;p.oy=p.y+(p.y-p.oy)*.25;p.ox=p.x-(p.x-p.ox)*.6;}
@@ -507,7 +508,7 @@ function update(dt){
   if(state==='menu'){cam+=40*dt;tx=W/2+Math.sin(t*.9)*shaftW*.18;ty=H*.32+Math.sin(t*1.3)*14;}
   if(state==='play'){
     if(usingKeys){const sp=560*dt;if(keys.ArrowLeft)tx-=sp;if(keys.ArrowRight)tx+=sp;if(keys.ArrowUp)ty-=sp;if(keys.ArrowDown)ty+=sp;}
-    tx=clamp(tx,shaftL+30*S,shaftR-30*S); ty=clamp(ty,H*.16,H*.62);
+    tx=clamp(tx,shaftL+30*S*SK,shaftR-30*S*SK); ty=clamp(ty,H*.16,H*.62);
     runT+=dt;
     const pr=cam/TARGET_PX, base=240+520*Math.pow(pr,1.15);
     if(boostCD>0)boostCD-=dt;
@@ -531,7 +532,7 @@ function update(dt){
     doodles=doodles.filter(d=>d.y-cam>-160);
     for(const o of obs){
       if(o.t!=='pickup'||o.dead)continue; const ag=artGeo(o); if(!ag||ag.cy>H+200||ag.cy<-200)continue;
-      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S,ag)){o.dead=true;if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
+      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK,ag)){o.dead=true;if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
     }
     if(invuln>0)invuln-=dt;
     else{
@@ -539,7 +540,7 @@ function update(dt){
         if(o.t==='pickup')continue;
         const ag=artGeo(o), g=ag?null:geo(o), oy=ag?ag.cy:(g.cy!==undefined?g.cy:g.y); if(oy>H+260||oy<-300)continue;
         for(const [i,r] of HIT){
-          const p=pts[i],h=ag?hitArt(p.x,p.y,r*S,ag):hitTest(p.x,p.y,r*S,o,g);
+          const p=pts[i],h=ag?hitArt(p.x,p.y,r*S*SK,ag):hitTest(p.x,p.y,r*S*SK,o,g);
           if(h){
             lives--;renderHats();invuln=1.5;faceT=1;shake=14;o.dead=true;
             burst(p.x,p.y,o.t==='gift'?[o.c[0],o.c[1]]:o.t==='ball'?[o.c,MGOLD]:o.t==='tree'?[MGREEN,MGOLD]:o.t==='ginger'||o.t==='reindeer'?[MBROWN,'#ffffff']:o.t==='robot'?['#b9bcc4',MBLUE]:o.t==='phone'?[MGOLD,MRED]:o.t==='stocking'?[MRED,'#ffffff']:[MRED,'#ffffff']);
@@ -675,7 +676,7 @@ function obsBox(o,world,still){                               // [x0,y0,x1,y1]; 
   if(!still&&o.vu){x0=shaftL;x1=shaftR;}
   return [x0,y-h/2-m,x1,y+h/2+m];
 }
-function santaBox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}return [x0-34*S,y0-40*S,x1+34*S,y1+36*S];}
+function santaBox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}return [x0-34*S*SK,y0-40*S*SK,x1+34*S*SK,y1+36*S*SK];}
 function queueNote(n){
   const fs=noteFs(), pad=12*S; ctx.save(); ctx.font=NOTE_FONT(fs); const w=ctx.measureText(n.text).width; ctx.restore();
   n.w=w; n.a=0;
@@ -747,7 +748,7 @@ function limb(a,b,c,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();c
 /*SANTA-DATA-START*/
 const SANTA={"parts":{"upper_arm_L":{"src":"santa/parts/upper_arm_L.png","pivot":[47.1,41.8],"size":[128,174],"axis":-153.5,"distal":[47.1,137.4]},"forearm_L":{"src":"santa/parts/forearm_L.png","pivot":[97.2,16.5],"size":[168,253],"axis":-153.5},"upper_arm_R":{"src":"santa/parts/upper_arm_R.png","pivot":[79.9,41.8],"size":[128,174],"axis":-26.5,"distal":[79.9,137.4]},"forearm_R":{"src":"santa/parts/forearm_R.png","pivot":[70.2,16.5],"size":[168,253],"axis":-26.5},"thigh_L":{"src":"santa/parts/thigh_L.png","pivot":[61.3,22.5],"size":[144,212],"axis":103.65,"distal":[61.3,166.6]},"shin_L":{"src":"santa/parts/shin_L.png","pivot":[87.9,25.1],"size":[155,304],"axis":98.81},"thigh_R":{"src":"santa/parts/thigh_R.png","pivot":[83.0,22.6],"size":[147,212],"axis":76.35,"distal":[83.0,166.7]},"shin_R":{"src":"santa/parts/shin_R.png","pivot":[66.7,25.1],"size":[154,304],"axis":81.19},"torso":{"src":"santa/parts/torso.png","pivot":[163.5,42.5],"size":[327,469],"axis":90.0},"head":{"src":"santa/parts/head.png","pivot":[117.0,216.5],"size":[209,275],"axis":-90.0}},"joints":{"neck":[163.5,62.5],"shoulder_L":[37.5,56.5],"shoulder_R":[289.5,56.5],"hip_L":[82.5,407.5],"hip_R":[244.5,407.5]},"faces":{"panic":{"src":"santa/faces/panic.png","x":38.0,"y":63.5,"size":[158,118]},"dizzy":{"src":"santa/faces/dizzy.png","x":38.0,"y":63.5,"size":[158,118]},"joy":{"src":"santa/faces/joy.png","x":38.0,"y":63.5,"size":[158,118]}},"out_scale":0.5};
 /*SANTA-DATA-END*/
-const PK=0.15;                    // screen px (at S=1) per part-image px
+const PK=0.15*SK;                 // screen px (at S=1) per part-image px
 const puppet={ready:false,img:{},face:{}};
 (function(){
   if(!SANTA.parts)return;
@@ -759,7 +760,7 @@ const puppet={ready:false,img:{},face:{}};
 const PC=document.createElement('canvas'),PS=document.createElement('canvas'),PR=document.createElement('canvas'),PF=document.createElement('canvas');
 let pbox=0;
 function puppetCanvases(){
-  const b=Math.ceil(270*S), n=Math.ceil(b*DPR);
+  const b=Math.ceil(270*S*SK), n=Math.ceil(b*DPR);
   if(PC.width!==n){for(const c of [PC,PS,PR,PF]){c.width=n;c.height=n;} pbox=b;}
   return b;
 }
@@ -773,7 +774,8 @@ function faceNow(){
   return null;
 }
 /* draw the puppet with its centre (the chest point) at (cx,cy) of context g, in world units */
-function drawPuppet(g){
+let PUP=null;
+function drawPuppet(g,only){
   const P=pts,K=PK*S,D=SANTA.parts,J=SANTA.joints,rad=Math.PI/180;
   const base=n=>(n==='torso'||n==='head')?0:(D[n].axis-90)*rad;
   const rotT=dAng(1,2), rotH=dAng(1,0);
@@ -798,7 +800,8 @@ function drawPuppet(g){
     if(n==='head'){const fk=faceNow(),f=fk&&SANTA.faces[fk];if(f&&puppet.face[fk])g.drawImage(puppet.face[fk],(f.x-d.pivot[0])*K,(f.y-d.pivot[1])*K,f.size[0]*K,f.size[1]*K);}
     g.restore();};
   // far side (L) first, thighs under the jacket hem, then torso and head, then the near side (R)
-  for(const n of ['thigh_L','thigh_R','shin_L','upper_arm_L','forearm_L','torso','head','upper_arm_R','forearm_R','shin_R'])part(n);
+  PUP={pos,rot,K};
+  for(const n of ['thigh_L','thigh_R','shin_L','upper_arm_L','forearm_L','torso','head','upper_arm_R','forearm_R','shin_R'])if(!only||only===n)part(n);
 }
 function drawSantaAll(){
   if(!puppet.ready){drawSantaFallback(true);drawSantaFallback(false);return;}
@@ -812,18 +815,18 @@ function drawSantaAll(){
   sil(ps,'#d6d4cd');
   ctx.save();
   // paper-cut drop shadow: flat, offset down-right, like the old one
-  ctx.drawImage(PS,ox+6,oy+7,b,b);
+  ctx.drawImage(PS,ox+6*SK,oy+7*SK,b,b);
   const flick=invuln>0&&Math.floor(invuln*12)%2===0; if(flick)ctx.globalAlpha=.45;
   // soft rim glow around the edges: the silhouette in a warm light colour, spread a few px in a ring (cheap blur that works everywhere)
   sil(pf,'rgba(255,214,150,1)');
   ctx.save(); ctx.globalAlpha*=.075;
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=(i%2?3.2:5.2)*S;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=(i%2?3.2:5.2)*S*SK;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}
   ctx.restore();
   ctx.drawImage(PC,ox,oy,b,b);
   // rim light inside the upper-left edge: silhouette minus itself shifted down-right
   pr.setTransform(1,0,0,1,0,0); pr.globalCompositeOperation='source-over'; pr.clearRect(0,0,n,n); pr.drawImage(PC,0,0);
   pr.globalCompositeOperation='source-in'; pr.fillStyle='rgba(255,250,235,1)'; pr.fillRect(0,0,n,n);
-  pr.globalCompositeOperation='destination-out'; const sh=2.4*S*DPR; pr.drawImage(PS,sh,sh*1.1); pr.drawImage(PS,sh*.6,sh*.6);
+  pr.globalCompositeOperation='destination-out'; const sh=2.4*S*SK*DPR; pr.drawImage(PS,sh,sh*1.1); pr.drawImage(PS,sh*.6,sh*.6);
   pr.globalCompositeOperation='source-over';
   ctx.save(); ctx.globalAlpha*=.6; ctx.drawImage(PR,ox,oy,b,b); ctx.restore();
   // light streak: a bright band sweeping across Santa every few seconds, only where he is
@@ -1049,8 +1052,8 @@ function render(){
     const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
     if(A('rocket')&&A('flames')){
       // rocket behind Santa (nozzle up), flame frames from the sheet trailing upward; the frame changes 8 times a second
-      const rh=104*S, rw=rh*ART.rocket.w/ART.rocket.h, fr=reduce?1:Math.floor(t*8)%ART.flames.frames, fd=ART.flames, fh=(78+Math.sin(t*40)*10)*S, fw=fh*fd.frame_w/fd.h;
-      ctx.save(); ctx.translate(ch.x-uy*30*S,ch.y+ux*30*S); ctx.rotate(Math.atan2(uy,ux)-Math.PI/2+.12);
+      const rh=104*S*SK, rw=rh*ART.rocket.w/ART.rocket.h, fr=reduce?1:Math.floor(t*8)%ART.flames.frames, fd=ART.flames, fh=(78+Math.sin(t*40)*10)*S*SK, fw=fh*fd.frame_w/fd.h;
+      ctx.save(); ctx.translate(ch.x-uy*30*S*SK,ch.y+ux*30*S*SK); ctx.rotate(Math.atan2(uy,ux)-Math.PI/2+.12);
       ctx.drawImage(A('flames'),fr*fd.frame_w,0,fd.frame_w,fd.h,-fw/2,-rh/2-fh*.92,fw,fh);
       ctx.drawImage(A('rocket'),-rw/2,-rh/2,rw,rh);
       ctx.restore();
@@ -1071,7 +1074,7 @@ function render(){
     }
   }
   drawSantaAll();
-  if(boostT>0&&state==='play'){ctx.save();ctx.font=HAND(Math.max(22,30*S));ctx.fillStyle=PENCIL_RED;ctx.translate(pts[1].x+44*S,pts[1].y-46*S);ctx.rotate(-.18+(boilK-1)*.03);ctx.fillText('whoosh!!',0,0);ctx.restore();}
+  if(boostT>0&&state==='play'){ctx.save();ctx.font=HAND(Math.max(22,30*S));ctx.fillStyle=PENCIL_RED;ctx.translate(pts[1].x+44*S*SK,pts[1].y-46*S*SK);ctx.rotate(-.18+(boilK-1)*.03);ctx.fillText('whoosh!!',0,0);ctx.restore();}
 
   ctx.save(); ctx.globalCompositeOperation='multiply';
   if(A('paper')){ctx.globalAlpha=.7; for(let y=0;y<H;y+=700)for(let x=0;x<W;x+=700)ctx.drawImage(A('paper'),x,y,700,700);}   // photographed paper, fixed to the screen

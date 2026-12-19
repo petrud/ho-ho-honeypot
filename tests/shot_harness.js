@@ -9,6 +9,16 @@ setTimeout(async()=>{
     await document.fonts.ready; await wait(1200);
     const depth=parseFloat(q('depth')||'60');
     if(sc==='title'){step(.3);}
+    else if(sc==='pose'){
+      const h=q('pose')||'front';
+      const POSES={front:{rot:0,ov:{}},left:{rot:-38,ov:{4:[-40,-22],6:[24,10]}},right:{rot:38,ov:{4:[-24,10],6:[40,-22]}},
+        tumble:{rot:125,ov:{3:[-26,-6],4:[-44,-18],5:[18,14],6:[30,24],7:[-16,50],8:[-30,66],9:[14,58],10:[26,80]}},
+        upside:{rot:180,ov:{3:[-18,-10],4:[-24,-30],5:[18,-10],6:[24,-30]}},win:{rot:0,ov:{3:[-24,-2],4:[-34,-32],5:[24,-2],6:[34,-32]}}};
+      const p=POSES[h]; update=()=>{}; show(null); state=h==='win'?'won':'play'; lives=3; invuln=0; faceT=h==='tumble'?0.6:0; if(h==='upside')lives=1;
+      initSanta(W/2,H*.45); const a=p.rot*Math.PI/180,c=Math.cos(a),s_=Math.sin(a),cx=W/2,cy=H*.45;
+      SANTA_O.forEach(([x,y],i)=>{const o=p.ov[i]||[x,y]; pts[i].x=pts[i].ox=cx+(o[0]*c-o[1]*s_)*S*SK; pts[i].y=pts[i].oy=cy+(o[0]*s_+o[1]*c)*S*SK;});
+      cam=700; t=h==='win'?3.45:h==='front'?3.6:1.7; boilK=0; render();
+    }
     else if(sc==='boost'){document.getElementById('bStart').click();invuln=1e9;tx=W/2;ty=H*.34;step(2);boost();step(.35);}
     else if(sc==='mid'||sc==='over'||sc==='win'){
       document.getElementById('bStart').click(); tx=W/2+shaftW*.12; ty=H*.34;
