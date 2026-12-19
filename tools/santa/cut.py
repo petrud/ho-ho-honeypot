@@ -17,6 +17,24 @@ OVERLAP = 0.15
 XC = 864.0                      # body centre line in the rig
 
 rgba = cutout(RAW)
+
+def clean_edges(rgba, erode_r=3, band=6):
+    """Remove the cream/white fringe left by the original background: the alpha mask is eroded by `erode_r` raw px (1.5 px in the stored parts),
+    softened by 1 px, and every colour closer than `band` raw px to the old edge is replaced by a continuation of the interior colours."""
+    A = rgba[..., 3]; bgr = rgba[..., :3].astype(np.float32)
+    disc = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    hard = (A > 128).astype(np.uint8)
+    core = cv2.erode(hard, disc(erode_r))
+    alpha = cv2.GaussianBlur(core.astype(np.float32) * 255, (0, 0), 1.0)
+    trusted = cv2.erode(hard, disc(band)).astype(np.float32)
+    out = bgr.copy(); filled = trusted > 0
+    for sg in (3, 6, 12, 24):
+        num = cv2.GaussianBlur(bgr * trusted[..., None], (0, 0), sg); den = cv2.GaussianBlur(trusted, (0, 0), sg)
+        est = num / np.maximum(den[..., None], 1e-4); take = ~filled & (den > 0.05)
+        out[take] = est[take]; filled |= take
+    return np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8)
+
+rgba = clean_edges(rgba)
 A = rgba[..., 3]; BGR = rgba[..., :3]
 H, W = A.shape
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)

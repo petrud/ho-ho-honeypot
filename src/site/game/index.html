@@ -741,7 +741,7 @@ function limb(a,b,c,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();c
 
 /* ---------- Santa puppet: cut-out parts on the ragdoll (parts from tools/santa, data in assets/manifest.json) ---------- */
 /*SANTA-DATA-START*/
-const SANTA={"parts":{"upper_arm_L":{"src":"santa/parts/upper_arm_L.png","pivot":[47.1,41.8],"size":[128,174],"axis":-153.5,"distal":[47.1,137.4]},"forearm_L":{"src":"santa/parts/forearm_L.png","pivot":[97.2,16.5],"size":[168,253],"axis":-153.5},"upper_arm_R":{"src":"santa/parts/upper_arm_R.png","pivot":[79.9,41.8],"size":[128,174],"axis":-26.5,"distal":[79.9,137.4]},"forearm_R":{"src":"santa/parts/forearm_R.png","pivot":[70.2,16.5],"size":[168,253],"axis":-26.5},"thigh_L":{"src":"santa/parts/thigh_L.png","pivot":[61.3,22.5],"size":[144,212],"axis":103.65,"distal":[61.3,166.6]},"shin_L":{"src":"santa/parts/shin_L.png","pivot":[87.9,25.1],"size":[155,304],"axis":98.81},"thigh_R":{"src":"santa/parts/thigh_R.png","pivot":[83.0,22.6],"size":[147,212],"axis":76.35,"distal":[83.0,166.7]},"shin_R":{"src":"santa/parts/shin_R.png","pivot":[66.7,25.1],"size":[154,304],"axis":81.19},"torso":{"src":"santa/parts/torso.png","pivot":[163.5,42.5],"size":[327,469],"axis":90.0},"head":{"src":"santa/parts/head.png","pivot":[117.0,216.5],"size":[209,275],"axis":-90.0}},"joints":{"neck":[163.5,62.5],"shoulder_L":[37.5,56.5],"shoulder_R":[289.5,56.5],"hip_L":[82.5,407.5],"hip_R":[244.5,407.5]},"faces":{"panic":{"src":"santa/faces/panic.png","x":38.0,"y":63.5,"size":[158,118]},"dizzy":{"src":"santa/faces/dizzy.png","x":38.0,"y":63.5,"size":[158,118]},"joy":{"src":"santa/faces/joy.png","x":38.0,"y":63.5,"size":[158,118]}},"out_scale":0.5};
+const SANTA={"parts":{"upper_arm_L":{"src":"santa/parts/upper_arm_L.png","pivot":[47.1,41.4],"size":[125,173],"axis":-153.5,"distal":[47.1,136.9]},"forearm_L":{"src":"santa/parts/forearm_L.png","pivot":[95.6,16.5],"size":[165,251],"axis":-153.5},"upper_arm_R":{"src":"santa/parts/upper_arm_R.png","pivot":[77.9,41.4],"size":[125,173],"axis":-26.5,"distal":[77.9,136.9]},"forearm_R":{"src":"santa/parts/forearm_R.png","pivot":[68.9,16.5],"size":[165,251],"axis":-26.5},"thigh_L":{"src":"santa/parts/thigh_L.png","pivot":[60.1,22.0],"size":[141,211],"axis":103.65,"distal":[60.1,166.1]},"shin_L":{"src":"santa/parts/shin_L.png","pivot":[86.3,25.0],"size":[152,302],"axis":98.81},"thigh_R":{"src":"santa/parts/thigh_R.png","pivot":[81.1,22.2],"size":[144,211],"axis":76.35,"distal":[81.1,166.2]},"shin_R":{"src":"santa/parts/shin_R.png","pivot":[65.2,25.0],"size":[151,302],"axis":81.19},"torso":{"src":"santa/parts/torso.png","pivot":[162.0,42.5],"size":[324,445],"axis":90.0},"head":{"src":"santa/parts/head.png","pivot":[115.5,215.0],"size":[207,274],"axis":-90.0}},"joints":{"neck":[162.0,62.5],"shoulder_L":[36.0,56.5],"shoulder_R":[288.0,56.5],"hip_L":[81.0,407.5],"hip_R":[243.0,407.5]},"faces":{"panic":{"src":"santa/faces/panic.png","x":36.5,"y":62.0,"size":[158,118]},"dizzy":{"src":"santa/faces/dizzy.png","x":36.5,"y":62.0,"size":[158,118]},"joy":{"src":"santa/faces/joy.png","x":36.5,"y":62.0,"size":[158,118]}},"out_scale":0.5};
 /*SANTA-DATA-END*/
 const PK=0.15*SK;                 // screen px (at S=1) per part-image px
 const puppet={ready:false,img:{},face:{}};
@@ -814,8 +814,8 @@ function drawSantaAll(){
   const flick=invuln>0&&Math.floor(invuln*12)%2===0; if(flick)ctx.globalAlpha=.45;
   // soft rim glow around the edges: the silhouette in a warm light colour, spread a few px in a ring (cheap blur that works everywhere)
   sil(pf,'rgba(255,214,150,1)');
-  ctx.save(); ctx.globalAlpha*=.075;
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=(i%2?3.2:5.2)*S*SK;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}
+  ctx.save(); ctx.globalAlpha*=.05;
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=(i%2?1.6:2.6)*S*SK;ctx.drawImage(PF,ox+Math.cos(a)*r,oy+Math.sin(a)*r,b,b);}
   ctx.restore();
   ctx.drawImage(PC,ox,oy,b,b);
   // rim light inside the upper-left edge: silhouette minus itself shifted down-right
@@ -823,7 +823,7 @@ function drawSantaAll(){
   pr.globalCompositeOperation='source-in'; pr.fillStyle='rgba(255,250,235,1)'; pr.fillRect(0,0,n,n);
   pr.globalCompositeOperation='destination-out'; const sh=2.4*S*SK*DPR; pr.drawImage(PS,sh,sh*1.1); pr.drawImage(PS,sh*.6,sh*.6);
   pr.globalCompositeOperation='source-over';
-  ctx.save(); ctx.globalAlpha*=.6; ctx.drawImage(PR,ox,oy,b,b); ctx.restore();
+  ctx.save(); ctx.globalAlpha*=.45; ctx.drawImage(PR,ox,oy,b,b); ctx.restore();
   // light streak: a bright band sweeping across Santa every few seconds, only where he is
   const cyc=4.4, ph=((t+1.2)%cyc)/0.85;
   if(!reduce&&ph<1){
