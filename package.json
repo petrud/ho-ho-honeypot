@@ -9,6 +9,7 @@
     "dev": "wrangler dev --env staging --local --port 8787",
     "test": "node --import ./tests/register-workers-stub.mjs --test tests/*.test.js",
     "simulate": "node tests/simulate.mjs",
+    "load-staging": "node scripts/load-staging.mjs",
     "db:local": "wrangler d1 execute chimney-lab --local --env staging --file schema.sql"
   },
   "devDependencies": {
