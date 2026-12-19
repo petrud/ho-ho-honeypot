@@ -39,6 +39,17 @@ function html(body, status = 200, extra = {}) {
   });
 }
 
+function withEnvHeaders(response, env) {
+  if (env.NOINDEX !== "true") return response;
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", "noindex");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function text(body, type, extra = {}) {
   return new Response(body, {
     headers: {
@@ -348,6 +359,9 @@ async function handleStats(env) {
       floor: row.deepest_floor,
     })),
   };
+  if (env.SOURCE !== "wild" && raw.write_stats) {
+    body.lab_writes = raw.write_stats;
+  }
 
   const seconds = envInt(env, "STATS_CACHE_SECONDS", 20);
   const response = new Response(JSON.stringify(body), {
@@ -364,38 +378,42 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    let response;
 
     if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
-      return html(homePage());
-    }
-    if (path === "/robots.txt") {
-      return text(robotsTxt(), "text/plain; charset=utf-8");
-    }
-    if (path === "/llms.txt") {
-      return text(llmsTxt(), "text/plain; charset=utf-8");
-    }
-    if (path === "/api/stats") {
+      response = html(homePage());
+    } else if (path === "/robots.txt") {
+      response = text(robotsTxt(), "text/plain; charset=utf-8");
+    } else if (path === "/llms.txt") {
+      response = text(llmsTxt(), "text/plain; charset=utf-8");
+    } else if (path === "/api/stats") {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return new Response("Method not allowed", { status: 405 });
+        response = new Response("Method not allowed", { status: 405 });
+      } else {
+        response = await handleStats(env);
       }
-      return handleStats(env);
-    }
-    if (path === "/santa-admin") {
-      return handleAdmin(request, env);
+    } else if (path === "/santa-admin") {
+      response = await handleAdmin(request, env);
+    } else {
+      const chimneyMatch = path.match(/^\/chimney\/([^/]+)$/);
+      if (chimneyMatch) {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          response = html(badRequestPage(), 405);
+        } else {
+          const floor = parseFloor(chimneyMatch[1]);
+          response =
+            floor == null
+              ? html(badRequestPage(), 404)
+              : await handleChimney(request, env, floor);
+        }
+      } else if (env.ASSETS) {
+        response = await env.ASSETS.fetch(request);
+      } else {
+        response = html(badRequestPage(), 404);
+      }
     }
 
-    const chimneyMatch = path.match(/^\/chimney\/([^/]+)$/);
-    if (chimneyMatch) {
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        return html(badRequestPage(), 405);
-      }
-      const floor = parseFloor(chimneyMatch[1]);
-      if (floor == null) return html(badRequestPage(), 404);
-      return handleChimney(request, env, floor);
-    }
-
-    if (env.ASSETS) return env.ASSETS.fetch(request);
-    return html(badRequestPage(), 404);
+    return withEnvHeaders(response, env);
   },
 
   async scheduled(_event, env) {

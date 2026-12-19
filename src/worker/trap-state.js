@@ -12,15 +12,23 @@ import { evaluateCaps, utcHour } from "./caps.js";
 export const FLUSH_AFTER = 8;
 export const FLUSH_MS = 2000;
 
-function rows(cursor) {
-  return cursor.toArray();
+function addCursorWrites(target, cursor) {
+  target.sqlRowsWritten =
+    (target.sqlRowsWritten || 0) + (Number(cursor?.rowsWritten) || 0);
+  target.sqlRowsRead =
+    (target.sqlRowsRead || 0) + (Number(cursor?.rowsRead) || 0);
 }
 
 export class TrapState extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.sqlRowsWritten = 0;
+    this.sqlRowsRead = 0;
+    this.d1RowsWritten = 0;
+    this.d1RowsRead = 0;
+    this.setAlarmCalls = 0;
     this.ready = ctx.blockConcurrencyWhile(async () => {
-      this.ctx.storage.sql.exec(`
+      this.sql(`
         CREATE TABLE IF NOT EXISTS rate (
           visitor_hash TEXT NOT NULL,
           minute INTEGER NOT NULL,
@@ -87,17 +95,38 @@ export class TrapState extends DurableObject {
     });
   }
 
+  sql(query, ...binds) {
+    const cursor = this.ctx.storage.sql.exec(query, ...binds);
+    const result = cursor.toArray();
+    addCursorWrites(this, cursor);
+    return result;
+  }
+
+  writeStats() {
+    return {
+      do_sql_rows_written: this.sqlRowsWritten || 0,
+      do_sql_rows_read: this.sqlRowsRead || 0,
+      d1_rows_written: this.d1RowsWritten || 0,
+      d1_rows_read: this.d1RowsRead || 0,
+      set_alarm_calls: this.setAlarmCalls || 0,
+    };
+  }
+
+  addD1Meta(meta) {
+    this.d1RowsWritten += Number(meta?.rows_written) || 0;
+    this.d1RowsRead += Number(meta?.rows_read) || 0;
+  }
+
   async loadAggregatesFromD1() {
-    const existing = rows(
-      this.ctx.storage.sql.exec("SELECT name FROM aggregates LIMIT 1"),
-    );
+    const existing = this.sql("SELECT name FROM aggregates LIMIT 1");
     if (existing.length) return;
     try {
       const agg = await this.env.DB.prepare(
         "SELECT name, value FROM aggregates",
       ).all();
+      this.addD1Meta(agg.meta);
       for (const row of agg.results || []) {
-        this.ctx.storage.sql.exec(
+        this.sql(
           "INSERT OR REPLACE INTO aggregates (name, value) VALUES (?, ?)",
           row.name,
           row.value,
@@ -106,8 +135,9 @@ export class TrapState extends DurableObject {
       const ua = await this.env.DB.prepare(
         "SELECT ua_family, visits, deepest_floor FROM ua_stats",
       ).all();
+      this.addD1Meta(ua.meta);
       for (const row of ua.results || []) {
-        this.ctx.storage.sql.exec(
+        this.sql(
           "INSERT OR REPLACE INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)",
           row.ua_family,
           row.visits,
@@ -121,15 +151,11 @@ export class TrapState extends DurableObject {
 
   loadCounter() {
     const state = emptyCounter();
-    for (const row of rows(
-      this.ctx.storage.sql.exec("SELECT name, value FROM aggregates"),
-    )) {
+    for (const row of this.sql("SELECT name, value FROM aggregates")) {
       state.aggregates[row.name] = row.value;
     }
-    for (const row of rows(
-      this.ctx.storage.sql.exec(
-        "SELECT ua_family, visits, deepest_floor FROM ua_stats",
-      ),
+    for (const row of this.sql(
+      "SELECT ua_family, visits, deepest_floor FROM ua_stats",
     )) {
       state.uaStats[row.ua_family] = {
         visits: row.visits,
@@ -138,36 +164,28 @@ export class TrapState extends DurableObject {
     }
     state.dailyUniques = new Set();
     state.newUniques = [];
-    state.pendingEvents = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT payload FROM pending_events ORDER BY seq ASC",
-      ),
+    state.pendingEvents = this.sql(
+      "SELECT payload FROM pending_events ORDER BY seq ASC",
     ).map((row) => JSON.parse(row.payload));
-    for (const row of rows(
-      this.ctx.storage.sql.exec("SELECT name, delta FROM pending_agg"),
-    )) {
+    for (const row of this.sql("SELECT name, delta FROM pending_agg")) {
       state.pendingAgg[row.name] = row.delta;
     }
-    for (const row of rows(
-      this.ctx.storage.sql.exec(
-        "SELECT ua_family, visits_delta, deepest_floor FROM pending_ua",
-      ),
+    for (const row of this.sql(
+      "SELECT ua_family, visits_delta, deepest_floor FROM pending_ua",
     )) {
       state.pendingUa[row.ua_family] = {
         visits_delta: row.visits_delta,
         deepest_floor: row.deepest_floor,
       };
     }
-    const meta = rows(
-      this.ctx.storage.sql.exec("SELECT flush_id FROM flush_meta WHERE id = 1"),
-    )[0];
+    const meta = this.sql("SELECT flush_id FROM flush_meta WHERE id = 1")[0];
     state.flushId = meta?.flush_id || null;
     return state;
   }
 
   saveCounter(state) {
     for (const [name, value] of Object.entries(state.aggregates)) {
-      this.ctx.storage.sql.exec(
+      this.sql(
         `INSERT INTO aggregates (name, value) VALUES (?, ?)
          ON CONFLICT(name) DO UPDATE SET value = excluded.value`,
         name,
@@ -175,7 +193,7 @@ export class TrapState extends DurableObject {
       );
     }
     for (const [uaFamily, row] of Object.entries(state.uaStats)) {
-      this.ctx.storage.sql.exec(
+      this.sql(
         `INSERT INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)
          ON CONFLICT(ua_family) DO UPDATE SET
            visits = excluded.visits,
@@ -187,7 +205,7 @@ export class TrapState extends DurableObject {
     }
     for (const key of state.newUniques) {
       const [day, visitorHash, metric] = key.split("|");
-      this.ctx.storage.sql.exec(
+      this.sql(
         `INSERT OR IGNORE INTO daily_uniques (day, visitor_hash, metric)
          VALUES (?, ?, ?)`,
         day,
@@ -197,16 +215,16 @@ export class TrapState extends DurableObject {
     }
     state.newUniques = [];
 
-    const pendingCount = rows(
-      this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM pending_events"),
+    const pendingCount = this.sql(
+      "SELECT COUNT(*) AS n FROM pending_events",
     )[0]?.n;
     if (state.pendingEvents.length === 0) {
-      this.ctx.storage.sql.exec("DELETE FROM pending_events");
-      this.ctx.storage.sql.exec("DELETE FROM pending_agg");
-      this.ctx.storage.sql.exec("DELETE FROM pending_ua");
+      this.sql("DELETE FROM pending_events");
+      this.sql("DELETE FROM pending_agg");
+      this.sql("DELETE FROM pending_ua");
     } else if (pendingCount === 0) {
       for (const event of state.pendingEvents) {
-        this.ctx.storage.sql.exec(
+        this.sql(
           "INSERT INTO pending_events (payload) VALUES (?)",
           JSON.stringify(event),
         );
@@ -214,7 +232,7 @@ export class TrapState extends DurableObject {
     } else if (state.pendingEvents.length > pendingCount) {
       const fresh = state.pendingEvents.slice(pendingCount);
       for (const event of fresh) {
-        this.ctx.storage.sql.exec(
+        this.sql(
           "INSERT INTO pending_events (payload) VALUES (?)",
           JSON.stringify(event),
         );
@@ -222,17 +240,17 @@ export class TrapState extends DurableObject {
     }
 
     if (state.pendingEvents.length > 0) {
-      this.ctx.storage.sql.exec("DELETE FROM pending_agg");
+      this.sql("DELETE FROM pending_agg");
       for (const [name, delta] of Object.entries(state.pendingAgg)) {
-        this.ctx.storage.sql.exec(
+        this.sql(
           "INSERT INTO pending_agg (name, delta) VALUES (?, ?)",
           name,
           delta,
         );
       }
-      this.ctx.storage.sql.exec("DELETE FROM pending_ua");
+      this.sql("DELETE FROM pending_ua");
       for (const [uaFamily, row] of Object.entries(state.pendingUa)) {
-        this.ctx.storage.sql.exec(
+        this.sql(
           "INSERT INTO pending_ua (ua_family, visits_delta, deepest_floor) VALUES (?, ?, ?)",
           uaFamily,
           row.visits_delta,
@@ -241,9 +259,9 @@ export class TrapState extends DurableObject {
       }
     }
 
-    this.ctx.storage.sql.exec("DELETE FROM flush_meta");
+    this.sql("DELETE FROM flush_meta");
     if (state.flushId) {
-      this.ctx.storage.sql.exec(
+      this.sql(
         "INSERT INTO flush_meta (id, flush_id) VALUES (1, ?)",
         state.flushId,
       );
@@ -254,77 +272,63 @@ export class TrapState extends DurableObject {
     return {
       hasFlush: async (flushId) => {
         try {
-          const row = await this.env.DB.prepare(
+          const result = await this.env.DB.prepare(
             "SELECT id FROM applied_flushes WHERE id = ?",
           )
             .bind(flushId)
-            .first();
-          return Boolean(row);
+            .all();
+          this.addD1Meta(result.meta);
+          return Boolean(result.results?.[0]);
         } catch {
           return false;
         }
       },
       batch: async (statements) => {
-        await this.env.DB.batch(
+        const results = await this.env.DB.batch(
           statements.map((statement) =>
             this.env.DB.prepare(statement.sql).bind(...statement.binds),
           ),
         );
+        for (const result of results || []) this.addD1Meta(result.meta);
       },
     };
   }
 
   readCapCounts(day, hour) {
     const dailyCount =
-      rows(
-        this.ctx.storage.sql.exec(
-          "SELECT trap_requests FROM global_day WHERE day = ?",
-          day,
-        ),
-      )[0]?.trap_requests || 0;
+      this.sql("SELECT trap_requests FROM global_day WHERE day = ?", day)[0]
+        ?.trap_requests || 0;
     const hourlyCount =
-      rows(
-        this.ctx.storage.sql.exec(
-          "SELECT trap_requests FROM global_hour WHERE hour = ?",
-          hour,
-        ),
-      )[0]?.trap_requests || 0;
+      this.sql("SELECT trap_requests FROM global_hour WHERE hour = ?", hour)[0]
+        ?.trap_requests || 0;
     const campaignCount =
-      rows(
-        this.ctx.storage.sql.exec(
-          "SELECT trap_requests FROM campaign WHERE id = 1",
-        ),
-      )[0]?.trap_requests || 0;
+      this.sql("SELECT trap_requests FROM campaign WHERE id = 1")[0]
+        ?.trap_requests || 0;
     return { dailyCount, hourlyCount, campaignCount };
   }
 
   persistClosedHour(hour) {
-    const existing = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT hour FROM closed_hour WHERE hour = ?",
-        hour,
-      ),
+    const existing = this.sql(
+      "SELECT hour FROM closed_hour WHERE hour = ?",
+      hour,
     )[0];
     if (existing) return false;
-    this.ctx.storage.sql.exec(
-      "INSERT INTO closed_hour (hour, attempts) VALUES (?, 1)",
-      hour,
-    );
+    this.sql("INSERT INTO closed_hour (hour, attempts) VALUES (?, 1)", hour);
     return true;
   }
 
   incrementCountedRequest(day, hour) {
-    this.ctx.storage.sql.exec(
+    this.sql(
       `INSERT INTO global_day (day, trap_requests) VALUES (?, 1)
        ON CONFLICT(day) DO UPDATE SET trap_requests = trap_requests + 1`,
       day,
     );
-    this.ctx.storage.sql.exec(
+    this.sql(
       `INSERT INTO global_hour (hour, trap_requests) VALUES (?, 1)
        ON CONFLICT(hour) DO UPDATE SET trap_requests = trap_requests + 1`,
       hour,
     );
-    this.ctx.storage.sql.exec(
+    this.sql(
       `INSERT INTO campaign (id, trap_requests) VALUES (1, 1)
        ON CONFLICT(id) DO UPDATE SET trap_requests = trap_requests + 1`,
     );
@@ -376,12 +380,10 @@ export class TrapState extends DurableObject {
       };
     }
 
-    const rateRow = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT count FROM rate WHERE visitor_hash = ? AND minute = ?",
-        visitorHash,
-        minute,
-      ),
+    const rateRow = this.sql(
+      "SELECT count FROM rate WHERE visitor_hash = ? AND minute = ?",
+      visitorHash,
+      minute,
     )[0];
     const rateCount = rateRow?.count || 0;
     if (rateCount >= rateLimit) {
@@ -389,7 +391,7 @@ export class TrapState extends DurableObject {
       return { ok: false, reason: "rate", visitedFloors: [], jumped: false };
     }
 
-    this.ctx.storage.sql.exec(
+    this.sql(
       `INSERT INTO rate (visitor_hash, minute, count) VALUES (?, ?, 1)
        ON CONFLICT(visitor_hash, minute) DO UPDATE SET count = count + 1`,
       visitorHash,
@@ -400,12 +402,10 @@ export class TrapState extends DurableObject {
     let visited = new Set();
     let floorCount = 0;
     if (floor != null) {
-      const dayRow = rows(
-        this.ctx.storage.sql.exec(
-          "SELECT floors, floor_count FROM visitor_day WHERE visitor_hash = ? AND day = ?",
-          visitorHash,
-          day,
-        ),
+      const dayRow = this.sql(
+        "SELECT floors, floor_count FROM visitor_day WHERE visitor_hash = ? AND day = ?",
+        visitorHash,
+        day,
       )[0];
       visited = new Set(dayRow ? JSON.parse(dayRow.floors) : []);
       floorCount = dayRow?.floor_count || 0;
@@ -424,7 +424,7 @@ export class TrapState extends DurableObject {
     if (floor != null) {
       visited.add(floor);
       floorCount += 1;
-      this.ctx.storage.sql.exec(
+      this.sql(
         `INSERT INTO visitor_day (visitor_hash, day, floors, floor_count)
          VALUES (?, ?, ?, ?)
          ON CONFLICT(visitor_hash, day) DO UPDATE SET floors = excluded.floors, floor_count = excluded.floor_count`,
@@ -453,14 +453,12 @@ export class TrapState extends DurableObject {
     if (event.curious) metrics.push("curious");
     if (event.thief && event.user_initiated) metrics.push("user_initiated_thief");
     for (const metric of metrics) {
-      const row = rows(
-        this.ctx.storage.sql.exec(
-          `SELECT metric FROM daily_uniques
-           WHERE day = ? AND visitor_hash = ? AND metric = ?`,
-          day,
-          event.visitor_hash,
-          metric,
-        ),
+      const row = this.sql(
+        `SELECT metric FROM daily_uniques
+         WHERE day = ? AND visitor_hash = ? AND metric = ?`,
+        day,
+        event.visitor_hash,
+        metric,
       )[0];
       if (row) rememberUnique(state, day, event.visitor_hash, metric);
     }
@@ -477,7 +475,10 @@ export class TrapState extends DurableObject {
       await this.flush();
     } else {
       const alarm = await this.ctx.storage.getAlarm();
-      if (!alarm) await this.ctx.storage.setAlarm(Date.now() + FLUSH_MS);
+      if (!alarm) {
+        await this.ctx.storage.setAlarm(Date.now() + FLUSH_MS);
+        this.setAlarmCalls += 1;
+      }
     }
   }
 
@@ -514,24 +515,28 @@ export class TrapState extends DurableObject {
       trap_status: status.status,
       reopens_at: status.reopens_at,
       counts_complete: status.ok,
+      write_stats: this.writeStats(),
     };
   }
 
   async purgeEvents(beforeIso) {
     await this.ready;
     await this.flush();
-    await this.env.DB.prepare("DELETE FROM events WHERE timestamp < ?")
+    const events = await this.env.DB.prepare(
+      "DELETE FROM events WHERE timestamp < ?",
+    )
       .bind(beforeIso)
       .run();
-    await this.env.DB.prepare("DELETE FROM applied_flushes WHERE created_at < ?")
+    this.addD1Meta(events.meta);
+    const flushes = await this.env.DB.prepare(
+      "DELETE FROM applied_flushes WHERE created_at < ?",
+    )
       .bind(beforeIso)
       .run();
+    this.addD1Meta(flushes.meta);
     const cutoffDay = beforeIso.slice(0, 10);
-    this.ctx.storage.sql.exec(
-      "DELETE FROM daily_uniques WHERE day < ?",
-      cutoffDay,
-    );
-    this.ctx.storage.sql.exec("DELETE FROM visitor_day WHERE day < ?", cutoffDay);
-    this.ctx.storage.sql.exec("DELETE FROM rate WHERE minute < ?", 0);
+    this.sql("DELETE FROM daily_uniques WHERE day < ?", cutoffDay);
+    this.sql("DELETE FROM visitor_day WHERE day < ?", cutoffDay);
+    this.sql("DELETE FROM rate WHERE minute < ?", 0);
   }
 }

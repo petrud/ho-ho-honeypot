@@ -62,6 +62,7 @@ GLOBAL_DAILY_CAP = "150000"
 GLOBAL_HOURLY_CAP = "18750"
 GLOBAL_CAMPAIGN_CAP = "800000"
 STATS_CACHE_SECONDS = "20"
+NOINDEX = "true"
 
 [[env.staging.d1_databases]]
 binding = "DB"

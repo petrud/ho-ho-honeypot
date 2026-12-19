@@ -34,4 +34,12 @@ describe("static site lures", () => {
     );
     assert.match(wrangler, /\[env\.staging\.assets\][\s\S]*run_worker_first = true/);
   });
+
+  it("sets noindex only in the staging environment config", () => {
+    const productionVars = wrangler.split("[env.staging]")[0];
+    const stagingVars = wrangler.split("[env.staging.vars]")[1] || "";
+    assert.equal(productionVars.includes("NOINDEX"), false);
+    assert.equal(stagingVars.includes('NOINDEX = "true"'), true);
+    assert.equal(robots.includes("noindex"), false);
+  });
 });

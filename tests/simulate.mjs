@@ -26,6 +26,7 @@ async function hit(path, { ua, method = "GET", body, headers = {} } = {}) {
     status: response.status,
     ms: Date.now() - started,
     cpuHint: response.headers.get("x-chimney-cpu-window-ms"),
+    robotsTag: response.headers.get("x-robots-tag"),
     delayNote: path.startsWith("/chimney/") ? "includes 2–5 s delay" : "",
     text,
   };
@@ -78,6 +79,13 @@ async function main() {
   check("game page", game.status === 200 && game.text.includes("Down the Chimney"), `status ${game.status}`);
   check("chimney-hand font", font.status === 200, `status ${font.status}`);
   check("game image", image.status === 200, `status ${image.status}`);
+  if (base.includes("down-the-chimney-staging")) {
+    check(
+      "staging X-Robots-Tag noindex",
+      home.robotsTag === "noindex" && robots.robotsTag === "noindex",
+      `home ${home.robotsTag || "missing"}, robots ${robots.robotsTag || "missing"}`,
+    );
+  }
 
   console.log("crawler descending floors 1–12");
   let crawlerKey = null;
