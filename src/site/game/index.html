@@ -33,10 +33,16 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 .hand{font-family:var(--hand);}
 
 /* taped paper strips: the lives (top left) and the depth ruler (right) are little pieces of paper stuck on the page */
-#hats,#gauge{position:absolute; pointer-events:none; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; box-shadow:2px 3px 0 rgba(59,59,64,.2),0 0 0 1px rgba(59,59,64,.07); border-radius:3px 5px 2px 6px;}
-#hats::before,#gauge::before{content:""; position:absolute; top:-11px; left:50%; width:50px; height:20px; margin-left:-25px; transform:rotate(-4deg); background:rgba(236,219,150,.78); box-shadow:0 1px 0 rgba(59,59,64,.12); clip-path:polygon(0 8%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 8%,100% 92%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 92%);}
-#hats{top:20px; left:16px; display:flex; gap:8px; padding:14px 14px 9px; transform:rotate(-1.4deg);}
-#hats::before{left:26px; margin-left:0; transform:rotate(-7deg);}
+#hats,#gauge{position:absolute; pointer-events:none; isolation:isolate;}
+/* the paper strips: a hard shadow layer and a paper layer sit behind the content, both torn at the edges with the same mask; the tape is a real element on top */
+#hats::before,#gauge::before,#hats::after,#gauge::after{content:""; position:absolute; inset:0;}
+#hats::before,#gauge::before{z-index:-2; transform:translate(2px,3px); background:rgba(59,59,64,.2);}
+#hats::after,#gauge::after{z-index:-1; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px;}
+#hats::before,#hats::after{clip-path:var(--torn-1);} #gauge::before,#gauge::after{clip-path:var(--torn-2);}
+.tape{position:absolute; top:-11px; left:50%; width:50px; height:20px; margin-left:-25px; transform:rotate(-4deg); background:rgba(236,219,150,.78); box-shadow:0 1px 0 rgba(59,59,64,.12); clip-path:polygon(0 8%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 8%,100% 92%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 92%);}
+#hats{top:20px; left:16px; padding:14px 14px 9px; transform:rotate(-1.4deg);}
+#hatrow{display:flex; gap:8px;}
+#hats .tape{left:26px; margin-left:0; transform:rotate(-7deg);}
 /* losing a life: a red flash across the whole screen for 120 ms (centre 0.35, stronger red at the edges); with reduced motion just a soft red edge vignette for 200 ms */
 #flash{position:absolute; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at 50% 50%,rgba(226,40,50,.35) 0,rgba(226,40,50,.35) 35%,rgba(205,25,40,.62) 100%);}
 #flash.on{animation:flashRed .12s linear 1 both;}
@@ -85,7 +91,11 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 
 .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:64px 20px 20px; background:rgba(246,245,241,.74);}   /* light paper-coloured veil over the game */
 .overlay[hidden]{display:none;}
-.card{position:relative; background:var(--card); color:var(--graphite); border:2.5px solid var(--graphite); border-radius:255px 18px 225px 18px/18px 225px 18px 255px; padding:30px 30px 26px; max-width:430px; width:100%; box-shadow:7px 9px 0 rgba(59,59,64,.18);}
+.card{position:relative; isolation:isolate; color:var(--graphite); padding:34px 32px 30px; max-width:430px; width:100%;}   /* top and bottom are torn paper; the sides stay straight */
+.card::before,.card::after{content:""; position:absolute; inset:0;}
+.card::before{z-index:-2; transform:translate(7px,9px); background:rgba(59,59,64,.18);}
+.card::after{z-index:-1; background:var(--card); border-left:2.5px solid var(--graphite); border-right:2.5px solid var(--graphite);}
+#start .card::before,#start .card::after{clip-path:var(--torn-tb-1);} #over .card::before,#over .card::after{clip-path:var(--torn-tb-2);} #win .card::before,#win .card::after{clip-path:var(--torn-tb-3);}
 .scene{position:absolute; bottom:100%; left:6px; margin-bottom:6px; font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); transform:rotate(-2deg); transform-origin:left bottom; white-space:nowrap;}   /* one line, just above the card's top-left corner */
 .scene .short{display:none;}
 @media (max-width:480px){.scene .long{display:none;} .scene .short{display:inline;}}   /* the full label does not fit on one line on a phone */
@@ -108,9 +118,10 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
 <div id="game">
   <canvas id="cv" aria-label="Santa falling down a pencil-drawn chimney"></canvas>
 
-  <div id="hats" aria-label="Lives"></div>
+  <div id="hats" aria-label="Lives"><i class="tape"></i><div id="hatrow"></div></div>
 
   <div id="gauge" aria-hidden="true">
+    <i class="tape"></i>
     <div class="num" id="gnum">0<small> m</small></div>
     <div class="lvl" id="glvl">LEVEL 1</div>
     <div class="rl" id="grl"><svg id="gsvg"></svg><div class="fill" id="gfill"></div><div class="mark" id="gmark"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M4 22 Q9 4 26 5 Q18 10 25 22 Z" fill="#e2434b" stroke="#3b3b40" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="19" width="26" height="7" rx="3.5" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/><circle cx="27" cy="5.5" r="3.8" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/></svg></div></div>
@@ -129,7 +140,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <ul class="how">
         <li><b>Steer</b> with your mouse, your finger or the arrow keys.</li>
         <li><b>Boost</b> by clicking, pressing space or tapping the boost button. It lights Santa’s rocket and lifts him up and away from danger, then needs a few seconds to recharge.</li>
-        <li><b>Three hats</b> are three lives. Every bump costs one, and a cookie gives one back.</li>
+        <li><b>Three hats</b> are three lives. Every bump costs one, and a chill pill gives one back.</li>
         <li>It gets faster the deeper you go. Three bumps and he’s wrapped.</li>
       </ul>
       <button class="go" id="bStart">Start falling</button>
@@ -414,11 +425,24 @@ function buildGauge(){
   out+=pen('M'+(X-18)+' '+h+' l8 0',1.8,.9);
   $('gsvg').innerHTML=out;
 }
+/* three torn-paper edge masks, generated in code: a jagged edge 2 to 6 px deep. --torn-N tears all four sides (strips), --torn-tb-N only the top and bottom (cards) */
+function tornMasks(){
+  const root=document.documentElement.style;
+  [11,23,37].forEach((seed,i)=>{
+    const r=mulberry(seed), edge=()=>{const a=[]; let u=0; while(u<100){a.push([u,2+r()*4]); u+=2.2+r()*2.6;} a.push([100,2+r()*4]); return a;};   // [position %, depth px]
+    const T=edge(), B=edge(), L=edge(), Rt=edge();
+    const top=T.map(([u,d])=>u+'% '+d.toFixed(1)+'px'), bot=B.slice().reverse().map(([u,d])=>u+'% calc(100% - '+d.toFixed(1)+'px)');
+    const right=Rt.map(([u,d])=>'calc(100% - '+d.toFixed(1)+'px) '+u+'%'), left=L.slice().reverse().map(([u,d])=>d.toFixed(1)+'px '+u+'%');
+    root.setProperty('--torn-'+(i+1),'polygon('+top.concat(right,bot,left).join(',')+')');
+    root.setProperty('--torn-tb-'+(i+1),'polygon('+top.concat(bot).join(',')+')');
+  });
+}
+tornMasks();
 function renderHats(){
   const hat=A('hat')?'<span><img src="'+ART.hat.file+'" alt="" width="36" height="32"></span>':'<span><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M4 22 Q9 4 26 5 Q18 10 25 22 Z" fill="#e2434b" stroke="#3b3b40" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="19" width="26" height="7" rx="3.5" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/><circle cx="27" cy="5.5" r="3.8" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/></svg></span>';
-  $('hats').innerHTML=hat.repeat(3);
+  $('hatrow').innerHTML=hat.repeat(3);
   if(A('hat')&&!$('gmark').querySelector('img'))$('gmark').innerHTML='<img src="'+ART.hat.file+'" alt="">';
-  [...$('hats').children].forEach((s,i)=>s.classList.toggle('lost',i>=lives));
+  [...$('hatrow').children].forEach((s,i)=>s.classList.toggle('lost',i>=lives));
 }
 
 /* ---------- Obstacles & notes ---------- */

@@ -119,6 +119,11 @@ async function run(){
       ok('boost: pushes Santa up about 150 px, the world scrolls at about half speed, cooldown stays 4 s',rise>110*S&&rise<200*S&&sp<base*.62&&sp>base*.4&&cd>3.2&&cd<=4,'rise '+rise.toFixed(0)+' px (S='+S.toFixed(2)+'), speed '+sp.toFixed(0)+' of '+base.toFixed(0)+', cooldown '+cd.toFixed(2));
       ok('boost: start card and hint explain it ("boost to jump away from danger")',/away from danger/.test(document.getElementById('start').textContent)&&/boost to jump away from danger/.test(document.getElementById('hint').textContent)&&!/rocket helps/.test(document.getElementById('win').textContent),document.getElementById('hint').textContent);
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // torn paper edges: three generated masks, applied to the strips and (top and bottom) to the cards
+      const rs=getComputedStyle(document.documentElement); const m=[1,2,3].map(i=>rs.getPropertyValue('--torn-'+i)), tb=[1,2,3].map(i=>rs.getPropertyValue('--torn-tb-'+i));
+      const depths=m.concat(tb).map(x=>[...x.matchAll(/(?:^|,|\()(?:\d+(?:\.\d+)?%|calc\(100% - )?\s*(\d+\.\d)px/g)].map(a=>+a[1])).flat(); const lo=Math.min(...depths), hi=Math.max(...depths);
+      const clip=sel=>getComputedStyle(document.querySelector(sel),'::after').clipPath;
+      ok('torn edges: three masks, 2-6 px jagged, on the depth strip, the lives strip and all three cards',m.every(x=>x.startsWith('polygon('))&&new Set(m).size===3&&tb.every(x=>x.startsWith('polygon('))&&lo>=2&&hi<=6.01&&clip('#hats')!=='none'&&clip('#gauge')!=='none'&&clip('#start .card')!=='none'&&clip('#over .card')!=='none'&&clip('#win .card')!=='none',m.length+' masks, depth '+lo+'-'+hi+' px'); }
     { // life lost: red flash (120 ms), at most one per half second, bigger shake
       startGame(); obs=[]; nextY=cam+H+6000; invuln=0; const c0=flashCount, f=document.getElementById('flash'); lifeLostFx(); const c1=flashCount, on1=f.classList.contains('on'), sh=shake; lifeLostFx(); const c2=flashCount;
       t+=.6; lifeLostFx(); const c3=flashCount; const cs=getComputedStyle(f);
