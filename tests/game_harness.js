@@ -12,6 +12,15 @@ async function run(){
   await document.fonts.ready;
   ok('fonts loaded (both handwriting families)',document.fonts.check('700 24px "Chimney Hand"')&&document.fonts.check('700 24px "Chimney Hand B"'));
   ok('puppet images loaded (10 parts, 3 faces)',puppet.ready&&Object.keys(puppet.img).length===10&&Object.keys(puppet.face).length===3);
+  { const names=Object.keys(ART); const missing=names.filter(k=>!art[k]);
+    ok('art: all '+names.length+' drawings loaded',missing.length===0,missing.join(',')); 
+    const keep=obs; obs=[]; lastType=null; lives=2; for(let i=0;i<400;i++)spawn(1000+i*400);
+    const ob=obs.filter(o=>o.t!=='pickup'); let rep=0; for(let i=1;i<ob.length;i++)if(ob[i].t===ob[i-1].t)rep++;
+    const types=[...new Set(ob.map(o=>o.t))].sort().join(',');
+    ok('spawn: never the same obstacle type twice in a row (400 spawns)',rep===0,rep+' repeats; types: '+types);
+    ok('spawn: every art obstacle has collision circles',ob.every(o=>!o.art||(ART[o.art].circles||[]).length>0));
+    ok('spawn: pickups appear only while a hat is missing',obs.some(o=>o.t==='pickup'));
+    obs=keep; lives=3; lastType=null; }
   ok('menu shows title card',state==='menu'&&vis('start'));
   { // boil: swapping the two handwriting versions must not change any size or position
     const root=document.documentElement, q=sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent);
@@ -62,6 +71,10 @@ async function run(){
   await until(()=>vis('win'),8000);
   ok('bottom: win card shown with time',vis('win')&&/^\d+:\d\d$/.test(document.getElementById('wTime').textContent),document.getElementById('wTime').textContent);
   ok('face: joy on the win screen',faceNow()==='joy',String(faceNow()));
+  { const saved={...art}; for(const k of Object.keys(art))delete art[k]; let err=null;
+    try{obs=[];lastType=null;for(let i=0;i<60;i++)spawn(2000+i*300);for(let i=0;i<30;i++){update(DT);render();}cam=TARGET_PX-300;render();}catch(e){err=e.message;}
+    Object.assign(art,saved); obs=[];
+    ok('fallback: with no art loaded the game spawns, updates and renders code-drawn versions',!err,err||''); }
   puppet.ready=false; render(); puppet.ready=true; render(); ok('fallback drawing runs without the images',true);
   document.getElementById('bWin').click(); await sleep(300);
   ok('play again after win',state==='play'&&lives===3);

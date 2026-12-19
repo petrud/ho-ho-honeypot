@@ -4,3 +4,5 @@ node_modules/
 .wrangler/
 .dev.vars
 .mf/
+assets/processed/art/*.png
+!assets/processed/art/_preview_objects.png
