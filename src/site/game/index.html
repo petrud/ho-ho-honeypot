@@ -391,7 +391,7 @@ const DOODLES=['doodle_star','doodle_ring','doodle_spiral','doodle_cross','doodl
 try{best=parseInt(localStorage.getItem('chimney-best')||'0',10)||0;}catch(e){best=0;}
 
 function reset(){
-  curLevel=0; bannerT=0; chillT=0;
+  curLevel=0; bannerT=0; chillT=0; pops=[];
   lastType=null;lastNote='';doodles=[];nextDoodleY=H*.5;faceT=0;cam=0;lives=3;invuln=0;shake=0;obs=[];notes=[];parts=[];msIdx=0;landT=0;boostT=0;boostCD=0;runT=0;speed=200;
   nextY=1000; nextNoteY=H*0.9; tx=W/2; ty=H*.32;
   initSanta(W/2,H*.3); renderHats();
@@ -605,6 +605,19 @@ function endGame(){
 }
 function winGame(){state='won';sfx.win();cv.style.cursor='';$('boost').classList.remove('on');best=TARGET_M;try{localStorage.setItem('chimney-best',String(best));}catch(e){} const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
+/* floating words: "+1 UP" (or "CHILL" at full lives) pops in at Santa, rises and fades over 1 s */
+let pops=[];
+const POP_LIFE=1;
+function popText(text){ const c=pts[1]; pops.push({text,x:c.x,y:c.y+cam-50*S*SK,t:0}); if(pops.length>6)pops.shift(); }
+function drawPops(){
+  for(const p of pops){
+    const k=p.t/POP_LIFE, e=reduce?1:(k<.25?(()=>{const u=k/.25,c1=2.2;return 1+(c1+1)*Math.pow(u-1,3)+c1*Math.pow(u-1,2);})():1);   // bounce: overshoots, then settles
+    const sc=reduce?1:(k<.25?Math.max(.01,e):1), rise=reduce?0:70*S*(1-Math.pow(1-k,2)), a=k<.5?1:1-(k-.5)/.5, fs=Math.max(30,50*S);
+    ctx.save(); ctx.globalAlpha=Math.max(0,a); ctx.translate(p.x,p.y-cam-rise); ctx.rotate(-.06); ctx.scale(sc,sc);
+    ctx.font=HAND(fs); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round'; ctx.lineWidth=7*S; ctx.strokeStyle='rgba(255,253,248,.9)'; ctx.strokeText(p.text,0,0);   // a paper-white halo so it reads on any wall
+    ctx.fillStyle=MGREEN; ctx.fillText(p.text,0,0); ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillText(p.text,-1.5,-1.5); ctx.restore();
+  }
+}
 let lastFlashT=-9, flashCount=0;
 function lifeLostFx(){
   shake=Math.max(shake,reduce?0:22);                                     // a bigger shake (none with reduced motion)
@@ -704,7 +717,7 @@ function update(dt){
     doodles=doodles.filter(d=>d.y-cam>-160);
     for(const o of obs){
       if(o.t!=='pickup'||o.dead)continue; const ag=artGeo(o); if(!ag||ag.cy>H+200||ag.cy<-200)continue;
-      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();chillT=3;if(lives<3){lives++;renderHats();}burst(ag.cx,ag.cy,[MGOLD,'#ffffff',MBROWN]);break;}}
+      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();chillT=3;const full=lives>=3;if(!full){lives++;renderHats();}burst(ag.cx,ag.cy,[MGREEN,MYELLOW,MRED,MBLUE,'#ffffff']);popText(full?'CHILL':'+1 UP');break;}}
     }
     if(invuln>0)invuln-=dt;
     else{
@@ -736,6 +749,7 @@ function update(dt){
   }
   if(state==='landing'){landT+=dt;if(landT>1.8)winGame();}
   if(shake>0)shake=Math.max(0,shake-40*dt);
+  if(pops.length){for(const p of pops)p.t+=dt; pops=pops.filter(p=>p.t<POP_LIFE);}
   if(hintT>0){hintT-=dt;if(hintT<=0)$('hint').classList.remove('show');}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show');}
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.fire)p.vy+=500*dt;p.life-=dt;p.rot+=dt*6;}
@@ -1279,7 +1293,7 @@ function render(){
     ctx.restore();
     }
   }
-  drawSantaAll();
+  drawSantaAll(); drawPops();
   if(boostT>0&&state==='play'){ctx.save();ctx.font=HAND(Math.max(22,30*S));ctx.fillStyle=PENCIL_RED;ctx.translate(pts[1].x+44*S*SK,pts[1].y-46*S*SK);ctx.rotate(-.18);ctx.fillText('whoosh!!',0,0);ctx.restore();}
 
   ctx.save(); ctx.globalCompositeOperation='multiply';

@@ -108,6 +108,11 @@ async function run(){
       }
       ok('hits: the obstacle stays in the world after a hit and one obstacle costs exactly one life (all types)',res.every(x=>/:ok$/.test(x)),res.join(' '));
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // pill feedback: "+1 UP" (CHILL at 3 lives) in marker green, 1 s
+      const grab=l=>{startGame(); obs=[]; nextY=cam+H+6000; cam=150*PPM; lives=l; renderHats(); const p=pts[1]; obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'pill',seed:seedN++}); invuln=1e9; update(DT); const q=pops.slice(); for(let k=0;k<5;k++){update(DT);render();} return q;};
+      const a=grab(2), b=grab(3), pA=a[0], pB=b[0]; const alive=pops.length; for(let k=0;k<Math.round(1.1/DT);k++){update(DT);} 
+      ok('pill feedback: "+1 UP" with 2 lives, "CHILL" at 3, hand font in marker green, gone after 1 s',a.length===1&&pA.text==='+1 UP'&&b.length===1&&pB.text==='CHILL'&&alive===1&&pops.length===0&&MGREEN==='#57a06f',(pA&&pA.text)+' / '+(pB&&pB.text)+' live '+alive+' after '+pops.length);
+      startGame(); obs=[]; nextY=cam+H+6000; }
     { // life lost: red flash (120 ms), at most one per half second, bigger shake
       startGame(); obs=[]; nextY=cam+H+6000; invuln=0; const c0=flashCount, f=document.getElementById('flash'); lifeLostFx(); const c1=flashCount, on1=f.classList.contains('on'), sh=shake; lifeLostFx(); const c2=flashCount;
       t+=.6; lifeLostFx(); const c3=flashCount; const cs=getComputedStyle(f);
