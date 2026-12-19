@@ -113,7 +113,8 @@ function layout(){
   const cv = $('embers'), d = Math.min(devicePixelRatio || 1, 2); cv.width = W*d; cv.height = H*d; ectx.setTransform(d,0,0,d,0,0);
   place();
 }
-let bgJit = [0,0], flare = 1;
+let bgJit = [0,0], flare = 1, T = 0, scream = 0;
+const headImg = $('headImg'), logoImg = $('logoImg'); logoImg.style.transformOrigin = '50% 0';
 function place(){
   const P = CONFIG.PARALLAX, px = par.x*P.px, py = par.y*P.px;
   world.style.transform = `translate(${W/2 - sB*1.02*DW/2 + px*P.bg + bgJit[0]}px,${H - sB*1.02*DH + 4 + py*P.bg + bgJit[1]}px) scale(${sB*1.02})`;
@@ -121,6 +122,10 @@ function place(){
   const ax = DW/2, ay = L.logo.midBottom;                               // the logo shrinks towards the spot where the hat overlaps it
   logoEl.style.translate = `${cx + px*P.logo + sC*ax*(1-logoK)}px ${cy + py*P.logo + sC*ay*(1-logoK)}px`; logoEl.style.scale = sC*logoK;
   headEl.style.translate = `${cx + px*P.head}px ${cy + py*P.head}px`; headEl.style.scale = sC;
+  if (reduce) return;
+  const k = 1.5*(1 + scream*2)/sC;                                     // trembles ±1.5 px, more while screaming; breathes 2%; leans up to 6° to the cursor
+  headImg.style.transform = `translate(${rr(-k,k)}px,${rr(-k,k)}px) rotate(${-par.x*6}deg) scale(${1 + .02*Math.sin(T*2.2) + scream*.03})`;
+  logoImg.style.transform = `translateY(${-6*Math.max(0, scream - .7)/.3/(sC*logoK)}px) rotate(${.5*Math.sin(T*.7)}deg)`;   // sways ±0.5°, jolts up 6 px on a click
 }
 
 /* ---------- stop-motion fire: swaps, jitter, one shared flicker value for flames and light ---------- */
@@ -169,6 +174,7 @@ function frame(now){
   tP += dt; if (tP >= 1/CONFIG.PENCIL_SWAPS){ tP = 0; bgJit = [Math.round(rr(-1,1)), Math.round(rr(-1,1))]; }
   par.x += (tpar.x - par.x)*Math.min(1, dt*6); par.y += (tpar.y - par.y)*Math.min(1, dt*6);
   if (flare > 1) flare = Math.max(1, flare - dt*.35);
+  T += dt; scream = Math.max(0, scream - dt);
   place(); drawEmbers(dt);
 }
 addEventListener('pointermove', e => { tpar.x = (e.clientX/W - .5)*-2; tpar.y = (e.clientY/H - .5)*-2; });
@@ -177,7 +183,7 @@ addEventListener('resize', layout);
 /* ---------- interaction ---------- */
 root.addEventListener('click', e => {
   if (e.target.closest('#ui') || started || reduce) return;
-  flare = 1.35; for (let i = 0; i < 24; i++) spawn(true);                   // flame flare and an ember burst
+  flare = 1.35; scream = 1; for (let i = 0; i < 24; i++) spawn(true);                   // flame flare and an ember burst
 });
 let started = false;
 $('bStart').addEventListener('click', () => {
