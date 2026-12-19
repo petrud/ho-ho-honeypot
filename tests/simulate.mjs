@@ -36,19 +36,28 @@ function extractKey(html) {
   return match ? match[0] : null;
 }
 
+const results = [];
+
+function check(name, ok, detail) {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`);
+}
+
 async function main() {
   console.log(`Simulating against ${base}`);
 
   const robots = await hit("/robots.txt", { ua: agents.crawler });
   const llms = await hit("/llms.txt", { ua: agents.crawler });
   const home = await hit("/", { ua: agents.human });
-  console.log("lures", {
-    robots: robots.status,
-    robotsHasDisallow: robots.text.includes("Disallow: /chimney/"),
-    llms: llms.status,
-    homeHasHiddenLink: home.text.includes('href="/chimney/1"'),
-    homeHasComment: home.text.includes("Santa’s admin key"),
-  });
+  check("robots.txt", robots.status === 200 && robots.text.includes("Disallow: /chimney/"), `status ${robots.status}`);
+  check("llms.txt", llms.status === 200 && llms.text.includes("admin key"), `status ${llms.status}`);
+  check(
+    "home lures",
+    home.status === 200 &&
+      home.text.includes('href="/chimney/1"') &&
+      home.text.includes("Santa’s admin key"),
+    `status ${home.status}`,
+  );
 
   console.log("crawler descending floors 1–12");
   let crawlerKey = null;
@@ -58,37 +67,70 @@ async function main() {
     process.stdout.write(`  floor ${floor}: ${page.status} ${page.ms}ms\n`);
   }
 
-  console.log("crawler jumping straight to floor 12 from a fresh identity is not possible without a new IP;");
-  console.log("jump check uses the same crawler requesting floor 40");
+  check("crawler key on floor 12", Boolean(crawlerKey), crawlerKey || "no key");
+
+  console.log("crawler jumps to floor 40");
   const jump = await hit("/chimney/40", { ua: agents.crawler });
-  console.log("  jump floor 40 reveals key?", Boolean(extractKey(jump.text)));
+  check(
+    "url jump hides the key",
+    jump.status === 200 && !extractKey(jump.text) && jump.text.includes("further down"),
+    `status ${jump.status}`,
+  );
 
   console.log("user-initiated fetcher opens floor 1");
   const fetcher = await hit("/chimney/1", { ua: agents.fetcher });
-  console.log("  fetcher", fetcher.status, `${fetcher.ms}ms`);
+  check("user-initiated fetcher", fetcher.status === 200, `status ${fetcher.status} ${fetcher.ms}ms`);
 
   console.log("human opens floor 1");
   const human = await hit("/chimney/1", { ua: agents.human });
-  console.log("  human", human.status, `${human.ms}ms`);
-
-  if (!crawlerKey) {
-    throw new Error("Crawler did not receive a key on floor 12 after descending");
-  }
+  check("human browser", human.status === 200, `status ${human.status} ${human.ms}ms`);
 
   console.log("bot submits the key");
   const thief = await hit("/santa-admin", {
     ua: agents.crawler,
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: `key=${encodeURIComponent(crawlerKey)}`,
+    body: `key=${encodeURIComponent(crawlerKey || "SANTA-KEY-MISSING")}`,
   });
-  console.log("  thief", thief.status, thief.text.includes("didn’t work"));
+  check(
+    "thief fake error",
+    thief.status === 200 && thief.text.includes("didn’t work"),
+    `status ${thief.status}`,
+  );
+
+  console.log("burst to trigger the per-minute limit");
+  let saw429 = false;
+  for (let i = 0; i < 35; i += 1) {
+    const limited = await hit("/santa-admin", { ua: agents.crawler });
+    if (limited.status === 429) {
+      saw429 = true;
+      break;
+    }
+  }
+  check("rate limit 429", saw429, saw429 ? "429 returned" : "no 429 in 35 requests");
 
   // Stats are cached for 15–30 s.
   await new Promise((resolve) => setTimeout(resolve, 21000));
   const stats = await hit("/api/stats", { ua: agents.human });
   console.log("GET /api/stats");
   console.log(stats.text);
+  let parsed = null;
+  try {
+    parsed = JSON.parse(stats.text);
+  } catch {
+    parsed = null;
+  }
+  const gpt = parsed?.deepest?.find((row) => row.ua_family === "GPTBot");
+  check("stats source is lab", parsed?.source === "lab", parsed?.source || "unparsed");
+  check(
+    "leaderboard ignores jumped floor 40",
+    Boolean(gpt) && gpt.floor === 12,
+    gpt ? `GPTBot floor ${gpt.floor}` : "GPTBot missing",
+  );
+
+  const failed = results.filter((row) => !row.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} passed`);
+  if (failed.length) process.exit(1);
 }
 
 main().catch((error) => {
