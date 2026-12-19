@@ -1,14 +1,14 @@
 # 02: Creative vision
 
 ## The feeling
-We are inside an animation studio's pre-production: a storyboard on the desk, in the middle of the creative process. A professional illustrator drew the world in pencil, coloured the props with quick marker, and scribbled production notes in the margins. Into that drawn world drops one real, photographed Santa, flopping like a paper puppet.
+We are inside an animation studio's pre-production: a storyboard on the desk, in the middle of the creative process. A professional illustrator drew the world in pencil, coloured the props with quick marker, and scribbled production notes in the margins. Into that drawn world drops one glossy latex 3D Santa, flopping like a ragdoll.
 
 ## Three visual layers (each has a job)
 | Layer | Look | Job |
 |---|---|---|
 | Pencil world | Graphite on white paper, boiling lines | Background. Harmless. Never coloured |
 | Marker props | Pencil outline plus quick marker colour that slightly misses the lines | Obstacles. **Colour means danger** |
-| Photo Santa | Photographic cut-out with a soft paper-cut drop shadow | The hero. The only "real" thing on screen |
+| Latex Santa | Glossy 3D latex figure (three.js) | The hero. The only 3D thing on screen |
 
 Never blur these layers. If a background element gets colour, players will try to dodge it.
 
@@ -34,8 +34,8 @@ Marker colours are blended with **multiply** over paper, so they look translucen
 - **Motion that answers the player:** hit shake, confetti bursts, rocket flames. No decorative animation for its own sake.
 
 ## Typography
-- **Handwriting (Caveat, or the owner's own handwriting font if delivered):** production notes, headlines, scene labels, numbers on the depth ruler, buttons.
-- **Nunito Sans:** body text in cards and tips, for readability.
+- **Handwriting (chimney-hand):** production notes, headlines, scene labels, numbers on the depth ruler, buttons. Use Nunito Sans for any of this text under 20 px.
+- **Nunito Sans:** body text in cards and tips, for readability, and any text under 20 px.
 - No text is ever baked into background art (it would repeat and cannot change).
 
 ## Production notes (annotations)
@@ -51,9 +51,9 @@ Marker colours are blended with **multiply** over paper, so they look translucen
 - Cards have hand-drawn borders and an offset pencil shadow.
 
 ## Santa
-- A real person in a real velvet suit, photographed straight-on in a neutral star pose, cut into body parts (see `docs/05`).
+- A glossy latex 3D Santa (three.js).
 - Four swappable faces: calm, panic (on hit), dizzy (low lives), joy (win).
-- Ragdoll physics animates the parts. The stiffness of photo limbs on loose joints is part of the joke.
+- Ragdoll physics animates the figure. Loose joints on a glossy latex body are part of the joke.
 - During a boost: a marker-drawn rocket on his back, flames trailing upward, "whoosh!!" in red pencil.
 
 ## Voice

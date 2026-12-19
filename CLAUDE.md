@@ -32,11 +32,13 @@ The goal is press coverage (Wired, Mashable and similar) with a story that is fu
 3. Integrate art as files arrive (backgrounds, then objects, then Santa).
 4. Open-source packaging.
 
-## Proposed stack (confirm hosting and domain with the Valtech owner before any deploy)
-- Cloudflare Workers for the trap, API and static site; D1 or a Durable Object for counters.
-- Game: vanilla JavaScript and Canvas 2D. No framework.
+## Stack
+- Cloudflare Workers for the trap and API; Pages for the site; D1 plus a Durable Object for counters.
+- Game: vanilla JavaScript and Canvas 2D for the world; three.js for the glossy latex 3D Santa.
+- Handwriting: chimney-hand font (Nunito Sans under 20 px).
 - Asset processing: Python 3 with Pillow, scripts in `tools/`.
 - Check current platform limits and pricing yourself; do not assume them.
+- Confirm the production domain with the Valtech owner before any production deploy.
 
 ## Target repo structure
 ```
