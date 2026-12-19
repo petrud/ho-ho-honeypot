@@ -97,6 +97,14 @@ async function run(){
         worst=Math.min(worst,free/(80*S*SK)); obs.length=0; }
       ok('spacing: every obstacle leaves a gap of at least 2.5x Santa\'s width (600 spawns)',worst>=2.49,'smallest gap '+worst.toFixed(2)+'x');
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // levels: names, unlocks, banner for 2 s, label next to the ruler
+      ok('levels: 1 to 12 every 100 m, then FINAL STRETCH from 1,200 m',levelName(levelNo(0))==='LEVEL 1'&&levelName(levelNo(99))==='LEVEL 1'&&levelName(levelNo(100))==='LEVEL 2'&&levelName(levelNo(1199))==='LEVEL 12'&&levelName(levelNo(1200))==='FINAL STRETCH'&&levelName(levelNo(1225))==='FINAL STRETCH');
+      const kinds=lv=>{lastType=null; const set=new Set(); for(let i=0;i<300;i++){set.add(spawnTable(lv).map(a=>a[0]).join()); } return [...new Set([].concat(...[...set].map(x=>x.split(','))))].sort().join('+');};
+      const k1=kinds(1),k2=kinds(2),k3=kinds(3),k4=kinds(4);
+      ok('levels: levels 1 to 4 each add one obstacle type',k1==='ball+gift'&&k2==='ball+cane+gift'&&k3==='ball+cane+gift+tree'&&k4==='ball+cane+gift+reindeer+tree',[k1,k2,k3,k4].join(' | '));
+      startGame(); obs=[]; nextY=cam+H+6000; update(DT); const b0=bannerT>1.9&&bannerText==='LEVEL 1'; cam=2*100*PPM+10; update(DT); const b3=bannerText==='LEVEL 3'&&bannerT>1.9&&document.getElementById('glvl').textContent==='LEVEL 3';
+      for(let k=0;k<Math.round(2.1/DT);k++){invuln=1e9;update(DT);} ok('levels: the banner shows LEVEL N for 2 s, the ruler label follows',b0&&b3&&bannerT<=0,bannerText+' '+bannerT.toFixed(2));
+      startGame(); obs=[]; nextY=cam+H+6000; }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){
       startGame(); obs=[]; nextY=cam+H+6000; let worst=0, frames=0;
