@@ -128,7 +128,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <p>Santa’s lost his grip. Steer him past presents, trees, reindeer and candy canes, all the way to the hearth 1,225 metres down.</p>
       <ul class="how">
         <li><b>Steer</b> with your mouse, your finger or the arrow keys.</li>
-        <li><b>Boost</b> by clicking, pressing space or tapping the boost button. It lights Santa’s rocket, then needs a few seconds to recharge.</li>
+        <li><b>Boost</b> by clicking, pressing space or tapping the boost button. It lights Santa’s rocket and lifts him up and away from danger, then needs a few seconds to recharge.</li>
         <li><b>Three hats</b> are three lives. Every bump costs one, and a cookie gives one back.</li>
         <li>It gets faster the deeper you go. Three bumps and he’s wrapped.</li>
       </ul>
@@ -154,7 +154,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <div class="scene">Sc. 5: final shot</div>
       <h2>Touchdown at the hearth</h2>
       <p class="stat" id="wTime">0:00</p>
-      <p class="small">your time to the hearth (the rocket helps)</p>
+      <p class="small">your time to the hearth</p>
       <p>You found Santa’s key 1,225 metres down. The AI bots chasing it never will: their chimney has no bottom.</p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="wTip"></p>
@@ -382,7 +382,7 @@ function initSanta(cx,cy){
 const HIT=[[0,12],[1,16],[2,14],[4,7],[6,7],[8,8],[10,8]];
 
 /* ---------- State ---------- */
-let boostPv=-1,boostRd=null,paused=false,state='menu',t=0,cam=0,lives=3,invuln=0,shake=0,obs=[],notes=[],parts=[],motes=[],nextY=0,nextNoteY=0,noteIdx=0,msIdx=0,landT=0,seedN=1;
+let boostLift=0,boostPv=-1,boostRd=null,paused=false,state='menu',t=0,cam=0,lives=3,invuln=0,shake=0,obs=[],notes=[],parts=[],motes=[],nextY=0,nextNoteY=0,noteIdx=0,msIdx=0,landT=0,seedN=1;
 let faceT=0, lastType=null, lastNote='', doodles=[], nextDoodleY=0, lastDoodle='';
 let chillT=0,curLevel=0,bannerT=0,bannerText='',tx=0,ty=0,best=0,lastDepthShown=-1,hintT=0,toastT=0;
 let boostT=0,boostCD=0,runT=0,speed=200;
@@ -391,7 +391,7 @@ const DOODLES=['doodle_star','doodle_ring','doodle_spiral','doodle_cross','doodl
 try{best=parseInt(localStorage.getItem('chimney-best')||'0',10)||0;}catch(e){best=0;}
 
 function reset(){
-  curLevel=0; bannerT=0; chillT=0; pops=[];
+  curLevel=0; bannerT=0; chillT=0; pops=[]; boostLift=0;
   lastType=null;lastNote='';doodles=[];nextDoodleY=H*.5;faceT=0;cam=0;lives=3;invuln=0;shake=0;obs=[];notes=[];parts=[];msIdx=0;landT=0;boostT=0;boostCD=0;runT=0;speed=200;
   nextY=1000; nextNoteY=H*0.9; tx=W/2; ty=H*.32;
   initSanta(W/2,H*.3); renderHats();
@@ -593,7 +593,7 @@ const muteBtn=$('mute');
 function paintMute(){const m=sfx.muted; muteBtn.setAttribute('aria-pressed',String(m)); muteBtn.setAttribute('aria-label',m?'Sound is off. Press to turn it on':'Sound is on. Press to mute');}
 muteBtn.addEventListener('click',()=>{sfx.setMuted(!sfx.muted); paintMute();}); paintMute();
 document.addEventListener('visibilitychange',()=>{const c=sfx.ctx; if(!c)return; if(document.hidden)c.suspend(); else if(state==='play'||state==='menu')c.resume();});
-function startGame(){sfx.start();reset();state='play';show(null);cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost with the button':'steer with mouse or arrows, boost with space';$('hint').classList.add('show');$('boost').classList.add('on');}
+function startGame(){sfx.start();reset();state='play';show(null);cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost to jump away from danger':'steer with mouse or arrows, boost to jump away from danger';$('hint').classList.add('show');$('boost').classList.add('on');}
 function endGame(){
   state='over'; sfx.wind(0); sfx.over(); cv.style.cursor=''; $('boost').classList.remove('on');
   const d=Math.floor(cam/PPM);
@@ -625,12 +625,12 @@ function lifeLostFx(){
   const f=$('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
 $('flash').addEventListener('animationend',()=>$('flash').classList.remove('on'));
-function boost(){if(state!=='play'||boostCD>0)return; sfx.boost(); boostT=1.1; boostCD=4; shake=Math.max(shake,6);}
+function boost(){if(state!=='play'||boostCD>0)return; sfx.boost(); boostT=1.1; boostCD=4; shake=Math.max(shake,reduce?0:6);}
 function flame(){
   if(parts.length>360)return;
   const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
-  const x=ch.x-uy*16*S*SK-ux*40*S*SK, y=ch.y+ux*16*S*SK-uy*40*S*SK;
-  parts.push({x:x+(rand()-.5)*6*S,y:y+cam,vx:(rand()-.5)*60-ux*120,vy:-uy*160-60-rand()*80,life:.35+rand()*.25,c:pick([MORANGE,MYELLOW,MRED]),s:(9+rand()*9)*S,fire:true,rot:0});
+  const x=ch.x-uy*16*S*SK+ux*62*S*SK, y=ch.y+ux*16*S*SK+uy*62*S*SK;   // the nozzle is below his back, the flame points down
+  parts.push({x:x+(rand()-.5)*6*S,y:y+cam,vx:(rand()-.5)*60+ux*120,vy:uy*160+120+rand()*80,life:.35+rand()*.25,c:pick([MORANGE,MYELLOW,MRED]),s:(9+rand()*9)*S,fire:true,rot:0});
 }
 $('boost').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();boost();});
 
@@ -649,7 +649,7 @@ function physics(dt){
   for(let i=0;i<pts.length;i++){
     const p=pts[i]; let ax=0,ay=0;
     if(falling)ay=1700;
-    else if(i===1){ax=(tx-p.x)*95;ay=(ty-p.y)*95;}
+    else if(i===1){ax=(tx-p.x)*95;ay=(ty-boostLift-p.y)*95;}                 // boost: the target rises, so Santa is pushed up the screen
     else if(i===0){ax=(pts[1].x-p.x)*110;ay=(pts[1].y-24*S*SK-p.y)*110;}      // stronger head and pelvis springs keep him upright
     else if(i===2){ax=(pts[1].x-p.x)*110;ay=(pts[1].y+34*S*SK-p.y)*110;}
     else if(i===4||i===6){ay=-320;ax=Math.sin(t*7+i*1.9)*150;}
@@ -697,7 +697,8 @@ function update(dt){
     if(boostCD>0)boostCD-=dt;
     if(boostT>0){boostT-=dt; flame(); if(!A('flames'))flame();}
     if(chillT>0)chillT-=dt;
-    const goal=base*(boostT>0?1.9:1)*(chillT>0?.8:1);          // chill pill: 20% slower
+    boostLift+=((boostT>0?150*S:0)-boostLift)*Math.min(1,dt*(boostT>0?9:5));      // rises about 150 px on screen while boosting, settles back afterwards
+    const goal=base*(boostT>0?.5:1)*(chillT>0?.8:1);          // the world scrolls at half speed while boosting          // chill pill: 20% slower
     speed+=(goal-speed)*Math.min(1,dt*(boostT>0?8:3));
     cam+=speed*dt; sfx.wind(speed,boostT>0);
     while(nextY<cam+H+220&&nextY<TARGET_PX+H*.15){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(pr,levelNo(nextY/PPM));}
@@ -1271,15 +1272,15 @@ function render(){
   if(boostT>0&&state==='play'){
     const ch=pts[1],pe=pts[2],L=Math.hypot(pe.x-ch.x,pe.y-ch.y)||1,ux=(pe.x-ch.x)/L,uy=(pe.y-ch.y)/L;
     if(A('rocket')&&A('flames')){
-      // rocket behind Santa (nozzle up), flame frames from the sheet trailing upward; the frame changes 8 times a second
+      // rocket on Santa's back (nozzle down), flame frames from the sheet pointing down; the frame changes 8 times a second
       const rh=104*S*SK, rw=rh*ART.rocket.w/ART.rocket.h, fr=reduce?1:Math.floor(t*8)%ART.flames.frames, fd=ART.flames, fh=(78+Math.sin(t*40)*10)*S*SK, fw=fh*fd.frame_w/fd.h;
-      ctx.save(); ctx.translate(ch.x-uy*30*S*SK,ch.y+ux*30*S*SK); ctx.rotate(Math.atan2(uy,ux)-Math.PI/2+.12);
+      ctx.save(); ctx.translate(ch.x-uy*30*S*SK,ch.y+ux*30*S*SK); ctx.rotate(Math.atan2(uy,ux)+Math.PI/2-.12);   // rocket on his back with the nozzle down, flame pointing down
       ctx.drawImage(A('flames'),fr*fd.frame_w,0,fd.frame_w,fd.h,-fw/2,-rh/2-fh*.92,fw,fh);
       ctx.drawImage(A('rocket'),-rw/2,-rh/2,rw,rh);
       ctx.restore();
     } else {
     const r=mulberry(321+boilK), bw=14*S;
-    ctx.save(); ctx.translate(ch.x-uy*16*S,ch.y+ux*16*S); ctx.rotate(Math.atan2(uy,ux)-Math.PI/2);
+    ctx.save(); ctx.translate(ch.x-uy*16*S,ch.y+ux*16*S); ctx.rotate(Math.atan2(uy,ux)+Math.PI/2);
     const fl=(42+Math.sin(t*40)*10)*S;
     const tongue=(w,len)=>()=>{ctx.beginPath();ctx.moveTo(-w,-34*S);ctx.quadraticCurveTo(-w*.6,-34*S-len*.6,0,-34*S-len);ctx.quadraticCurveTo(w*.6,-34*S-len*.6,w,-34*S);ctx.closePath();};
     marker(ctx,tongue(bw*.7,fl),MORANGE,r,-bw,-34*S-fl,bw*2,fl,.9);

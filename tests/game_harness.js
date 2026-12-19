@@ -113,6 +113,12 @@ async function run(){
       const a=grab(2), b=grab(3), pA=a[0], pB=b[0]; const alive=pops.length; for(let k=0;k<Math.round(1.1/DT);k++){update(DT);} 
       ok('pill feedback: "+1 UP" with 2 lives, "CHILL" at 3, hand font in marker green, gone after 1 s',a.length===1&&pA.text==='+1 UP'&&b.length===1&&pB.text==='CHILL'&&alive===1&&pops.length===0&&MGREEN==='#57a06f',(pA&&pA.text)+' / '+(pB&&pB.text)+' live '+alive+' after '+pops.length);
       startGame(); obs=[]; nextY=cam+H+6000; }
+    { // boost: lifts Santa about 150 px up the screen, world at about half speed, 4 s cooldown, hint and card say so
+      startGame(); obs=[]; nextY=cam+H+6000; cam=300*PPM; invuln=1e9; tx=W/2; ty=H*.4; boostCD=0; for(let k=0;k<90;k++)update(DT);
+      const y0=pts[1].y, base=fallSpeed(cam/PPM), s0=speed; boost(); let ymin=1e9; for(let k=0;k<Math.round(.7/DT);k++){invuln=1e9;update(DT); ymin=Math.min(ymin,pts[1].y);} const sp=speed, rise=y0-ymin, cd=boostCD;
+      ok('boost: pushes Santa up about 150 px, the world scrolls at about half speed, cooldown stays 4 s',rise>110*S&&rise<200*S&&sp<base*.62&&sp>base*.4&&cd>3.2&&cd<=4,'rise '+rise.toFixed(0)+' px (S='+S.toFixed(2)+'), speed '+sp.toFixed(0)+' of '+base.toFixed(0)+', cooldown '+cd.toFixed(2));
+      ok('boost: start card and hint explain it ("boost to jump away from danger")',/away from danger/.test(document.getElementById('start').textContent)&&/boost to jump away from danger/.test(document.getElementById('hint').textContent)&&!/rocket helps/.test(document.getElementById('win').textContent),document.getElementById('hint').textContent);
+      startGame(); obs=[]; nextY=cam+H+6000; }
     { // life lost: red flash (120 ms), at most one per half second, bigger shake
       startGame(); obs=[]; nextY=cam+H+6000; invuln=0; const c0=flashCount, f=document.getElementById('flash'); lifeLostFx(); const c1=flashCount, on1=f.classList.contains('on'), sh=shake; lifeLostFx(); const c2=flashCount;
       t+=.6; lifeLostFx(); const c3=flashCount; const cs=getComputedStyle(f);
