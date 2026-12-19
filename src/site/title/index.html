@@ -30,18 +30,31 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 #title.gone .flame{opacity:0;}
 #title.gone #flames{transition:transform .6s ease-in;}
 #title.gone #cam{transform:translateY(60vh);}
-#title.gone #ui,#title.gone #scene{opacity:0; pointer-events:none;}
+#title.gone #bStart,#title.gone #strip,#title.gone #how,#title.gone #scene{opacity:0; pointer-events:none;}
 
 #scene{position:absolute; top:16px; left:16px; font:700 22px/1 var(--hand); color:var(--redpencil); transform:rotate(-2deg); transform-origin:left top; white-space:nowrap; pointer-events:none; text-shadow:0 0 6px var(--paper),0 0 3px var(--paper); transition:opacity .3s;}
-#ui{position:absolute; width:300px; height:176px; text-align:center; transition:opacity .3s;}
-#ui .go{appearance:none; display:block; width:280px; height:54px; white-space:nowrap; margin:0 auto; border:2.5px solid var(--graphite); border-radius:22px 8px 20px 9px; background:var(--marker); color:#fff; font:700 25px/1 var(--hand); padding:0 0 3px; cursor:pointer; box-shadow:3px 4px 0 var(--graphite);}
-#ui .go:active{box-shadow:1px 1px 0 var(--graphite); translate:2px 3px;}
-#ui .go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
-#ui p{margin:0; text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 10px #fff;}
-#tag{position:absolute; left:0; top:68px; width:300px; height:48px; font:400 16px/24px var(--small);}
-#count{position:absolute; left:0; top:126px; width:300px; height:50px; font:700 22px/25px var(--hand); color:var(--redpencil);}
+
+/* taped, torn-paper label. Position is set once per layout, from the head's rest pose. */
+#bStart{appearance:none; position:absolute; z-index:3; width:248px; height:52px; min-width:48px; min-height:48px; margin:0; padding:0 22px 2px; border:0; cursor:pointer;
+  background:#f4efe4; color:var(--graphite); font:700 22px/1 var(--hand); white-space:nowrap; overflow:visible;
+  clip-path:polygon(2% 8%,8% 0,18% 10%,28% 2%,40% 9%,52% 0,64% 8%,76% 1%,88% 10%,98% 3%,100% 18%,96% 32%,100% 48%,97% 64%,100% 80%,94% 96%,82% 100%,70% 92%,58% 100%,46% 93%,34% 100%,22% 94%,10% 100%,2% 90%,0 74%,4% 58%,0 42%,3% 26%);
+  box-shadow:2px 3px 0 rgba(59,59,64,.2); transform:translate(-50%,-50%) rotate(-2deg); transition:opacity .3s;}
+#bStart::before{content:""; position:absolute; top:-9px; left:50%; width:54px; height:18px; margin-left:-27px; transform:rotate(-7deg); background:rgba(236,219,150,.82); box-shadow:0 1px 0 rgba(59,59,64,.12);}
+#bStart:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
+
+#strip{position:absolute; left:50%; bottom:8px; width:min(560px,calc(100% - 24px)); height:56px; margin-left:calc(min(560px,calc(100% - 24px))/-2); text-align:center; pointer-events:none; transition:opacity .3s;}
+#strip p{margin:0; text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 10px #fff;}
+#tag{height:24px; font:400 16px/24px var(--small); white-space:nowrap;}
+#count{height:28px; font:700 20px/28px var(--hand); color:var(--redpencil); white-space:nowrap;}
+#how{position:absolute; left:14px; bottom:16px; z-index:3; font:400 14px/1 var(--small); color:var(--redpencil); text-decoration:underline; text-underline-offset:2px; text-shadow:0 0 6px #fff,0 0 3px #fff; transition:opacity .3s;}
+#how:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
 #placeholder{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:700 34px var(--hand); color:var(--soft); background:var(--paper); opacity:0; pointer-events:none; transition:opacity .4s;}
 #placeholder.show{opacity:1;}
+@media (max-width:700px){
+  #strip{bottom:6px; height:72px;}
+  #tag{height:40px; white-space:normal;}
+  #how{bottom:84px;}
+}
 @media (prefers-reduced-motion: reduce){ #cam,#logo,#head,.flame{transition:opacity .4s !important;} #title.gone #head,#title.gone #logo{transform:none; opacity:0;} #title.gone #cam{transform:none;} }
 </style>
 </head>
@@ -55,11 +68,12 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
     <div class="grp" id="head"><img id="headImg" alt="A glossy latex Santa head, screaming"></div>
   </div>
   <div id="scene">Sc. 1: title card</div>
-  <div id="ui">
-    <button class="go" id="bStart" type="button">Start falling</button>
+  <button id="bStart" type="button">Start falling</button>
+  <div id="strip">
     <p id="tag">AI bots are falling down a chimney too. Theirs has no bottom.</p>
     <p id="count" role="status">counting starts soon</p>
   </div>
+  <a id="how" href="/">How it works</a>
   <div id="placeholder">game goes here</div>
 </div>
 <script src="layers.js"></script>
@@ -75,12 +89,14 @@ const CONFIG = {
   PARALLAX: {bg:.2, flames:.6, logo:.8, head:1, px:14},
   HEAD_FIT: .8,                      // on narrow screens the head takes this share of the width
   TOP_SAFE: 150,                     // composite pixels that may be cropped off the top before the scene shrinks
+  HEAD_MOTION: {tremblePx:1.05, breath:.02, leanDeg:6, screamMul:3},   // tremble is 70% of the original ±1.5 px
+  MOUTH_BUTTON: {x:.50, y:.54},      // centre of the mouth, as fractions of the head layer
   STATS_URL: 'http://localhost:8787/api/stats', STATS_EVERY_MS: 30000,
 };
 const L = window.TITLE_LAYERS, DW = L.design.w, DH = L.design.h;
 const $ = id => document.getElementById(id), rand = Math.random, rr = (a,b) => a + rand()*(b-a);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const root = $('title'), world = $('world'), flamesEl = $('flames'), logoEl = $('logo'), headEl = $('head'), ui = $('ui');
+const root = $('title'), world = $('world'), flamesEl = $('flames'), logoEl = $('logo'), headEl = $('head'), btn = $('bStart');
 if (CONFIG.LOGO_IN_FRONT_OF_HEAD) $('cam').insertBefore(logoEl, null);
 
 /* ---------- build the stack from layers.js ---------- */
@@ -94,22 +110,31 @@ const flames = L.flames.slice().sort((a,b) => b.depth - a.depth).map(f => {
   flamesEl.appendChild(el); return {el, imgs, side:f.side, cur:0};
 });
 
-/* ---------- layout: background covers, anchored bottom centre; the scene shrinks to fit narrow or wide screens ---------- */
+/* ---------- layout: stage centred horizontally; UI positions are set here only ---------- */
 let W = 0, H = 0, sB = 1, sC = 1, cx = 0, cy = 0, logoK = 1, phone = false, par = {x:0, y:0}, tpar = {x:0, y:0};
+let btnX = 0, btnY = 0, aiming = false;
+const BTN_H = 52;
 function layout(){
   W = innerWidth; H = innerHeight; phone = W < 700;
   sB = Math.max(W/DW, H/DH);
   const headFit = CONFIG.HEAD_FIT*W/L.head.w;
-  sC = Math.min(sB, H/(DH-CONFIG.TOP_SAFE), headFit);
-  const beardHalf = L.head.w*.42*sC, sideRoom = W/2 - beardHalf;
-  const below = sideRoom < 324;                                       // no room beside the beard: the buttons go under the head
-  if (below) sC = Math.min(sC, (H - 64 - 200)/(L.head.y + L.head.h - L.logo.y));
+  const reserve = phone ? 168 : 72;
+  sC = Math.min(sB, (H - reserve)/(DH - CONFIG.TOP_SAFE), headFit);
+  if (phone) sC = Math.min(sC, (H - reserve - 48)/(L.head.y + L.head.h - L.logo.y));
   cx = W/2 - sC*DW/2;
-  cy = below ? Math.max(64 - sC*L.logo.y*.9, (H - 206) - sC*(L.head.y + L.head.h)) : H - sC*DH;
-  if (below) cy = Math.min(cy, H - 206 - sC*(L.head.y + L.head.h));
+  const beard = L.head.y + L.head.h;
+  cy = (H - reserve) - sC*beard;                       // beard sits just above the reserved band, so the strip never covers the face
+  if (cy + sC*L.logo.y < 28) cy = 28 - sC*L.logo.y;
   logoK = Math.min(1, .96*W/(L.logo.w*sC));
-  ui.style.left = Math.round(below ? W/2 - 150 : W - sideRoom/2 - 150) + 'px';
-  ui.style.top = Math.round(H - 176 - (below ? 18 : 28)) + 'px';
+  if (phone){
+    btnX = W/2;
+    btnY = cy + sC*beard + 10 + BTN_H/2;
+  } else {
+    btnX = cx + sC*(L.head.x + CONFIG.MOUTH_BUTTON.x*L.head.w);
+    btnY = cy + sC*(L.head.y + CONFIG.MOUTH_BUTTON.y*L.head.h);
+  }
+  btn.style.left = Math.round(btnX) + 'px';
+  btn.style.top = Math.round(btnY) + 'px';
   const cv = $('embers'), d = Math.min(devicePixelRatio || 1, 2); cv.width = W*d; cv.height = H*d; ectx.setTransform(d,0,0,d,0,0);
   place();
 }
@@ -119,16 +144,22 @@ function place(){
   const P = CONFIG.PARALLAX, px = par.x*P.px, py = par.y*P.px;
   world.style.transform = `translate(${W/2 - sB*1.02*DW/2 + px*P.bg + bgJit[0]}px,${H - sB*1.02*DH + 4 + py*P.bg + bgJit[1]}px) scale(${sB*1.02})`;
   flamesEl.style.transform = `translate(${cx + px*P.flames}px,${cy + py*P.flames}px) scale(${sC})`;
-  const ax = DW/2, ay = L.logo.midBottom;                               // the logo shrinks towards the spot where the hat overlaps it
+  const ax = DW/2, ay = L.logo.midBottom;
   logoEl.style.translate = `${cx + px*P.logo + sC*ax*(1-logoK)}px ${cy + py*P.logo + sC*ay*(1-logoK)}px`; logoEl.style.scale = sC*logoK;
   headEl.style.translate = `${cx + px*P.head}px ${cy + py*P.head}px`; headEl.style.scale = sC;
   if (reduce) return;
-  const k = 1.5*(1 + scream*2)/sC;                                     // trembles ±1.5 px, more while screaming; breathes 2%; leans up to 6° to the cursor
-  headImg.style.transform = `translate(${rr(-k,k)}px,${rr(-k,k)}px) rotate(${-par.x*6}deg) scale(${1 + .02*Math.sin(T*2.2) + scream*.03})`;
-  logoImg.style.transform = `translateY(${-6*Math.max(0, scream - .7)/.3/(sC*logoK)}px) rotate(${.5*Math.sin(T*.7)}deg)`;   // sways ±0.5°, jolts up 6 px on a click
+  const M = CONFIG.HEAD_MOTION, loud = aiming ? 1 : scream;
+  const k = M.tremblePx*(1 + loud*(M.screamMul - 1))/sC;
+  let lean = -par.x*M.leanDeg;
+  if (aiming){
+    const hx = cx + sC*(L.head.x + L.head.w*.5);
+    lean = Math.max(-M.leanDeg, Math.min(M.leanDeg, (btnX - hx)/(W*.25)*M.leanDeg));
+  }
+  headImg.style.transform = `translate(${rr(-k,k)}px,${rr(-k,k)}px) rotate(${lean}deg) scale(${1 + M.breath*Math.sin(T*2.2) + loud*.03})`;
+  logoImg.style.transform = `translateY(${-6*Math.max(0, scream - .7)/.3/(sC*logoK)}px) rotate(${.5*Math.sin(T*.7)}deg)`;
 }
 
-/* ---------- stop-motion fire: swaps, jitter, one shared flicker value for flames and light ---------- */
+/* ---------- stop-motion fire ---------- */
 let fire = .5;
 function swapSide(side){
   fire = rand();
@@ -138,12 +169,12 @@ function swapSide(side){
     const J = CONFIG.FLAME_JITTER, s = (1 + rr(-J.scale, J.scale) + (fire-.5)*.02)*flare;
     f.el.style.transform = `translate(${rr(-J.px,J.px)/sC}px,${rr(-J.px,J.px)/sC}px) rotate(${rr(-J.deg,J.deg)}deg) scale(${s})`;
   }
-  $('lightMul').style.opacity = (.24 + fire*.12)*Math.min(flare,1.3);      // small steps only: a pulse, never a flash
+  $('lightMul').style.opacity = (.24 + fire*.12)*Math.min(flare,1.3);
   $('lightScr').style.opacity = .3 + fire*.25;
 }
 function slowFlicker(){ fire = rand(); $('lightMul').style.opacity = .26 + fire*.06; $('lightScr').style.opacity = .32 + fire*.1; }
 
-/* ---------- embers: marker-coloured sparks ---------- */
+/* ---------- embers ---------- */
 const ectx = $('embers').getContext('2d'), COLS = ['#e2434b','#f39a4c','#f7d84a','#f2c14e'], embers = [];
 function spawn(burst){
   const f = L.flames[Math.floor(rand()*L.flames.length)], x = cx + sC*(f.x + f.w*rr(.25,.75)), y = cy + sC*(f.y + f.h*rr(.2,.7));
@@ -162,7 +193,7 @@ function drawEmbers(dt){
   ectx.globalAlpha = 1;
 }
 
-/* ---------- loop ---------- */
+/* ---------- loop: animation only; UI boxes are not touched here ---------- */
 let last = 0, tL = 0, tR = .5/CONFIG.FLAME_FPS, tP = 0, tS = 0, running = true;
 function frame(now){
   if (!running) return; requestAnimationFrame(frame);
@@ -170,29 +201,35 @@ function frame(now){
   if (reduce){ tS += dt; if (tS > 1.2){ tS = 0; slowFlicker(); } return; }
   const step = 1/CONFIG.FLAME_FPS;
   tL += dt; if (tL >= step){ tL %= step; swapSide('left'); }
-  tR += dt; if (tR >= step){ tR %= step; swapSide('right'); }              // half a step behind the left side
+  tR += dt; if (tR >= step){ tR %= step; swapSide('right'); }
   tP += dt; if (tP >= 1/CONFIG.PENCIL_SWAPS){ tP = 0; bgJit = [Math.round(rr(-1,1)), Math.round(rr(-1,1))]; }
   par.x += (tpar.x - par.x)*Math.min(1, dt*6); par.y += (tpar.y - par.y)*Math.min(1, dt*6);
   if (flare > 1) flare = Math.max(1, flare - dt*.35);
-  T += dt; scream = Math.max(0, scream - dt);
+  T += dt; if (!aiming) scream = Math.max(0, scream - dt);
   place(); drawEmbers(dt);
 }
 addEventListener('pointermove', e => { tpar.x = (e.clientX/W - .5)*-2; tpar.y = (e.clientY/H - .5)*-2; });
 addEventListener('resize', layout);
 
 /* ---------- interaction ---------- */
+function aimOn(){ aiming = true; if (!reduce){ scream = 1; flare = Math.max(flare, 1.2); } }
+function aimOff(){ aiming = false; }
+btn.addEventListener('pointerenter', aimOn);
+btn.addEventListener('pointerleave', aimOff);
+btn.addEventListener('focus', aimOn);
+btn.addEventListener('blur', aimOff);
 root.addEventListener('click', e => {
-  if (e.target.closest('#ui') || started || reduce) return;
-  flare = 1.35; scream = 1; for (let i = 0; i < 24; i++) spawn(true);                   // flame flare and an ember burst
+  if (e.target.closest('#bStart,#how') || started || reduce) return;
+  flare = 1.35; scream = 1; for (let i = 0; i < 24; i++) spawn(true);
 });
 let started = false;
-$('bStart').addEventListener('click', () => {
+btn.addEventListener('click', () => {
   if (started) return; started = true; root.classList.add('gone');
   flamesEl.style.transformOrigin = `${W/2}px ${H}px`;
   setTimeout(() => { running = false; $('placeholder').classList.add('show'); window.dispatchEvent(new CustomEvent('title:start')); }, reduce ? 450 : 1000);
 });
 
-/* ---------- live counter: only ever shows what the API returned ---------- */
+/* ---------- live counter ---------- */
 async function loadStats(){
   let text = 'counting starts soon';
   try {
