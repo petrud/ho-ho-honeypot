@@ -31,3 +31,7 @@ CREATE TABLE IF NOT EXISTS daily_uniques (
   metric TEXT NOT NULL,
   PRIMARY KEY (day, visitor_hash, metric)
 );
+
+CREATE TABLE IF NOT EXISTS applied_flushes (
+  id TEXT PRIMARY KEY
+);

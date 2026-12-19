@@ -1,0 +1,147 @@
+import { nextDeepestFloor } from "./limits.js";
+
+export function emptyCounter() {
+  return {
+    aggregates: {},
+    uaStats: {},
+    dailyUniques: [],
+    pendingEvents: [],
+    pendingAgg: {},
+    pendingUa: {},
+    flushId: null,
+  };
+}
+
+export function uniqueKey(day, visitorHash, metric) {
+  return `${day}|${visitorHash}|${metric}`;
+}
+
+function bump(state, name, by = 1) {
+  state.aggregates[name] = (state.aggregates[name] || 0) + by;
+  state.pendingAgg[name] = (state.pendingAgg[name] || 0) + by;
+}
+
+function markUnique(state, day, visitorHash, metric) {
+  const key = uniqueKey(day, visitorHash, metric);
+  if (state.dailyUniques.includes(key)) return false;
+  state.dailyUniques.push(key);
+  bump(state, metric);
+  return true;
+}
+
+export function applyEvent(state, event) {
+  const day = event.timestamp.slice(0, 10);
+  if (event.visitor) markUnique(state, day, event.visitor_hash, "visitor");
+  if (event.naughty) markUnique(state, day, event.visitor_hash, "naughty");
+  if (event.thief) markUnique(state, day, event.visitor_hash, "thief");
+  if (event.curious) markUnique(state, day, event.visitor_hash, "curious");
+  if (event.thief && event.user_initiated) {
+    markUnique(state, day, event.visitor_hash, "user_initiated_thief");
+  }
+  if (event.closed) bump(state, "closed_attempts");
+  if (event.rate_limited) bump(state, "rate_limited");
+
+  if (
+    event.ua_family &&
+    event.ua_family !== "browser" &&
+    !event.rate_limited &&
+    !event.closed
+  ) {
+    const current = state.uaStats[event.ua_family] || {
+      visits: 0,
+      deepest_floor: 0,
+    };
+    const visitDelta = event.visitor || event.naughty ? 1 : 0;
+    const visits = current.visits + visitDelta;
+    const deepest = nextDeepestFloor(
+      current.deepest_floor,
+      event.floor,
+      event.jumped,
+    );
+    if (visits !== current.visits || deepest !== current.deepest_floor) {
+      state.uaStats[event.ua_family] = { visits, deepest_floor: deepest };
+      const pending = state.pendingUa[event.ua_family] || {
+        visits_delta: 0,
+        deepest_floor: 0,
+      };
+      pending.visits_delta += visitDelta;
+      pending.deepest_floor = Math.max(pending.deepest_floor, deepest);
+      state.pendingUa[event.ua_family] = pending;
+    }
+  }
+
+  state.pendingEvents.push(event);
+  const updatedAt = Date.parse(event.timestamp);
+  state.aggregates.updated_at = Number.isFinite(updatedAt)
+    ? updatedAt
+    : Date.now();
+  return state;
+}
+
+export function statsFromState(state) {
+  const deepest = Object.entries(state.uaStats)
+    .filter(([, row]) => row.deepest_floor > 0)
+    .map(([ua_family, row]) => ({
+      ua_family,
+      visits: row.visits,
+      deepest_floor: row.deepest_floor,
+    }))
+    .sort(
+      (a, b) =>
+        b.deepest_floor - a.deepest_floor ||
+        a.ua_family.localeCompare(b.ua_family),
+    );
+  return {
+    visitor: state.aggregates.visitor || 0,
+    naughty: state.aggregates.naughty || 0,
+    thief: state.aggregates.thief || 0,
+    curious: state.aggregates.curious || 0,
+    user_initiated_thief: state.aggregates.user_initiated_thief || 0,
+    closed_attempts: state.aggregates.closed_attempts || 0,
+    rate_limited: state.aggregates.rate_limited || 0,
+    updated_at: state.aggregates.updated_at
+      ? new Date(state.aggregates.updated_at).toISOString()
+      : new Date(0).toISOString(),
+    deepest,
+  };
+}
+
+export function publicStats(raw, source) {
+  return {
+    source,
+    updated_at: raw.updated_at,
+    tiers: {
+      visitor: { label: "Bots that fell in", count: raw.visitor },
+      naughty: { label: "Ignored Santa’s rules", count: raw.naughty },
+      thief: { label: "Tried to steal Santa’s key", count: raw.thief },
+    },
+    curious_humans: raw.curious,
+    user_initiated_thieves: raw.user_initiated_thief,
+    closed_attempts: raw.closed_attempts,
+    rate_limited: raw.rate_limited,
+    deepest: raw.deepest.map((row) => ({
+      ua_family: row.ua_family,
+      floor: row.deepest_floor,
+    })),
+  };
+}
+
+export function hasPending(state) {
+  return (
+    state.pendingEvents.length > 0 ||
+    Object.keys(state.pendingAgg).length > 0 ||
+    Object.keys(state.pendingUa).length > 0 ||
+    Boolean(state.flushId)
+  );
+}
+
+export function clearPending(state) {
+  state.pendingEvents = [];
+  state.pendingAgg = {};
+  state.pendingUa = {};
+  state.flushId = null;
+}
+
+export function cloneCounter(state) {
+  return structuredClone(state);
+}

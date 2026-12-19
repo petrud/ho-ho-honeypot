@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS applied_flushes (
+  id TEXT PRIMARY KEY
+);

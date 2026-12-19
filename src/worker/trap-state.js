@@ -1,5 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
-import { nextDeepestFloor } from "./limits.js";
+import {
+  applyEvent,
+  emptyCounter,
+  hasPending,
+  statsFromState,
+} from "./counter.js";
+import { flushCounter } from "./flush.js";
 
 export const FLUSH_AFTER = 8;
 export const FLUSH_MS = 2000;
@@ -11,7 +17,6 @@ function rows(cursor) {
 export class TrapState extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.pending = [];
     this.ready = ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS rate (
@@ -45,6 +50,23 @@ export class TrapState extends DurableObject {
           visitor_hash TEXT NOT NULL,
           metric TEXT NOT NULL,
           PRIMARY KEY (day, visitor_hash, metric)
+        );
+        CREATE TABLE IF NOT EXISTS pending_events (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT,
+          payload TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS pending_agg (
+          name TEXT PRIMARY KEY,
+          delta INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS pending_ua (
+          ua_family TEXT PRIMARY KEY,
+          visits_delta INTEGER NOT NULL,
+          deepest_floor INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS flush_meta (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          flush_id TEXT
         );
       `);
       await this.loadAggregatesFromD1();
@@ -83,33 +105,161 @@ export class TrapState extends DurableObject {
     }
   }
 
-  bump(name, by = 1) {
-    this.ctx.storage.sql.exec(
-      `INSERT INTO aggregates (name, value) VALUES (?, ?)
-       ON CONFLICT(name) DO UPDATE SET value = value + excluded.value`,
-      name,
-      by,
-    );
+  loadCounter() {
+    const state = emptyCounter();
+    for (const row of rows(
+      this.ctx.storage.sql.exec("SELECT name, value FROM aggregates"),
+    )) {
+      state.aggregates[row.name] = row.value;
+    }
+    for (const row of rows(
+      this.ctx.storage.sql.exec(
+        "SELECT ua_family, visits, deepest_floor FROM ua_stats",
+      ),
+    )) {
+      state.uaStats[row.ua_family] = {
+        visits: row.visits,
+        deepest_floor: row.deepest_floor,
+      };
+    }
+    state.dailyUniques = rows(
+      this.ctx.storage.sql.exec(
+        "SELECT day, visitor_hash, metric FROM daily_uniques",
+      ),
+    ).map((row) => `${row.day}|${row.visitor_hash}|${row.metric}`);
+    state.pendingEvents = rows(
+      this.ctx.storage.sql.exec(
+        "SELECT payload FROM pending_events ORDER BY seq ASC",
+      ),
+    ).map((row) => JSON.parse(row.payload));
+    for (const row of rows(
+      this.ctx.storage.sql.exec("SELECT name, delta FROM pending_agg"),
+    )) {
+      state.pendingAgg[row.name] = row.delta;
+    }
+    for (const row of rows(
+      this.ctx.storage.sql.exec(
+        "SELECT ua_family, visits_delta, deepest_floor FROM pending_ua",
+      ),
+    )) {
+      state.pendingUa[row.ua_family] = {
+        visits_delta: row.visits_delta,
+        deepest_floor: row.deepest_floor,
+      };
+    }
+    const meta = rows(
+      this.ctx.storage.sql.exec("SELECT flush_id FROM flush_meta WHERE id = 1"),
+    )[0];
+    state.flushId = meta?.flush_id || null;
+    return state;
   }
 
-  markUnique(day, visitorHash, metric) {
-    const found = rows(
+  saveCounter(state) {
+    for (const [name, value] of Object.entries(state.aggregates)) {
       this.ctx.storage.sql.exec(
-        "SELECT 1 AS ok FROM daily_uniques WHERE day = ? AND visitor_hash = ? AND metric = ?",
+        `INSERT INTO aggregates (name, value) VALUES (?, ?)
+         ON CONFLICT(name) DO UPDATE SET value = excluded.value`,
+        name,
+        value,
+      );
+    }
+    for (const [uaFamily, row] of Object.entries(state.uaStats)) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)
+         ON CONFLICT(ua_family) DO UPDATE SET
+           visits = excluded.visits,
+           deepest_floor = excluded.deepest_floor`,
+        uaFamily,
+        row.visits,
+        row.deepest_floor,
+      );
+    }
+    for (const key of state.dailyUniques) {
+      const [day, visitorHash, metric] = key.split("|");
+      this.ctx.storage.sql.exec(
+        `INSERT OR IGNORE INTO daily_uniques (day, visitor_hash, metric)
+         VALUES (?, ?, ?)`,
         day,
         visitorHash,
         metric,
-      ),
-    );
-    if (found.length) return false;
-    this.ctx.storage.sql.exec(
-      "INSERT INTO daily_uniques (day, visitor_hash, metric) VALUES (?, ?, ?)",
-      day,
-      visitorHash,
-      metric,
-    );
-    this.bump(metric);
-    return true;
+      );
+    }
+
+    const pendingCount = rows(
+      this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM pending_events"),
+    )[0]?.n;
+    if (state.pendingEvents.length === 0) {
+      this.ctx.storage.sql.exec("DELETE FROM pending_events");
+      this.ctx.storage.sql.exec("DELETE FROM pending_agg");
+      this.ctx.storage.sql.exec("DELETE FROM pending_ua");
+    } else if (pendingCount === 0) {
+      for (const event of state.pendingEvents) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO pending_events (payload) VALUES (?)",
+          JSON.stringify(event),
+        );
+      }
+    } else if (state.pendingEvents.length > pendingCount) {
+      const fresh = state.pendingEvents.slice(pendingCount);
+      for (const event of fresh) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO pending_events (payload) VALUES (?)",
+          JSON.stringify(event),
+        );
+      }
+    }
+
+    if (state.pendingEvents.length > 0) {
+      this.ctx.storage.sql.exec("DELETE FROM pending_agg");
+      for (const [name, delta] of Object.entries(state.pendingAgg)) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO pending_agg (name, delta) VALUES (?, ?)",
+          name,
+          delta,
+        );
+      }
+      this.ctx.storage.sql.exec("DELETE FROM pending_ua");
+      for (const [uaFamily, row] of Object.entries(state.pendingUa)) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO pending_ua (ua_family, visits_delta, deepest_floor) VALUES (?, ?, ?)",
+          uaFamily,
+          row.visits_delta,
+          row.deepest_floor,
+        );
+      }
+    }
+
+    this.ctx.storage.sql.exec("DELETE FROM flush_meta");
+    if (state.flushId) {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO flush_meta (id, flush_id) VALUES (1, ?)",
+        state.flushId,
+      );
+    }
+  }
+
+  d1Adapter() {
+    return {
+      hasFlush: async (flushId) => {
+        try {
+          const row = await this.env.DB.prepare(
+            "SELECT id FROM applied_flushes WHERE id = ?",
+          )
+            .bind(flushId)
+            .first();
+          return Boolean(row);
+        } catch {
+          return false;
+        }
+      },
+      batch: async (statements) => {
+        await this.env.DB.batch(
+          statements.map((statement) =>
+            this.env.DB.prepare(statement.sql).bind(...statement.binds),
+          ),
+        );
+      },
+    };
   }
 
   async admit(input) {
@@ -213,52 +363,11 @@ export class TrapState extends DurableObject {
 
   async record(event) {
     await this.ready;
-    const day = event.timestamp.slice(0, 10);
-    if (event.visitor) this.markUnique(day, event.visitor_hash, "visitor");
-    if (event.naughty) this.markUnique(day, event.visitor_hash, "naughty");
-    if (event.thief) this.markUnique(day, event.visitor_hash, "thief");
-    if (event.curious) this.markUnique(day, event.visitor_hash, "curious");
-    if (event.thief && event.user_initiated) {
-      this.markUnique(day, event.visitor_hash, "user_initiated_thief");
-    }
-    if (event.closed) this.bump("closed_attempts");
-    if (event.rate_limited) this.bump("rate_limited");
+    const state = this.loadCounter();
+    applyEvent(state, event);
+    this.saveCounter(state);
 
-    if (
-      event.ua_family &&
-      event.ua_family !== "browser" &&
-      !event.rate_limited &&
-      !event.closed
-    ) {
-      const current = rows(
-        this.ctx.storage.sql.exec(
-          "SELECT visits, deepest_floor FROM ua_stats WHERE ua_family = ?",
-          event.ua_family,
-        ),
-      )[0];
-      const visits = (current?.visits || 0) + (event.visitor || event.naughty ? 1 : 0);
-      const deepest = nextDeepestFloor(
-        current?.deepest_floor || 0,
-        event.floor,
-        event.jumped,
-      );
-      this.ctx.storage.sql.exec(
-        `INSERT INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)
-         ON CONFLICT(ua_family) DO UPDATE SET visits = excluded.visits, deepest_floor = excluded.deepest_floor`,
-        event.ua_family,
-        visits || current?.visits || 0,
-        deepest,
-      );
-    }
-
-    this.pending.push(event);
-    this.ctx.storage.sql.exec(
-      `INSERT INTO aggregates (name, value) VALUES ('updated_at', ?)
-       ON CONFLICT(name) DO UPDATE SET value = excluded.value`,
-      Date.now(),
-    );
-
-    if (this.pending.length >= FLUSH_AFTER) {
+    if (state.pendingEvents.length >= FLUSH_AFTER) {
       await this.flush();
     } else {
       const alarm = await this.ctx.storage.getAlarm();
@@ -268,51 +377,12 @@ export class TrapState extends DurableObject {
 
   async flush() {
     await this.ready;
-    const batch = this.pending.splice(0, this.pending.length);
-    if (batch.length) {
-      const statements = batch.map((event) =>
-        this.env.DB.prepare(
-          `INSERT INTO events
-            (id, timestamp, tier, ua_family, floor, visitor_hash, user_initiated, source, path, jumped)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).bind(
-          event.id,
-          event.timestamp,
-          event.tier,
-          event.ua_family,
-          event.floor,
-          event.visitor_hash,
-          event.user_initiated ? 1 : 0,
-          event.source,
-          event.path,
-          event.jumped ? 1 : 0,
-        ),
-      );
-      await this.env.DB.batch(statements);
-    }
-
-    const agg = rows(this.ctx.storage.sql.exec("SELECT name, value FROM aggregates"));
-    const ua = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT ua_family, visits, deepest_floor FROM ua_stats",
-      ),
-    );
-    const writes = [];
-    for (const row of agg) {
-      writes.push(
-        this.env.DB.prepare(
-          "INSERT OR REPLACE INTO aggregates (name, value) VALUES (?, ?)",
-        ).bind(row.name, row.value),
-      );
-    }
-    for (const row of ua) {
-      writes.push(
-        this.env.DB.prepare(
-          "INSERT OR REPLACE INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)",
-        ).bind(row.ua_family, row.visits, row.deepest_floor),
-      );
-    }
-    if (writes.length) await this.env.DB.batch(writes);
+    const state = this.loadCounter();
+    if (!hasPending(state)) return;
+    this.saveCounter({ ...state, flushId: state.flushId || crypto.randomUUID() });
+    const locked = this.loadCounter();
+    await flushCounter(locked, this.d1Adapter(), () => crypto.randomUUID());
+    this.saveCounter(locked);
   }
 
   async alarm() {
@@ -322,28 +392,7 @@ export class TrapState extends DurableObject {
   async stats() {
     await this.ready;
     await this.flush();
-    const agg = Object.fromEntries(
-      rows(this.ctx.storage.sql.exec("SELECT name, value FROM aggregates")).map(
-        (row) => [row.name, row.value],
-      ),
-    );
-    const deepest = rows(
-      this.ctx.storage.sql.exec(
-        "SELECT ua_family, visits, deepest_floor FROM ua_stats WHERE deepest_floor > 0 ORDER BY deepest_floor DESC, ua_family ASC",
-      ),
-    );
-    return {
-      visitor: agg.visitor || 0,
-      naughty: agg.naughty || 0,
-      thief: agg.thief || 0,
-      curious: agg.curious || 0,
-      user_initiated_thief: agg.user_initiated_thief || 0,
-      closed_attempts: agg.closed_attempts || 0,
-      updated_at: agg.updated_at
-        ? new Date(agg.updated_at).toISOString()
-        : new Date().toISOString(),
-      deepest,
-    };
+    return statsFromState(this.loadCounter());
   }
 
   async purgeEvents(beforeIso) {
