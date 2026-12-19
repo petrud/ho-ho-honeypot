@@ -67,16 +67,20 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #boost:active{transform:translate(2px,3px); box-shadow:1px 1px 0 var(--graphite);}
 #boost:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
 
-.overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:44px 20px 20px; background:rgba(59,59,64,.22);}
+.overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:64px 20px 20px; background:rgba(246,245,241,.74);}   /* light paper-coloured veil over the game */
 .overlay[hidden]{display:none;}
 .card{position:relative; background:var(--card); color:var(--graphite); border:2.5px solid var(--graphite); border-radius:255px 18px 225px 18px/18px 225px 18px 255px; padding:30px 30px 26px; max-width:430px; width:100%; box-shadow:7px 9px 0 rgba(59,59,64,.18);}
-.scene{position:absolute; top:-36px; left:10px; font-family:var(--hand); font-weight:700; font-size:23px; color:var(--redpencil); transform:rotate(-3deg); white-space:nowrap;}
+.scene{position:absolute; bottom:100%; left:6px; margin-bottom:6px; font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); transform:rotate(-2deg); transform-origin:left bottom; white-space:nowrap;}   /* one line, just above the card's top-left corner */
+.scene .short{display:none;}
+@media (max-width:480px){.scene .long{display:none;} .scene .short{display:inline;}}   /* the full label does not fit on one line on a phone */
 .card h1,.card h2{font-family:var(--hand); font-weight:700; margin:0 0 10px; line-height:.9; color:var(--graphite);}
 .card h1{font-size:clamp(40px,10.5vw,56px); background:linear-gradient(transparent 62%,rgba(226,67,75,.45) 62%,rgba(226,67,75,.45) 88%,transparent 88%); display:inline;}
 .card h1 + p{margin-top:16px;}
 .card h2{font-size:36px;}
 .card p{margin:0 0 12px; font-size:16px; line-height:1.5;}
 .card .small{font-size:14px; color:var(--soft);}
+.card .tip-label{font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); margin:16px 0 4px; transform:rotate(-1deg); transform-origin:left bottom;}
+.card .tip{font:400 16px/1.5 "Nunito Sans",system-ui,sans-serif; margin:0 0 12px; color:var(--graphite);}
 .card .note{font-family:var(--hand); font-size:22px; line-height:1.15; color:var(--redpencil); margin-top:16px; transform:rotate(-1deg);}
 .card .stat{font-family:var(--hand-still); font-weight:700; font-size:44px; margin:0; line-height:1;}
 button.go{appearance:none; border:2.5px solid var(--graphite); border-radius:22px 8px 20px 9px; background:var(--marker); color:var(--btn-ink); font:700 27px var(--hand-still); padding:8px 26px 10px; margin-top:6px; cursor:pointer; box-shadow:3px 4px 0 var(--graphite);}
@@ -114,11 +118,12 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
 
   <div class="overlay" id="over" hidden>
     <div class="card">
-      <div class="scene">Sc. 4: Santa gets wrapped (retake?)</div>
+      <div class="scene"><span class="long">Sc. 4: Santa gets wrapped (retake?)</span><span class="short">Sc. 4: wrapped!</span></div>
       <h2>Santa got wrapped</h2>
       <p class="stat" id="oDepth">0 m</p>
       <p class="small" id="oBest">Your best: 0 m</p>
-      <p class="note" id="oTip"></p>
+      <div class="tip-label">Scam-proof tip:</div>
+      <p class="tip" id="oTip"></p>
       <button class="go" id="bAgain">Try again</button>
     </div>
   </div>
@@ -130,6 +135,8 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <p class="stat" id="wTime">0:00</p>
       <p class="small">your time to the hearth (the rocket helps)</p>
       <p>You found Santa’s key 1,225 metres down. The AI bots chasing it never will: their chimney has no bottom.</p>
+      <div class="tip-label">Scam-proof tip:</div>
+      <p class="tip" id="wTip"></p>
       <p class="note">bots still falling: live counter goes here (next build)</p>
       <button class="go" id="bWin">Fall again</button>
     </div>
@@ -444,10 +451,10 @@ function endGame(){
   if(d>best){best=d;try{localStorage.setItem('chimney-best',String(best));}catch(e){}}
   $('oDepth').textContent=d.toLocaleString('en-GB')+' m';
   $('oBest').textContent='Your best: '+best.toLocaleString('en-GB')+' m';
-  $('oTip').textContent='scam-proof tip: '+pick(TIPS);
+  $('oTip').textContent=pick(TIPS);
   setTimeout(()=>{if(state==='over')show('over');},700);
 }
-function winGame(){state='won';cv.style.cursor='';$('boost').classList.remove('on');best=TARGET_M;try{localStorage.setItem('chimney-best',String(best));}catch(e){} const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); show('win');}
+function winGame(){state='won';cv.style.cursor='';$('boost').classList.remove('on');best=TARGET_M;try{localStorage.setItem('chimney-best',String(best));}catch(e){} const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
 function boost(){if(state!=='play'||boostCD>0)return; boostT=1.1; boostCD=4; shake=Math.max(shake,6);}
 function flame(){

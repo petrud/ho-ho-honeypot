@@ -39,6 +39,16 @@ async function run(){
     const moved=sels.filter((x,i)=>f0[i]!==f1[i]);
     ok('boil: only headings and scene labels swap fonts; ruler, buttons and hint stay still',moved.join()==='#start h1,#start .scene',moved.join(' '));
   }
+  const cardCheck=(id,tip)=>{
+    const ov=document.getElementById(id), card=ov.querySelector('.card'), sc=ov.querySelector('.scene'), cr=card.getBoundingClientRect(), sr=sc.getBoundingClientRect(), hr=document.getElementById('hats').getBoundingClientRect();
+    const fs=parseFloat(getComputedStyle(sc).fontSize), one=sc.offsetHeight<fs*1.5;
+    ok(id+' card: scene label about 22 px, one line, above the card top-left, not overlapping card, hats or the screen edge',Math.abs(fs-22)<1&&one&&sr.bottom<=cr.top+1&&sr.left>=cr.left-8&&sr.right<=innerWidth&&sr.left>=0&&sr.top>=hr.bottom,
+       `font ${fs}px, h ${sc.offsetHeight}, label ${Math.round(sr.left)}-${Math.round(sr.right)} x ${Math.round(sr.top)}-${Math.round(sr.bottom)}, card top ${Math.round(cr.top)}, viewport ${innerWidth}`);
+    const bg=getComputedStyle(ov).backgroundColor; ok(id+' card: light paper-coloured veil behind it',/rgba\(24\d, 24\d, 24\d, 0\.[5-9]/.test(bg),bg);
+    if(tip){const t=document.getElementById(tip),l=t.previousElementSibling,cs=getComputedStyle(t);
+      ok(id+' card: scam tip in Nunito Sans 16 px under a handwritten label',cs.fontSize==='16px'&&cs.fontFamily.startsWith('"Nunito Sans"')&&/Scam-proof tip:/.test(l.textContent)&&getComputedStyle(l).fontFamily.includes('Chimney Hand')&&t.textContent.length>20&&t.textContent[0]===t.textContent[0].toUpperCase(),cs.fontSize+' '+cs.fontFamily.slice(0,20)+' | '+t.textContent.slice(0,30));}
+  };
+  cardCheck('start');
   document.getElementById('bStart').click(); await sleep(300);
   ok('start: state=play, 3 lives, card hidden',state==='play'&&lives===3&&!vis('start'),`state=${state} lives=${lives}`);
   // keyboard steering, as a player would
@@ -61,6 +71,7 @@ async function run(){
   for(let i=0;i<4&&state==='play';i++){invuln=0;hit();await until(()=>invuln>0||state!=='play',3000);}
   ok('lose: state=over',state==='over',`state=${state} lives=${lives}`);
   await until(()=>vis('over'),3000);
+  cardCheck('over','oTip');
   ok('lose: game-over card shown with depth',vis('over')&&/ m$/.test(document.getElementById('oDepth').textContent),document.getElementById('oDepth').textContent);
   // restart
   document.getElementById('bAgain').click(); await sleep(300);
@@ -69,6 +80,7 @@ async function run(){
   let guard=0; while(state==='play'&&guard++<400){invuln=5; if(boostCD<=0)dispatchEvent(new KeyboardEvent('keydown',{key:' '})); await sleep(100);}
   ok('bottom: reached landing',state==='landing'||state==='won',`state=${state} depth=${Math.floor(cam/PPM)} m of ${TARGET_M}`);
   await until(()=>vis('win'),8000);
+  cardCheck('win','wTip');
   ok('bottom: win card shown with time',vis('win')&&/^\d+:\d\d$/.test(document.getElementById('wTime').textContent),document.getElementById('wTime').textContent);
   ok('face: joy on the win screen',faceNow()==='joy',String(faceNow()));
   { const saved={...art}; for(const k of Object.keys(art))delete art[k]; let err=null;
@@ -101,7 +113,7 @@ async function run(){
   R.boil=document.documentElement.classList.contains('hb');
   }catch(e){R.errors.push('harness exception: '+e.stack);}
   R.done=true;
-  const pre=document.createElement('pre'); pre.id='rep'; pre.textContent='@@'+JSON.stringify(R)+'@@'; document.body.appendChild(pre);
+  const pre=document.createElement('pre'); pre.id='rep'; pre.textContent='@@'+JSON.stringify(R)+'@@'; document.body.appendChild(pre); if(parent!==window)parent.postMessage(pre.textContent,'*');
 }
 setTimeout(run,500);
 })();
