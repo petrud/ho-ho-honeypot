@@ -13,11 +13,17 @@
     if (visitor === null || naughty === null || thief === null) return null;
     const source = j.source === 'wild' ? 'wild' : 'lab';
     const deepest = Array.isArray(j.deepest) ? j.deepest.filter((row) => row && num(row.floor) !== null) : [];
-    const events = Array.isArray(j.events) ? j.events.slice(0, 20) : [];
+    const events = Array.isArray(j.recent)
+      ? j.recent.slice(0, 20)
+      : Array.isArray(j.events)
+        ? j.events.slice(0, 20)
+        : [];
     const empty = visitor === 0 && naughty === 0 && thief === 0;
     return {
       source,
       updated_at: j.updated_at || null,
+      trap_status: j.trap_status === 'closed' ? 'closed' : 'open',
+      reopens_at: typeof j.reopens_at === 'string' ? j.reopens_at : null,
       visitor,
       naughty,
       thief,
@@ -43,6 +49,16 @@
     return part.n + ' ' + part.unit + ' ago';
   }
 
+  function reopenLabel(iso) {
+    const t = Date.parse(iso || '');
+    if (!isFinite(t)) return '';
+    const d = new Date(t);
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return d.getUTCDate() + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + hh + ':' + mm + ' UTC';
+  }
+
   function freshnessText(opts) {
     const now = opts.now || Date.now();
     const updatedAt = opts.updatedAt || 0;
@@ -51,6 +67,12 @@
     const age = now - updatedAt;
     const label = humanAge(age).toUpperCase();
     if (failed || age > 120000) return 'OFFLINE, LAST UPDATE ' + label;
+    if (opts.closed) {
+      const reopen = reopenLabel(opts.reopensAt);
+      return reopen
+        ? 'CHIMNEY CLOSED FOR THE NIGHT, REOPENS ' + reopen
+        : 'CHIMNEY CLOSED FOR THE NIGHT';
+    }
     return humanAge(age);
   }
 
@@ -105,6 +127,7 @@
     num,
     parseStats,
     humanAge,
+    reopenLabel,
     freshnessText,
     barScale,
     filledSquares,

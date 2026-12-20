@@ -1,0 +1,30 @@
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+const src = readFileSync(new URL("../src/site/backend/format.js", import.meta.url), "utf8");
+const root = {};
+new Function("root", src.replace("typeof window !== 'undefined' ? window : globalThis", "root"))(root);
+const F = root.BACKEND_FORMAT;
+
+describe("Bot’s-eye view freshness", () => {
+  it("shows the closed chimney line instead of OFFLINE when stats are fresh", () => {
+    assert.equal(
+      F.freshnessText({
+        now: 20000,
+        updatedAt: 8000,
+        failed: false,
+        closed: true,
+        reopensAt: "2026-12-21T00:00:00.000Z",
+      }),
+      "CHIMNEY CLOSED FOR THE NIGHT, REOPENS 21 DEC 2026, 00:00 UTC",
+    );
+  });
+
+  it("keeps OFFLINE for a failed fetch", () => {
+    assert.equal(
+      F.freshnessText({ now: 200000, updatedAt: 20000, failed: true, closed: true }),
+      "OFFLINE, LAST UPDATE 3 MIN AGO",
+    );
+  });
+});

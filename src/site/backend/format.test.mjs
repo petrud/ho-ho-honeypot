@@ -22,6 +22,16 @@ test('freshness uses human units and goes offline after two minutes', () => {
     F.freshnessText({ now: 200000, updatedAt: 20000, failed: true }),
     'OFFLINE, LAST UPDATE 3 MIN AGO',
   );
+  assert.equal(
+    F.freshnessText({
+      now: 20000,
+      updatedAt: 8000,
+      failed: false,
+      closed: true,
+      reopensAt: '2026-12-21T00:00:00.000Z',
+    }),
+    'CHIMNEY CLOSED FOR THE NIGHT, REOPENS 21 DEC 2026, 00:00 UTC',
+  );
 });
 
 test('bars stay exact until 60, then switch scale', () => {

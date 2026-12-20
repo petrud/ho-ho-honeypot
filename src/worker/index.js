@@ -407,9 +407,9 @@ async function handleProbe(request, env) {
 }
 
 async function handleStats(env) {
-  const cache = caches.default;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
   const cacheKey = new Request("https://chimney.internal/api/stats");
-  const cached = await cache.match(cacheKey);
+  const cached = cache ? await cache.match(cacheKey) : null;
   if (cached) return cached;
 
   const caps = capConfig(env);
@@ -418,10 +418,11 @@ async function handleStats(env) {
     hourlyCap: caps.hourlyCap,
     campaignCap: caps.campaignCap,
   });
+  const trapStatus = !raw.trap_status || raw.trap_status === "open" ? "open" : "closed";
   const body = {
     source: eventSource(env),
     updated_at: raw.updated_at,
-    trap_status: raw.trap_status,
+    trap_status: trapStatus,
     reopens_at: raw.reopens_at,
     counts_complete: raw.counts_complete,
     tiers: {
@@ -451,7 +452,7 @@ async function handleStats(env) {
       "cache-control": `public, max-age=${seconds}`,
     },
   });
-  await cache.put(cacheKey, response.clone());
+  if (cache) await cache.put(cacheKey, response.clone());
   return response;
 }
 
@@ -470,7 +471,11 @@ export default {
         if (request.method !== "GET" && request.method !== "HEAD") {
           response = new Response("Method not allowed", { status: 405 });
         } else {
-          response = await handleStats(env);
+          try {
+            response = await handleStats(env);
+          } catch {
+            response = new Response("Stats unavailable", { status: 503 });
+          }
         }
       } else if (path === "/santa-admin") {
         response = await handleAdmin(request, env);

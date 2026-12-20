@@ -166,7 +166,7 @@ async function main() {
   check("stats source is lab", parsed?.source === "lab", parsed?.source || "unparsed");
   check(
     "stats trap_status is present",
-    ["open", "hourly_cap", "daily_cap", "campaign_cap"].includes(parsed?.trap_status),
+    ["open", "closed", "hourly_cap", "daily_cap", "campaign_cap"].includes(parsed?.trap_status),
     parsed?.trap_status || "missing",
   );
   check(

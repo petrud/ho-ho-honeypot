@@ -395,13 +395,17 @@
   }
 
   function tickAgo() {
+    const closed = payload && payload.trap_status === 'closed';
     const text = FMT.freshnessText({
       now: Date.now(),
       updatedAt,
       failed: fetchFailed,
+      closed,
+      reopensAt: payload && payload.reopens_at,
     });
     els.agoText.textContent = text;
     els.agoLine.classList.toggle('offline', text.indexOf('OFFLINE') === 0);
+    els.agoLine.classList.toggle('closed', text.indexOf('CHIMNEY CLOSED') === 0);
   }
 
   async function refresh() {

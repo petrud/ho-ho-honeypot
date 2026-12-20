@@ -58,7 +58,7 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;f
 
 .livehead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
 .ago{color:var(--dim);font-size:11px;letter-spacing:.08em;white-space:nowrap;min-width:16ch;text-align:right}
-.ago.offline{color:var(--mute)}
+.ago.offline,.ago.closed{color:var(--mute)}
 .cursor{display:inline-block;width:8px;height:8px;background:var(--strong);margin-right:8px;vertical-align:middle}
 .status{display:inline-block;width:8px;height:8px;background:#3a3a3a;margin-right:8px;vertical-align:middle}
 .status.on{background:var(--accent)}

@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { publicStats } from "../src/worker/counter.js";
 import { evaluateCaps } from "../src/worker/caps.js";
+import worker from "../src/worker/index.js";
 
 describe("/api/stats cap fields", () => {
   it("includes trap_status, reopen time and counts_complete", () => {
@@ -52,8 +53,51 @@ describe("/api/stats cap fields", () => {
       },
       "lab",
     );
-    assert.equal(closed.trap_status, "hourly_cap");
+    assert.equal(closed.trap_status, "closed");
     assert.equal(closed.reopens_at, "2026-12-19T11:00:00.000Z");
     assert.equal(closed.counts_complete, false);
+  });
+
+  it("returns 200 JSON when the trap is closed for the daily cap", async () => {
+    const env = {
+      SOURCE: "lab",
+      STATS_CACHE_SECONDS: "20",
+      TRAP_STATE: {
+        idFromName() {
+          return "global";
+        },
+        get() {
+          return {
+            async stats() {
+              return {
+                visitor: 4,
+                naughty: 2,
+                thief: 1,
+                curious: 0,
+                probe: 0,
+                user_initiated_thief: 0,
+                closed_attempts: 3,
+                rate_limited: 0,
+                updated_at: "2026-12-20T18:00:00.000Z",
+                deepest: [],
+                trap_status: "daily_cap",
+                reopens_at: "2026-12-21T00:00:00.000Z",
+                counts_complete: false,
+              };
+            },
+          };
+        },
+      },
+    };
+    const response = await worker.fetch(
+      new Request("https://example.test/api/stats"),
+      env,
+    );
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type").includes("application/json"), true);
+    assert.equal(body.trap_status, "closed");
+    assert.equal(body.reopens_at, "2026-12-21T00:00:00.000Z");
+    assert.equal(body.tiers.visitor.count, 4);
   });
 });

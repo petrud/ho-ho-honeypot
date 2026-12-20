@@ -675,7 +675,11 @@ export class TrapState extends DurableObject {
 
   async stats(input = {}) {
     await this.ready;
-    await this.flush();
+    try {
+      await this.flush();
+    } catch {
+      // Stats must still answer if a flush cannot land.
+    }
     const now = input.now || Date.now();
     const day = input.day || new Date(now).toISOString().slice(0, 10);
     const hour = input.hour || utcHour(now);

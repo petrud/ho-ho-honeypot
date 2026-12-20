@@ -110,11 +110,16 @@ export function statsFromState(state) {
   };
 }
 
+export function publicTrapStatus(status) {
+  if (!status || status === "open") return "open";
+  return "closed";
+}
+
 export function publicStats(raw, source) {
   return {
     source,
     updated_at: raw.updated_at,
-    trap_status: raw.trap_status || "open",
+    trap_status: publicTrapStatus(raw.trap_status),
     reopens_at: raw.reopens_at ?? null,
     counts_complete: raw.counts_complete !== false,
     tiers: {
