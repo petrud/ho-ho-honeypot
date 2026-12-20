@@ -71,7 +71,7 @@ async function main() {
       home.text.includes(">Rudolph’s Root Access</a>"),
     `status ${home.status}`,
   );
-  const robotsMatch = robots.text === robotsTxt();
+  const robotsMatch = robots.text === robotsTxt(new URL(base).origin);
   check(
     "robots.txt content",
     robotsMatch,

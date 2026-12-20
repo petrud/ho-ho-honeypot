@@ -1,3 +1,4 @@
 User-agent: *
 Disallow: /chimney/
 Disallow: /santa-admin
+Sitemap: /sitemap.xml

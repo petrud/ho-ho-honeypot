@@ -9,7 +9,7 @@ workers_dev = true
 [assets]
 directory = "./src/site"
 binding = "ASSETS"
-run_worker_first = ["/", "/index.html", "/title", "/title/", "/title/index.html", "/robots.txt", "/llms.txt", "/chimney/*", "/santa-admin", "/api/stats", "/.env", "/wp-login.php", "/wp-admin", "/wp-admin/", "/phpmyadmin", "/phpmyadmin/", "/.git/config", "/admin", "/admin/"]
+run_worker_first = ["/", "/index.html", "/about", "/about/", "/about/index.html", "/title", "/title/", "/title/index.html", "/robots.txt", "/sitemap.xml", "/557b341a-e23a-42aa-9c2c-c33897594123.txt", "/llms.txt", "/chimney/*", "/santa-admin", "/api/stats", "/.env", "/wp-login.php", "/wp-admin", "/wp-admin/", "/phpmyadmin", "/phpmyadmin/", "/.git/config", "/admin", "/admin/"]
 
 [vars]
 SOURCE = "wild"

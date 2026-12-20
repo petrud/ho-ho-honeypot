@@ -56,10 +56,27 @@ export function homePage() {
 </html>`;
 }
 
-export function robotsTxt() {
+export function siteOrigin(origin) {
+  return String(origin || "").replace(/\/$/, "");
+}
+
+export function robotsTxt(origin) {
+  const base = siteOrigin(origin);
+  const sitemap = base ? `${base}/sitemap.xml` : "/sitemap.xml";
   return `User-agent: *
 Disallow: /chimney/
 Disallow: /santa-admin
+Sitemap: ${sitemap}
+`;
+}
+
+export function sitemapXml(origin) {
+  const base = siteOrigin(origin);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${base}/</loc></url>
+  <url><loc>${base}/about</loc></url>
+</urlset>
 `;
 }
 

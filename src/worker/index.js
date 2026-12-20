@@ -14,9 +14,12 @@ import {
   llmsTxt,
   probeNotFoundPage,
   robotsTxt,
+  sitemapXml,
 } from "./html.js";
 import { publicRecentEvent } from "./counter.js";
+import { indexNowKeyFile, isIndexNowKeyPath } from "./indexnow.js";
 import { isProbePath } from "./probe.js";
+import { applySocialMeta, isAboutPath, isHomeSocialPath } from "./social.js";
 import { nextUtcDayIso, readCapDefaults, utcHour } from "./caps.js";
 import {
   clampDelay,
@@ -466,7 +469,11 @@ export default {
       let response;
 
       if (path === "/robots.txt") {
-        response = text(robotsTxt(), "text/plain; charset=utf-8");
+        response = text(robotsTxt(url.origin), "text/plain; charset=utf-8");
+      } else if (path === "/sitemap.xml") {
+        response = text(sitemapXml(url.origin), "application/xml; charset=utf-8");
+      } else if (isIndexNowKeyPath(path)) {
+        response = text(indexNowKeyFile(), "text/plain; charset=utf-8");
       } else if (path === "/llms.txt") {
         response = text(llmsTxt(), "text/plain; charset=utf-8");
       } else if (path === "/api/stats") {
@@ -497,17 +504,12 @@ export default {
           }
         } else if (env.ASSETS) {
           response = await env.ASSETS.fetch(request);
-          if (
-            response.ok &&
-            (path === "/" ||
-              path === "/index.html" ||
-              path === "/title" ||
-              path === "/title/" ||
-              path === "/title/index.html")
-          ) {
+          if (response.ok && (isHomeSocialPath(path) || isAboutPath(path))) {
             const type = response.headers.get("content-type") || "";
             if (type.includes("text/html")) {
-              const rewritten = rewriteHomeLures(await response.text());
+              let rewritten = await response.text();
+              if (isHomeSocialPath(path)) rewritten = rewriteHomeLures(rewritten);
+              rewritten = applySocialMeta(rewritten, url.origin, path);
               const headers = new Headers(response.headers);
               headers.set("cache-control", "no-store");
               response = new Response(rewritten, {
