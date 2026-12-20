@@ -24,36 +24,36 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 .flame img{left:0; top:0; width:100%; height:100%; visibility:hidden;}
 .flame img.on{visibility:visible;}
 #logo,#head{transition:transform .7s cubic-bezier(.6,-0.3,.9,.5), opacity .5s;}
+#logoCv{display:none; pointer-events:none;}
+#title.fire-through.fire-ready #logoImg{visibility:hidden;}
+#title.fire-through.fire-ready #logoCv{display:block;}
 #embers{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
 #title.gone #head{transform:translateY(-4200px) scale(.8,1.25);}
 #title.gone #logo{transform:translateY(-2600px) rotate(-4deg);}
 #title.gone .flame{opacity:0;}
 #title.gone #flames{transition:transform .6s ease-in;}
 #title.gone #cam{transform:translateY(60vh);}
-#title.gone #bStart,#title.gone #strip,#title.gone #how,#title.gone #scene{opacity:0; pointer-events:none;}
+#title.gone #bStart,#title.gone #strip,#title.gone #bHow,#title.gone #scene{opacity:0; pointer-events:none;}
 
 #scene{position:absolute; top:16px; left:16px; font:700 22px/1 var(--hand); color:var(--redpencil); transform:rotate(-2deg); transform-origin:left top; white-space:nowrap; pointer-events:none; text-shadow:0 0 6px var(--paper),0 0 3px var(--paper); transition:opacity .3s;}
 
-/* taped, torn-paper label. Position is set once per layout, from the head's rest pose. */
-#bStart{appearance:none; position:absolute; z-index:3; width:248px; height:52px; min-width:48px; min-height:48px; margin:0; padding:0 22px 2px; border:0; cursor:pointer;
-  background:#f4efe4; color:var(--graphite); font:700 22px/1 var(--hand); white-space:nowrap; overflow:visible;
-  clip-path:polygon(2% 8%,8% 0,18% 10%,28% 2%,40% 9%,52% 0,64% 8%,76% 1%,88% 10%,98% 3%,100% 18%,96% 32%,100% 48%,97% 64%,100% 80%,94% 96%,82% 100%,70% 92%,58% 100%,46% 93%,34% 100%,22% 94%,10% 100%,2% 90%,0 74%,4% 58%,0 42%,3% 26%);
-  box-shadow:2px 3px 0 rgba(59,59,64,.2); transform:translate(-50%,-50%) rotate(-2deg); transition:opacity .3s;}
-#bStart::before{content:""; position:absolute; top:-9px; left:50%; width:54px; height:18px; margin-left:-27px; transform:rotate(-7deg); background:rgba(236,219,150,.82); box-shadow:0 1px 0 rgba(59,59,64,.12);}
+/* paper cut-outs. Position is set once per layout, from the head's rest pose. */
+#bStart{appearance:none; position:absolute; z-index:3; width:156px; height:66px; min-width:48px; min-height:48px; margin:0; padding:0 16px 2px; border:0; cursor:pointer;
+  background:url(art/btn_play.webp) center/100% 100% no-repeat; color:var(--graphite); font:700 28px/1 var(--hand); white-space:nowrap;
+  transform:translate(-50%,-50%); transition:opacity .3s;}
 #bStart:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
 
-#strip{position:absolute; left:50%; bottom:8px; width:min(560px,calc(100% - 24px)); height:56px; margin-left:calc(min(560px,calc(100% - 24px))/-2); text-align:center; pointer-events:none; transition:opacity .3s;}
-#strip p{margin:0; text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 10px #fff;}
-#tag{height:24px; font:400 16px/24px var(--small); white-space:nowrap;}
-#count{height:28px; font:700 20px/28px var(--hand); color:var(--redpencil); white-space:nowrap;}
-#how{position:absolute; left:14px; bottom:16px; z-index:3; font:400 14px/1 var(--small); color:var(--redpencil); text-decoration:underline; text-underline-offset:2px; text-shadow:0 0 6px #fff,0 0 3px #fff; transition:opacity .3s;}
-#how:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
+#strip{position:absolute; left:50%; bottom:10px; width:min(640px,calc(100% - 24px)); height:22px; margin-left:calc(min(640px,calc(100% - 24px))/-2); text-align:center; pointer-events:none; transition:opacity .3s;}
+#tag{margin:0; height:22px; font:700 14px/22px var(--hand); color:var(--graphite); white-space:nowrap; text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 10px #fff;}
+#bHow{appearance:none; position:absolute; z-index:3; width:260px; height:74px; min-width:48px; min-height:48px; margin:0; padding:0 22px 2px; border:0; cursor:pointer;
+  background:url(art/btn_how.webp) center/100% 100% no-repeat; font:700 22px/1 var(--hand); color:#fff; white-space:nowrap; transform:translate(-50%,-50%);
+  transition:opacity .3s;}
+#bHow:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
 #placeholder{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:700 34px var(--hand); color:var(--soft); background:var(--paper); opacity:0; pointer-events:none; transition:opacity .4s;}
 #placeholder.show{opacity:1;}
 @media (max-width:700px){
-  #strip{bottom:6px; height:72px;}
-  #tag{height:40px; white-space:normal;}
-  #how{bottom:84px;}
+  #strip{bottom:8px; height:36px;}
+  #tag{height:36px; font-size:13px; line-height:18px; white-space:normal;}
 }
 @media (prefers-reduced-motion: reduce){ #cam,#logo,#head,.flame{transition:opacity .4s !important;} #title.gone #head,#title.gone #logo{transform:none; opacity:0;} #title.gone #cam{transform:none;} }
 </style>
@@ -63,17 +63,16 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
   <div id="cam">
     <div class="grp" id="world"><img id="bg" alt=""><div class="light" id="lightMul"></div><div class="light" id="lightScr"></div></div>
     <div class="grp" id="flames"></div>
-    <div class="grp" id="logo"><img id="logoImg" alt="Ho Ho Honeypot"></div>
+    <div class="grp" id="logo"><img id="logoImg" alt="Ho Ho Honeypot"><canvas id="logoCv" aria-hidden="true"></canvas></div>
     <canvas id="embers" aria-hidden="true"></canvas>
     <div class="grp" id="head"><img id="headImg" alt="A glossy latex Santa head, screaming"></div>
   </div>
   <div id="scene">Sc. 1: title card</div>
-  <button id="bStart" type="button">Start falling</button>
+  <button id="bStart" type="button">Play</button>
+  <button id="bHow" type="button">How it works</button>
   <div id="strip">
-    <p id="tag">AI bots are falling down a chimney too. Theirs has no bottom.</p>
-    <p id="count" role="status">counting starts soon</p>
+    <p id="tag">AI bots fall down a chimney with no bottom.</p>
   </div>
-  <a id="how" href="/">How it works</a>
   <div id="placeholder">game goes here</div>
 </div>
 <script src="layers.js"></script>
@@ -82,6 +81,8 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 /* ---------- things to tweak ---------- */
 const CONFIG = {
   LOGO_IN_FRONT_OF_HEAD: false,      // false: the head overlaps the bottom of the logo, as in the composite
+  LOGO_FIRE_THROUGH: true,           // false, or open the page with ?plain=1, to put the logo back as it was
+  LOGO_FIRE_STRENGTH: .38,           // how much flame shows through the paper at the torn lower edge, 0 to 1. Steady, it does not flicker.
   FLAME_FPS: 8,                      // stop-motion swaps per second, per side
   FLAME_JITTER: {px:6, scale:.03, deg:2},
   PENCIL_SWAPS: 4,                   // background line flicker, swaps per second (±1 px)
@@ -89,19 +90,21 @@ const CONFIG = {
   PARALLAX: {bg:.2, flames:.6, logo:.8, head:1, px:14},
   HEAD_FIT: .8,                      // on narrow screens the head takes this share of the width
   TOP_SAFE: 150,                     // composite pixels that may be cropped off the top before the scene shrinks
-  HEAD_MOTION: {tremblePx:1.05, breath:.02, leanDeg:6, screamMul:3},   // tremble is 70% of the original ±1.5 px
-  MOUTH_BUTTON: {x:.50, y:.54},      // centre of the mouth, as fractions of the head layer
-  STATS_URL: 'http://localhost:8787/api/stats', STATS_EVERY_MS: 30000,
+  HEAD_MOTION: {tremblePx:.735, breath:.02, leanDeg:6, screamMul:3},   // 70% of the previous ±1.05 px
+  MOUTH_BUTTON: {x:.50, y:.558},     // centre of the open mouth, as fractions of the head layer
 };
 const L = window.TITLE_LAYERS, DW = L.design.w, DH = L.design.h;
 const $ = id => document.getElementById(id), rand = Math.random, rr = (a,b) => a + rand()*(b-a);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const root = $('title'), world = $('world'), flamesEl = $('flames'), logoEl = $('logo'), headEl = $('head'), btn = $('bStart');
+const root = $('title'), world = $('world'), flamesEl = $('flames'), logoEl = $('logo'), headEl = $('head'), btn = $('bStart'), howBtn = $('bHow');
 if (CONFIG.LOGO_IN_FRONT_OF_HEAD) $('cam').insertBefore(logoEl, null);
 
 /* ---------- build the stack from layers.js ---------- */
 const put = (img, o) => { img.src = o.src; img.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`; };
 put($('bg'), L.bg); put($('logoImg'), L.logo); put($('headImg'), L.head);
+const logoCv = $('logoCv'); logoCv.style.cssText = `left:${L.logo.x}px;top:${L.logo.y}px;width:${L.logo.w}px;height:${L.logo.h}px`;
+const fireThrough = CONFIG.LOGO_FIRE_THROUGH && !/[?&]plain=1(?:&|$)/.test(location.search);
+if (fireThrough) root.classList.add('fire-through');
 for (const l of [$('lightMul'), $('lightScr')]) l.style.cssText = `left:${L.bg.x}px;top:${L.bg.y}px;width:${L.bg.w}px;height:${L.bg.h}px`;
 const flames = L.flames.slice().sort((a,b) => b.depth - a.depth).map(f => {
   const el = document.createElement('div'); el.className = 'flame';
@@ -113,12 +116,12 @@ const flames = L.flames.slice().sort((a,b) => b.depth - a.depth).map(f => {
 /* ---------- layout: stage centred horizontally; UI positions are set here only ---------- */
 let W = 0, H = 0, sB = 1, sC = 1, cx = 0, cy = 0, logoK = 1, phone = false, par = {x:0, y:0}, tpar = {x:0, y:0};
 let btnX = 0, btnY = 0, aiming = false;
-const BTN_H = 52;
+const BTN_H = 66, HOW_H = 74, HOW_GAP = 4;
 function layout(){
   W = innerWidth; H = innerHeight; phone = W < 700;
   sB = Math.max(W/DW, H/DH);
   const headFit = CONFIG.HEAD_FIT*W/L.head.w;
-  const reserve = phone ? 168 : 72;
+  const reserve = phone ? 214 : 52;
   sC = Math.min(sB, (H - reserve)/(DH - CONFIG.TOP_SAFE), headFit);
   if (phone) sC = Math.min(sC, (H - reserve - 48)/(L.head.y + L.head.h - L.logo.y));
   cx = W/2 - sC*DW/2;
@@ -135,6 +138,8 @@ function layout(){
   }
   btn.style.left = Math.round(btnX) + 'px';
   btn.style.top = Math.round(btnY) + 'px';
+  howBtn.style.left = Math.round(btnX) + 'px';
+  howBtn.style.top = Math.round(btnY + BTN_H/2 + HOW_GAP + HOW_H/2) + 'px';
   const cv = $('embers'), d = Math.min(devicePixelRatio || 1, 2); cv.width = W*d; cv.height = H*d; ectx.setTransform(d,0,0,d,0,0);
   place();
 }
@@ -156,8 +161,42 @@ function place(){
     lean = Math.max(-M.leanDeg, Math.min(M.leanDeg, (btnX - hx)/(W*.25)*M.leanDeg));
   }
   headImg.style.transform = `translate(${rr(-k,k)}px,${rr(-k,k)}px) rotate(${lean}deg) scale(${1 + M.breath*Math.sin(T*2.2) + loud*.03})`;
-  logoImg.style.transform = `translateY(${-6*Math.max(0, scream - .7)/.3/(sC*logoK)}px) rotate(${.5*Math.sin(T*.7)}deg)`;
+  const logoTurn = `translateY(${-6*Math.max(0, scream - .7)/.3/(sC*logoK)}px) rotate(${.5*Math.sin(T*.7)}deg)`;
+  logoImg.style.transform = logoTurn; logoCv.style.transform = logoTurn;
 }
+logoCv.style.transformOrigin = '50% 0';
+
+/* ---------- flame showing through the logo paper. Letters stay solid. Off when LOGO_FIRE_THROUGH is false. ---------- */
+const logoMask = new Image(); logoMask.src = L.logo.mask;
+let logoPix = null, maskPix = null;
+function paintLogoFire(){
+  if (!fireThrough || !logoImg.naturalWidth) return;
+  const w = logoImg.naturalWidth, h = logoImg.naturalHeight;
+  if (!logoPix){
+    logoCv.width = w; logoCv.height = h;
+    const c = logoCv.getContext('2d'); c.drawImage(logoImg, 0, 0); logoPix = c.getImageData(0, 0, w, h);
+  }
+  if (!maskPix && logoMask.naturalWidth){
+    const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+    const mx = mc.getContext('2d'); mx.drawImage(logoMask, 0, 0, w, h); maskPix = mx.getImageData(0, 0, w, h).data;
+  }
+  if (!maskPix) return;
+  const amount = CONFIG.LOGO_FIRE_STRENGTH;
+  const src = logoPix.data, out = new ImageData(w, h), dst = out.data;
+  dst.set(src);
+  for (let i = 0; i < dst.length; i += 4){
+    const letter = maskPix[i] / 255;
+    const edge = maskPix[i+1] / 255;
+    const keep = letter > .35 ? 1 : 1 - amount * (.2 + .8*edge);
+    dst[i+3] = src[i+3] * keep;
+  }
+  logoCv.getContext('2d').putImageData(out, 0, 0);
+  root.classList.add('fire-ready');
+}
+function readyLogoFire(){ if (logoImg.complete && logoMask.complete) paintLogoFire(); }
+logoImg.addEventListener('load', readyLogoFire);
+logoMask.addEventListener('load', readyLogoFire);
+readyLogoFire();
 
 /* ---------- stop-motion fire ---------- */
 let fire = .5;
@@ -219,28 +258,16 @@ btn.addEventListener('pointerleave', aimOff);
 btn.addEventListener('focus', aimOn);
 btn.addEventListener('blur', aimOff);
 root.addEventListener('click', e => {
-  if (e.target.closest('#bStart,#how') || started || reduce) return;
+  if (e.target.closest('#bStart,#bHow') || started || reduce) return;
   flare = 1.35; scream = 1; for (let i = 0; i < 24; i++) spawn(true);
 });
 let started = false;
+howBtn.addEventListener('click', () => { location.href = '/'; });
 btn.addEventListener('click', () => {
   if (started) return; started = true; root.classList.add('gone');
   flamesEl.style.transformOrigin = `${W/2}px ${H}px`;
   setTimeout(() => { running = false; $('placeholder').classList.add('show'); window.dispatchEvent(new CustomEvent('title:start')); }, reduce ? 450 : 1000);
 });
-
-/* ---------- live counter ---------- */
-async function loadStats(){
-  let text = 'counting starts soon';
-  try {
-    const r = await fetch(CONFIG.STATS_URL, {cache:'no-store'}); if (!r.ok) throw 0;
-    const j = await r.json(), n = j && j.tiers && j.tiers.visitor && j.tiers.visitor.count;
-    if (Number.isInteger(n) && n >= 0)
-      text = n.toLocaleString('en') + (j.counts_complete === false ? '+' : '') + (n === 1 ? ' bot' : ' bots') + ' trapped in the chimney' + (j.source === 'wild' ? '' : ' (lab test)');
-  } catch (err) {}
-  $('count').textContent = text;
-}
-loadStats(); setInterval(loadStats, CONFIG.STATS_EVERY_MS);
 
 layout(); requestAnimationFrame(frame);
 })();
