@@ -102,6 +102,21 @@ async function run(){
       ok('music: stops on the game-over card',ov);
       mu.click(); const off2=!sfx.musicOn&&localStorage.getItem('chimney-music')==='0'; ok('music: toggle turns it off again',off2);
       sfx.setMusicPref(false); syncMusic(); }
+    { // high score: best depth and best level are stored, shown on the start card, game-over card and ruler
+      const keep=[localStorage.getItem('chimney-best'),localStorage.getItem('chimney-best-level')]; let e=null;
+      try{ localStorage.removeItem('chimney-best'); localStorage.removeItem('chimney-best-level'); best=0; bestLv=0; paintBest();
+        const hid=$('sBest').hidden&&!$('gbest').classList.contains('on');
+        startGame(); obs=[]; nextY=1e9; cam=450*PPM; invuln=0; lives=1; endGame();
+        const st=localStorage.getItem('chimney-best')==='450'&&localStorage.getItem('chimney-best-level')==='5';
+        const ov=$('oBest').textContent, sb=$('sBest').textContent, gb=$('gbestT').textContent, on=$('gbest').classList.contains('on');
+        startGame(); obs=[]; nextY=1e9; cam=120*PPM; endGame();   // a worse run must not lower the best
+        const kept=best===450&&bestLv===5&&/Your best: 450 m, level 5/.test($('oBest').textContent);
+        ok('best: hidden until there is a score, then stored with its level',hid&&st,'stored '+localStorage.getItem('chimney-best')+'/'+localStorage.getItem('chimney-best-level'));
+        ok('best: shown on the game-over card, start card and ruler',/New best: 450 m, level 5/.test(ov)&&/450 m, level 5/.test(sb)&&on&&/450/.test(gb),ov+' | '+sb+' | '+gb);
+        ok('best: a worse run does not lower it',kept);
+      }catch(x){e=x.message;ok('best: ran without errors',false,e);}
+      for(const [k,v] of [['chimney-best',keep[0]],['chimney-best-level',keep[1]]]){ if(v===null)localStorage.removeItem(k); else localStorage.setItem(k,v); }
+      best=parseInt(keep[0]||'0',10)||0; bestLv=parseInt(keep[1]||'0',10)||0; paintBest(); state='play'; startGame(); obs=[]; nextY=cam+H+6000; }
     { // spacing: first 100 m hold 3-4 obstacles; every spawned obstacle leaves a lane of 2.5x Santa's width
       startGame(); obs=[]; nextY=1000; cam=0; lastType=null; for(let k=0;k<40000&&nextY<100*PPM+800;k++){ cam+=H; while(nextY<cam+H+220&&nextY<100*PPM+800){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(0);} if(nextY>=100*PPM+800)break; }
       { const l1=notes.filter(n=>n.y<L1_END), tx_=l1.map(n=>n.text), pk=obs.filter(o=>o.t==='pickup'), tg=l1.filter(n=>n.target); ok('onboarding: level 1 has two "dodge this" notes and one "grab this" note, each with an arrow target, and nothing else',tx_.filter(x=>x==='dodge this').length===2&&tx_.filter(x=>x==='grab this').length===1&&l1.length===3&&tg.length===3&&pk.length===1,tx_.join(' | ')); }
