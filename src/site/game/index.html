@@ -192,6 +192,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <p class="small" id="oBest">Your best: 0 m</p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="oTip"></p>
+      <p class="small" id="oStat" hidden></p>
       <button class="go" id="bAgain">Try again</button>
     </div>
   </div>
@@ -206,6 +207,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <p class="small" id="wBest"></p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="wTip"></p>
+      <p class="small" id="wStat" hidden></p>
       <p class="note"><a id="wCounter" href="/counter/">See how many bots are falling right now</a></p>
       <button class="go" id="bWin">Fall again</button>
     </div>
@@ -760,14 +762,15 @@ function endGame(){
   const fresh=saveBest(d,levelNo(d));
   $('oDepth').textContent=d.toLocaleString('en-GB')+' m';
   $('oBest').textContent=(fresh&&d>0?'New best: ':'Your best: ')+bestText();
-  $('oTip').textContent=pick(TIPS);
+  $('oTip').textContent=pick(TIPS); scamStat('oStat');
   { let j; do{j=pick(JOKES);}while(j===lastJoke); lastJoke=j; $('oJoke').textContent=j; }
   setTimeout(()=>{if(state==='over')show('over');},700);
 }
 function winGame(){state='won';sfx.win();syncMusic();cv.style.cursor='';$('boost').classList.remove('on');saveBest(TARGET_M,levelNo(TARGET_M));
   const C=window.WIN_COPY||{}; const st=(id,v)=>{if(v)$(id).textContent=v;};
   st('wTitle',C.title); st('wLine',C.line); st('wTimeLabel',C.timeLabel); st('wCounter',C.counterText); st('bWin',C.again); if(C.counterHref)$('wCounter').href=C.counterHref;
-  $('wBest').textContent='Your best: '+bestText(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
+  $('wBest').textContent='Your best: '+bestText(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); scamStat('wStat'); show('win');}
+function scamStat(id){ const e=$(id), v=window.SCAM_STAT; e.hidden=!v; if(v)e.textContent=v; }   // game-over and win cards only
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
 /* floating words: "+1 UP" (or "CHILL" at full lives) pops in at Santa, rises and fades over 1 s */
 let pops=[];

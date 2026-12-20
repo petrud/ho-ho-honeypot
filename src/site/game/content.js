@@ -17,3 +17,6 @@ window.STATS_COPY={
   test:'test data'                                            // TODO-COMMS: shown when the API says its numbers are not from the real world
 };
 
+/* Scam stat line, game-over and win cards only. TODO-VERIFY: figure and source were written from memory,
+   not checked. Confirm against the FTC's current Consumer Sentinel data before launch, then update or delete. */
+window.SCAM_STAT='The FTC says people in the US reported losing $12.5 billion to fraud in 2024.';   // TODO-VERIFY, TODO-COMMS
