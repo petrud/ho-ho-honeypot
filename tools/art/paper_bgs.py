@@ -7,7 +7,7 @@ SRC = {   # name: (raw file, exported width in px). Heights follow each drawing'
   'ui_hats_bg': ('red_hat_bg.jpeg', 640),                  # lives strip, wide
   'ui_stats_bg': ('bots_trapped_coutner_bg.jpeg', 560),    # live counter note, square
   'ui_over_bg': ('gameover_bg.jpeg', 900),                 # game-over card, portrait
-  'ui_start_bg': ('start_bg.jpeg', 900),                  # start card, portrait
+  'ui_start_bg': ('start_bg_wide.jpeg', 1100),            # start card, 25% wider than the first version
   'ui_btn_bg': ('button_red_bg.jpeg', 640),                # red marker on torn paper: background of the card buttons
 }
 k = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
