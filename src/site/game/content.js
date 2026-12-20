@@ -7,3 +7,13 @@ window.WIN_COPY={
   counterHref:'/counter/',                                    // TODO-COMMS: live counter page is not built yet; confirm the final URL
   again:'Fall again'                                          // TODO-COMMS
 };
+
+/* Live counter panel copy. TODO-COMMS: all strings are drafts. */
+window.STATS_COPY={
+  title:'bots trapped in the chimney',                        // TODO-COMMS
+  soon:'counting starts soon',                                // TODO-COMMS
+  humans:'curious humans peeked too',                         // TODO-COMMS
+  atLeast:'at least ',                                        // TODO-COMMS: shown while the API says counts are not complete
+  test:'test data'                                            // TODO-COMMS: shown when the API says its numbers are not from the real world
+};
+
