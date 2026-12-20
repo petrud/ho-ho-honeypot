@@ -37,6 +37,7 @@ export function applyEvent(state, event) {
   if (event.naughty) markUnique(state, day, event.visitor_hash, "naughty");
   if (event.thief) markUnique(state, day, event.visitor_hash, "thief");
   if (event.curious) markUnique(state, day, event.visitor_hash, "curious");
+  if (event.probe) markUnique(state, day, event.visitor_hash, "probe");
   if (event.thief && event.user_initiated) {
     markUnique(state, day, event.visitor_hash, "user_initiated_thief");
   }
@@ -98,6 +99,7 @@ export function statsFromState(state) {
     naughty: state.aggregates.naughty || 0,
     thief: state.aggregates.thief || 0,
     curious: state.aggregates.curious || 0,
+    probe: state.aggregates.probe || 0,
     user_initiated_thief: state.aggregates.user_initiated_thief || 0,
     closed_attempts: state.aggregates.closed_attempts || 0,
     rate_limited: state.aggregates.rate_limited || 0,
@@ -122,6 +124,8 @@ export function publicStats(raw, source) {
     },
     curious_humans: raw.curious,
     curious_humans_label: "Likely humans who opened a chimney or admin page",
+    probes: raw.probe || 0,
+    probes_label: "Scanner probes",
     user_initiated_thieves: raw.user_initiated_thief,
     closed_attempts: raw.closed_attempts,
     rate_limited: raw.rate_limited,

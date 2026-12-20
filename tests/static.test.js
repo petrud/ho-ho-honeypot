@@ -31,7 +31,7 @@ describe("static site lures", () => {
   it("runs the Worker first for trap routes in production and all routes on staging", () => {
     assert.match(
       wrangler,
-      /\[assets\][\s\S]*run_worker_first = \["\/", "\/index.html", "\/title", "\/title\/", "\/title\/index.html", "\/robots.txt", "\/llms.txt", "\/chimney\/\*", "\/santa-admin", "\/api\/stats"\]/,
+      /\[assets\][\s\S]*run_worker_first = \["\/", "\/index.html", "\/title", "\/title\/", "\/title\/index.html", "\/robots.txt", "\/llms.txt", "\/chimney\/\*", "\/santa-admin", "\/api\/stats", "\/.env", "\/wp-login.php", "\/wp-admin", "\/wp-admin\/", "\/phpmyadmin", "\/phpmyadmin\/", "\/.git\/config", "\/admin", "\/admin\/"\]/,
     );
     assert.match(wrangler, /\[env\.staging\.assets\][\s\S]*run_worker_first = true/);
   });

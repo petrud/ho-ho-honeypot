@@ -145,3 +145,21 @@ export function badRequestPage() {
     <p>That floor does not exist.</p>`,
   );
 }
+
+export function probeNotFoundPage() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Not found</title>
+  <style>${PAGE_STYLE}</style>
+</head>
+<body>
+  <main>
+    <h1>Nothing here</h1>
+    <p>That page does not exist.</p>
+  </main>
+</body>
+</html>`;
+}

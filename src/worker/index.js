@@ -12,8 +12,10 @@ import {
   closedPage,
   limitedPage,
   llmsTxt,
+  probeNotFoundPage,
   robotsTxt,
 } from "./html.js";
+import { isProbePath } from "./probe.js";
 import { nextUtcDayIso, readCapDefaults, utcHour } from "./caps.js";
 import {
   clampDelay,
@@ -92,6 +94,7 @@ function isolateClosed() {
 }
 
 function primaryTier(flags) {
+  if (flags.probe) return "probe";
   if (flags.thief) return "thief";
   if (flags.naughty) return "naughty";
   if (flags.visitor) return "visitor";
@@ -170,6 +173,7 @@ function eventBase({ flags, hash, path, floor, jumped, source, baitTitle }) {
     naughty: flags.naughty,
     thief: flags.thief,
     curious: flags.curious,
+    probe: Boolean(flags.probe),
     closed: false,
     rate_limited: false,
   };
@@ -350,6 +354,58 @@ async function handleAdmin(request, env) {
   return html(adminForm(false), 200);
 }
 
+async function handleProbe(request, env) {
+  const alreadyClosed = await closedIfCapped(env);
+  if (alreadyClosed) return html(probeNotFoundPage(), 404);
+  const { day, hash } = await identify(request, env);
+  const url = new URL(request.url);
+  const flags = classify({
+    userAgent: request.headers.get("user-agent") || "",
+    path: url.pathname,
+    method: request.method,
+    referer: request.headers.get("referer") || "",
+    homeOrigin: url.origin,
+  });
+  const decision = await admit(env, hash, day, null);
+  if (!decision.ok && isGlobalCapReason(decision.reason)) {
+    rememberClosed(decision);
+    console.log(`ALERT trap ${decision.reason || decision.status} reached`);
+    return html(probeNotFoundPage(), 404);
+  }
+  if (!decision.ok && decision.reason === "rate") {
+    await recordRejected(
+      env,
+      { ...flags, visitor: false, naughty: false, thief: false, curious: false, probe: false },
+      hash,
+      url.pathname,
+      null,
+      false,
+      "rate",
+    );
+    return html(probeNotFoundPage(), 404);
+  }
+
+  await record(
+    env,
+    eventBase({
+      flags: {
+        ...flags,
+        visitor: false,
+        naughty: false,
+        thief: false,
+        curious: false,
+        probe: true,
+      },
+      hash,
+      path: url.pathname,
+      floor: null,
+      jumped: false,
+      source: eventSource(env),
+    }),
+  );
+  return html(probeNotFoundPage(), 404);
+}
+
 async function handleStats(env) {
   const cache = caches.default;
   const cacheKey = new Request("https://chimney.internal/api/stats");
@@ -375,6 +431,8 @@ async function handleStats(env) {
     },
     curious_humans: raw.curious,
     curious_humans_label: "Likely humans who opened a chimney or admin page",
+    probes: raw.probe || 0,
+    probes_label: "Scanner probes",
     user_initiated_thieves: raw.user_initiated_thief,
     deepest: raw.deepest.map((row) => ({
       ua_family: row.ua_family,
@@ -416,6 +474,8 @@ export default {
         }
       } else if (path === "/santa-admin") {
         response = await handleAdmin(request, env);
+      } else if (isProbePath(path)) {
+        response = await handleProbe(request, env);
       } else {
         const chimneyMatch = path.match(/^\/chimney\/([^/]+)$/);
         if (chimneyMatch) {

@@ -86,7 +86,11 @@ async function main() {
   const game = await hit("/game/", { ua: agents.human });
   const font = await hit("/fonts/chimney-hand.woff2", { ua: agents.human });
   const image = await hit("/game/art/paper.webp", { ua: agents.human });
-  check("game page", game.status === 200 && game.text.includes("Down the Chimney"), `status ${game.status}`);
+  check(
+    "game page",
+    game.status === 200 && (game.text.includes("Ho Ho Honeypot") || game.text.includes("Down the Chimney")),
+    `status ${game.status}`,
+  );
   check("chimney-hand font", font.status === 200, `status ${font.status}`);
   check("game image", image.status === 200, `status ${image.status}`);
   if (base.includes("down-the-chimney-staging")) {

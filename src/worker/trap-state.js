@@ -304,6 +304,7 @@ export class TrapState extends DurableObject {
       if (event.naughty) metrics.push("naughty");
       if (event.thief) metrics.push("thief");
       if (event.curious) metrics.push("curious");
+      if (event.probe) metrics.push("probe");
       if (event.thief && event.user_initiated) {
         metrics.push("user_initiated_thief");
       }
@@ -578,6 +579,7 @@ export class TrapState extends DurableObject {
     if (event.naughty) metrics.push("naughty");
     if (event.thief) metrics.push("thief");
     if (event.curious) metrics.push("curious");
+    if (event.probe) metrics.push("probe");
     if (event.thief && event.user_initiated) metrics.push("user_initiated_thief");
     for (const metric of metrics) {
       const row = this.sql(
