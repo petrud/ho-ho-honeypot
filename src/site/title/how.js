@@ -73,7 +73,7 @@
   }
   placeCabin(1);
 
-  let open = false, looping = false, last = 0, tFire = 0;
+  let open = false, looping = false, last = 0, tFire = 0, howRaf = 0;
   let W = 0, H = 0, scale = 1, ox = 0, oy = 0;
   const rand = Math.random, rr = (a, b) => a + rand() * (b - a);
 
@@ -146,10 +146,17 @@
     });
   }
 
+  function stopHowLoop() {
+    looping = false;
+    if (howRaf) cancelAnimationFrame(howRaf);
+    howRaf = 0;
+  }
+
   function frame(now) {
+    howRaf = 0;
     if (!open || document.hidden) { looping = false; return; }
     looping = true;
-    requestAnimationFrame(frame);
+    howRaf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     const fps = reduce ? 1 : 2;
     tFire += dt; if (tFire >= 1 / fps) { tFire = 0; swapFire(); }
@@ -182,17 +189,20 @@
     if (open) return;
     loadHowArt();
     open = true; root.classList.add('open'); document.body.classList.add('how-open');
+    window.dispatchEvent(new CustomEvent('title:how-open'));
     layout(); last = performance.now();
     text.scrollTop = 0;
     syncScrollHint();
-    if (!looping) requestAnimationFrame(frame);
+    if (!looping) howRaf = requestAnimationFrame(frame);
     closeBtn.focus();
   }
 
   function closeHow() {
     if (!open) return;
     open = false; root.classList.remove('open'); document.body.classList.remove('how-open');
+    stopHowLoop();
     releaseHowArt();
+    window.dispatchEvent(new CustomEvent('title:how-close'));
     howBtn.focus();
   }
 
@@ -217,6 +227,7 @@
   let howResize = 0;
   addEventListener('resize', () => { if (!open) return; clearTimeout(howResize); howResize = setTimeout(layout, 120); });
   document.addEventListener('visibilitychange', () => {
-    if (open && !document.hidden && !looping) { last = performance.now(); requestAnimationFrame(frame); }
+    if (document.hidden) { stopHowLoop(); return; }
+    if (open && !looping) { last = performance.now(); howRaf = requestAnimationFrame(frame); }
   });
 })();

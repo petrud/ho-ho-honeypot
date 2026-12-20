@@ -413,8 +413,19 @@
   addEventListener('pointermove', e => { tpar.x = (e.clientX/W - .5)*-2; tpar.y = (e.clientY/H - .5)*-2; });
   addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; looping = false; }
-    else { running = true; startLoop(); }
+    const audio = document.getElementById('fireLoop');
+    if (document.hidden) {
+      running = false; if (raf) cancelAnimationFrame(raf); raf = 0; looping = false;
+      if (audio) audio.pause();
+    } else if (!document.body.classList.contains('how-open')) {
+      running = true; startLoop(); startFireSound();
+    }
+  });
+  addEventListener('title:how-open', () => {
+    running = false; if (raf) cancelAnimationFrame(raf); raf = 0; looping = false;
+  });
+  addEventListener('title:how-close', () => {
+    if (!document.hidden) { running = true; startLoop(); }
   });
 
   function startFireSound() {
