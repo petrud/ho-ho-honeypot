@@ -1,46 +1,11 @@
 {
-  "canvas": {
-    "w": 2214,
-    "h": 1668
-  },
-  "exportScale": 0.7,
-  "bg": {
-    "src": "how/bg.webp",
-    "x": 0,
-    "y": 0,
-    "w": 2214,
-    "h": 1668
-  },
-  "fire": {
-    "x": 1004,
-    "y": 812,
-    "w": 230,
-    "h": 300,
-    "frames": [
-      "how/fire_v1.webp",
-      "how/fire_v2.webp",
-      "how/fire_v3.webp"
-    ]
-  },
-  "santa": {
-    "src": "how/santa.webp",
-    "glow": "how/santa_glow.webp",
-    "x": 40,
-    "y": 1048,
-    "w": 1280,
-    "h": 542
-  },
-  "card": {
-    "src": "how/card.webp",
-    "x": 860,
-    "y": 120,
-    "w": 1240,
-    "h": 700
-  },
-  "standins": [
-    "howitworks_frame.png missing: static torn pencil frame drawn in code",
-    "howitworks_santa_lit.png missing: warm rim glow generated from Santa alpha",
-    "intro_header.png missing: red marker scribble on a torn paper strip drawn in code",
-    "cabin layers are cropped, not full-canvas: fire, Santa and card are placed on the background"
-  ]
+  "canvas": { "w": 2214, "h": 1668 },
+  "bg": { "src": "how/bg.webp", "x": 0, "y": 0, "w": 2214, "h": 1668 },
+  "fires": [
+    { "x": 909, "y": 798, "w": 213, "h": 313, "frames": ["how/fire_v2.webp", "how/fire_v1.webp", "how/fire_v3.webp"] },
+    { "x": 976, "y": 715, "w": 288, "h": 425, "frames": ["how/fire_v1.webp", "how/fire_v3.webp", "how/fire_v2.webp"] },
+    { "x": 1125, "y": 810, "w": 200, "h": 300, "frames": ["how/fire_v3.webp", "how/fire_v2.webp", "how/fire_v1.webp"] }
+  ],
+  "santa": { "src": "how/santa.webp", "x": 90, "y": 790, "w": 2030, "h": 859 },
+  "card": { "src": "how/card.webp", "x": 455, "y": 70, "w": 1300, "h": 745 }
 }

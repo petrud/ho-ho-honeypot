@@ -51,14 +51,14 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #stats::after{border-image:url(art/ui_stats_bg.webp) 66 fill/21px stretch;}
 @media (max-width:900px){#stats::after{border-image-width:15px;} #hats::after{border-image-width:6px;} #gauge::after{border-image-width:9px;}}
 /* live counter: a taped paper note on the left, under the lives */
-#stats{position:absolute; left:16px; top:92px; width:182px; padding:24px 14px 20px; pointer-events:none; isolation:isolate; transform:rotate(1deg); text-align:center;}
+#stats{position:absolute; left:16px; top:50%; width:182px; padding:24px 14px 20px; pointer-events:none; isolation:isolate; transform:translateY(-50%) rotate(1deg) scale(1.5); transform-origin:left center; text-align:center;}
 #stats .tape{left:30px; margin-left:0; transform:rotate(5deg);}
 #stats .st{font-family:var(--hand); font-size:19px; line-height:1.05; color:var(--redpencil);}
 #stats .sn{font-family:var(--hand); font-weight:700; font-size:34px; line-height:1.1; color:var(--graphite); margin-top:4px; overflow-wrap:anywhere;}
 #stats .sn.soon{font-size:21px; line-height:1.1; font-weight:600; overflow-wrap:normal;}
 #stats .sh{font:500 12px/1.2 var(--small); color:var(--soft); margin-top:4px;}
 #stats .sx{font:500 11px/1 var(--small); letter-spacing:.05em; text-transform:uppercase; color:var(--redpencil); margin-top:4px;}
-@media (max-width:900px){#stats{width:132px; top:96px; left:10px; padding:18px 10px 12px;} #stats .st{font-size:15px;} #stats .sn{font-size:24px;} #stats .sn.soon{font-size:16px;} #stats .sh{font-size:11px;}}
+@media (max-width:900px){#stats{width:132px; top:50%; left:10px; padding:18px 10px 12px; transform:translateY(-50%) rotate(1deg) scale(1.5); transform-origin:left center;} #stats .st{font-size:15px;} #stats .sn{font-size:24px;} #stats .sn.soon{font-size:16px;} #stats .sh{font-size:11px;}}
 @media (max-width:900px) and (max-height:500px){#stats{display:none;}}   /* a phone held sideways has no room for it */
 .tape{position:absolute; top:-11px; left:50%; width:50px; height:20px; margin-left:-25px; transform:rotate(-4deg); background:rgba(236,219,150,.78); box-shadow:0 1px 0 rgba(59,59,64,.12); clip-path:polygon(0 8%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 8%,100% 92%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 92%);}
 #hats{top:20px; left:16px; padding:18px 22px 14px; transform:rotate(-1.4deg);}
@@ -140,22 +140,27 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 .card::after{z-index:-1; background:var(--card); border-left:2.5px solid var(--graphite); border-right:2.5px solid var(--graphite);}
 #start .card::before,#over .card::before,#win .card::before{display:none;}
 #start .card::after,#over .card::after,#win .card::after{border:1px solid transparent; background:none; filter:drop-shadow(5px 7px 0 rgba(59,59,64,.2));}
-#start .card{max-width:538px;}   /* 25% wider than the other cards: the wider paper gives the text room */
-#start .card::after{border-image:url(art/ui_start_bg.webp) 165 fill/80px stretch;}   /* the whole torn zone (15% of the picture) is kept as the edge */
+#start .card{max-width:400px;}
+#start .card::after{border-image:url(art/ui_start_bg.webp) 165 fill/56px stretch;}
 #over .card::after,#win .card::after{border-image:url(art/ui_over_bg.webp) 108 fill/52px stretch;}
 #over .card,#win .card{padding:48px 56px 44px;}
-#start .card{padding:56px 88px 52px;}   /* text stays inside the plain paper, clear of the torn edges */
-@media (max-width:480px){#start .card::after{border-image-width:50px;} #over .card::after,#win .card::after{border-image-width:30px;} #over .card,#win .card{padding:36px 36px 34px;} #start .card{padding:44px 50px 40px;} #start .card h1{font-size:38px;} #start .card .note{font-size:20px; margin-top:10px;} .card button.go{font-size:22px; padding:10px 16px 12px; border-image-width:8px; border-width:8px; white-space:normal; text-align:center; line-height:1.05;}}
-@media (max-height:760px){#start .card{padding-top:40px; padding-bottom:34px;} #start .card ul.how{line-height:1.3;} #start .card ul.how li{font-size:14px; margin-bottom:4px;} #start .card h1{font-size:clamp(36px,9vw,46px);}}
+#start .card{padding:44px 58px 40px;}
+#start .card h1{font-size:clamp(28px,7.2vw,36px); display:block; max-width:100%;}
+#start .card p,#start .card ul.how,#start .card ul.how li{font-size:14px; line-height:1.4;}
+#start .card .note{font-size:18px;}
+@media (max-width:480px){#start .card::after{border-image-width:40px;} #over .card::after,#win .card::after{border-image-width:30px;} #over .card,#win .card{padding:36px 36px 34px;} #start .card{padding:34px 36px 30px;} #start .card h1{font-size:28px;} #start .card .note{font-size:17px; margin-top:10px;} .card button.go{font-size:22px; padding:10px 16px 12px; border-image-width:8px; border-width:8px; white-space:normal; text-align:center; line-height:1.05;}}
+@media (max-height:760px){#start .card{padding-top:32px; padding-bottom:28px;} #start .card ul.how{line-height:1.3;} #start .card ul.how li{font-size:13px; margin-bottom:4px;} #start .card h1{font-size:28px;}}
 .scene{position:absolute; bottom:100%; left:6px; margin-bottom:6px; font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); transform:rotate(-2deg); transform-origin:left bottom; white-space:nowrap;}   /* one line, just above the card's top-left corner */
 .scene .short{display:none;}
 @media (max-width:480px){.scene .long{display:none;} .scene .short{display:inline;}}   /* the full label does not fit on one line on a phone */
 .card h1,.card h2{font-family:var(--hand); font-weight:700; margin:0 0 10px; line-height:.9; color:var(--graphite);}
 .card h1{font-size:clamp(40px,10.5vw,56px); background:linear-gradient(transparent 62%,rgba(226,67,75,.45) 62%,rgba(226,67,75,.45) 88%,transparent 88%); display:inline;}
+#start .card h1{font-size:clamp(26px,6.4vw,32px); display:inline; max-width:100%;}
 .card h1 + p{margin-top:16px;}
 
 .card h2{font-size:36px;}
 .card p{margin:0 0 12px; font-size:16px; line-height:1.5;}
+#start .card p,#start .card ul.how,#start .card ul.how li{font-size:14px; line-height:1.4;}
 .card .small{font-size:14px; color:var(--soft);}
 .card .tip-label{font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); margin:16px 0 4px; transform:rotate(-1deg); transform-origin:left bottom;}
 .card .tip{font:400 16px/1.5 "Roboto",system-ui,sans-serif; margin:0 0 12px; color:var(--graphite);}
@@ -202,11 +207,7 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
       <p>Santa’s lost his grip. Steer him past presents, trees, reindeer and candy canes, all the way to the hearth 1,225 metres down.</p>
       <ul class="how">
         <li><b>Steer</b> with your mouse, your finger or the arrow keys.</li>
-        <li><b>Boost</b> by clicking, pressing space or tapping the boost button. It lights Santa’s rocket and lifts him up and away from danger, then needs a few seconds to recharge.</li>
-        <li><b>Three hats</b> are three lives. Every bump costs one, and a snowflake gives one back.</li>
-        <li>It gets faster the deeper you go. Three bumps and he’s wrapped.</li>
       </ul>
-      <p class="small" id="sBest" hidden></p>
       <button class="go" id="bStart">Start falling</button>
       <p class="note">psst… AI bots are falling down a chimney of their own. Theirs has no bottom.</p>
     </div>
@@ -215,15 +216,13 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
   <div class="overlay" id="over" hidden>
     <div class="card">
       <div class="scene"><span class="long">Sc. 4: Santa gets wrapped (retake?)</span><span class="short">Sc. 4: wrapped!</span></div>
-      <h2>Santa got wrapped</h2>
+      <h2>Santa got smoked</h2>
       <p class="stat" id="oDepth">0 m</p>
       <p class="joke" id="oJoke"></p>
-      <p class="small" id="oBest">your best: 0 m</p>
-      <p class="small" id="oBestSaved">best is saved on this device</p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="oTip"></p>
-      <p class="small" id="oStat" hidden></p>
       <button class="go" id="bAgain">Try again</button>
+      <button class="go" id="bMenu">Main menu</button>
     </div>
   </div>
 
@@ -232,12 +231,10 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
       <div class="scene">Sc. 5: final shot</div>
       <h2 id="wTitle">Hearth reached.</h2>
       <p class="stat" id="wTime">0:00</p>
-      <p class="small" id="wTimeLabel">your time to the hearth</p>
       <p id="wLine">1,225 m. The bots are still falling.</p>
       <p class="small" id="wBest"></p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="wTip"></p>
-      <p class="small" id="wStat" hidden></p>
       <button class="go" id="bWin">Fall again</button>
     </div>
   </div>
@@ -493,7 +490,7 @@ function bestLine(){return ((window.BEST_COPY&&window.BEST_COPY.line)||'your bes
 function saveBest(d,lv){ let n=false; if(d>best){best=d;n=true;} if(lv>bestLv){bestLv=lv;n=true;} if(n)try{localStorage.setItem('chimney-best',String(best));localStorage.setItem('chimney-best-level',String(bestLv));}catch(e){} paintBest(); return n; }
 (function(){ const im=$('gflame'), fb=$('ghearth'); if(!im||!fb)return; const fail=()=>{im.hidden=true; fb.hidden=false;}; im.addEventListener('error',fail); if(im.complete&&!im.naturalWidth)fail(); })();
 function paintBest(){
-  const has=best>0, s=$('sBest'); s.hidden=!has; if(has)s.textContent=bestLine();
+  const has=best>0;
   const g=$('gbest'); g.classList.toggle('on',has); if(has){ g.style.top=Math.min(1,best/TARGET_M)*100+'%'; $('gbestT').textContent='best: '+best.toLocaleString('en-GB')+' m'; }
 }
 
@@ -669,6 +666,7 @@ const sfx=(()=>{
     const src=ac.createBufferSource(); src.buffer=nb; src.loop=true; windF=ac.createBiquadFilter(); windF.type='lowpass'; windF.frequency.value=300; windF.Q.value=.7;
     windG=ac.createGain(); windG.gain.value=0; src.connect(windF); windF.connect(windG); windG.connect(master); src.start();
     loadDamage();
+    loadSong();
     return true;
   }
   let noiseBuf=null, live=0, windAt=0, force=false;
@@ -676,6 +674,10 @@ const sfx=(()=>{
   const DMG_SKIP=.64, DMG_LEN=.4;   // the file has 0.66 s of silence before the sound and silence after about 0.98 s: skip the first, play only the sound
   let dmgBuf=null, dmgSrc=null, dmgG=null, dmgAt=-9;
   function loadDamage(){ try{ fetch('sound/damage.m4a').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{dmgBuf=buf;}).catch(()=>{}); }catch(e){} }
+  let songBuf=null, songSrc=null, songAt=0, songStartedAt=0;
+  function loadSong(){ try{ fetch('sound/song.m4a').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{songBuf=buf;}).catch(()=>{}); }catch(e){} }
+  function startSong(){ if(!songBuf||!mB||songSrc)return; songSrc=ac.createBufferSource(); songSrc.buffer=songBuf; songSrc.loop=true; songSrc.connect(mB.bus); const off=songBuf.duration?songAt%songBuf.duration:0; songSrc.start(0, off); songStartedAt=ac.currentTime; }
+  function stopSong(){ if(!songSrc)return; if(songBuf&&ac) songAt=(songAt+(ac.currentTime-songStartedAt))%songBuf.duration; try{songSrc.stop();}catch(e){} try{songSrc.disconnect();}catch(e){} songSrc=null; }
   function playDamage(){ if(!dmgBuf||!can())return false; const t=now();
     if(t-dmgAt<.25)return true;                                   // a second hit in the same instant doesn't restart it
     if(dmgSrc){ try{ dmgG.gain.cancelScheduledValues(t); dmgG.gain.setTargetAtTime(0,t,.015); dmgSrc.stop(t+.08); }catch(e){} }   // a newer hit cuts the older one short
@@ -712,7 +714,7 @@ const sfx=(()=>{
   const duck=t=>{ voice(t,760,1250,.07,G.duck,{vowel:'a',shift:1.9,bend:1,atk:.006,hold:.5}); voice(t+.075,1250,880,.11,G.duck,{vowel:'a',shift:1.9,atk:.006,hold:.3}); };   // a rubber-duck squeak: up, then a little down
   const bell=(t0,f,vl,dur)=>{ tone('sine',f,0,t0,dur||.5,vl); tone('sine',f*2.76,0,t0,(dur||.5)*.5,vl*.45); tone('sine',f*5.4,0,t0,(dur||.5)*.25,vl*.2); };   // a small metallic bell: three partials
   const rattle=(t0,n,vl)=>{ for(let i=0;i<n;i++)bell(t0+i*(.035+Math.random()*.03),2400+Math.random()*1800,vl*(.6+Math.random()*.4),.16); };   // jingle bells shaken
-  /* ---------- soundtrack: a looping hardstyle "Deck the Halls" (a traditional melody, public domain), 150 BPM, all code ---------- */
+  /* ---------- soundtrack: the owner's song.m4a, looped. The code-made Deck the Halls below is the fallback until the file has loaded, or if it can't ---------- */
   const BEAT=60/150, STEP=BEAT/2, LOOP_STEPS=80;                 // 40 beats = two 5-bar couplets = 16 s, in eighth-note steps
   const hz=n=>440*Math.pow(2,(n-69)/12);
   const COUPLET=[[79,1.5],[77,.5],[76,1],[74,1],[72,1],[74,1],[76,1],[72,1],     // Deck the halls with boughs of holly
@@ -742,13 +744,17 @@ const sfx=(()=>{
   let mB=null, mTimer=null, mStep=0, mNext=0, mOn=false, mPref=true; try{ const saved=localStorage.getItem('chimney-music'); if(saved==='0')mPref=false; else if(saved==='1')mPref=true; }catch(e){}
   function mTick(){ if(!ac||!mB)return; const lim=ac.currentTime+.45; if(mNext<ac.currentTime)mNext=ac.currentTime+.03; while(mNext<lim){ stepAt(mStep,mNext,mB); mNext+=STEP; mStep++; } }
   function musicRun(on){
-    if(on&&!mOn){ if(!ac||(!force&&ac.state==='closed'))return; if(!mB)mB=makeBus(); const t=now(); mB.bus.gain.cancelScheduledValues(t); mB.bus.gain.setTargetAtTime(G.music,t,.02); mNext=t+.05; mOn=true; mTimer=setInterval(mTick,60); mTick(); }
-    else if(!on&&mOn){ mOn=false; clearInterval(mTimer); mTimer=null; if(mB&&ac){const t=now(); mB.bus.gain.cancelScheduledValues(t); mB.bus.gain.setTargetAtTime(0,t,.03);} }
+    if(on&&!mOn){ if(!ac||(!force&&ac.state==='closed'))return; if(!mB)mB=makeBus(); const t=now(); mB.bus.gain.cancelScheduledValues(t); mB.bus.gain.setTargetAtTime(G.music,t,.02); mOn=true;
+      if(songBuf) startSong(); else { mNext=t+.05; mTimer=setInterval(mTick,60); mTick(); } }
+    else if(!on&&mOn){ mOn=false; stopSong(); clearInterval(mTimer); mTimer=null; if(mB&&ac){const t=now(); mB.bus.gain.cancelScheduledValues(t); mB.bus.gain.setTargetAtTime(0,t,.03);} }
   }
   const api={
     start(){ if(!ensure())return; if(ac.state==='suspended')ac.resume(); },
     get on(){return !!ac;}, levels:{master:vol,oof:G.oof,fx:G.fx,duck:G.duck,music:G.music},
     get musicPref(){return mPref;}, get musicOn(){return mOn;}, setMusicPref(v){ mPref=!!v; try{localStorage.setItem('chimney-music',mPref?'1':'0');}catch(e){} }, musicRun,
+    setSongOn(on){ mOn=!!on; if(!on){ stopSong(); clearInterval(mTimer); mTimer=null; } },
+    seekSong(t){ if(typeof t==='number'&&isFinite(t)&&t>=0) songAt=t; },
+    get songTime(){ return songSrc&&ac&&songBuf ? (songAt+(ac.currentTime-songStartedAt))%songBuf.duration : songAt; },
     musicSample(steps){ const B=makeBus(); for(let i=0;i<steps;i++)stepAt(i,i*STEP,B); },   // schedules a stretch of the soundtrack from time 0 (used by tests/sound_check.py with an offline context)
     musicTick(){ mTick(); }, force(v){force=!!v;},
     async measure(fn,secs){ if(!ac)return null; const sr=44100, oc=new OfflineAudioContext(1,Math.round(sr*(secs||2.2)),sr), sv=[ac,master,force]; ac=oc; dmgAt=-9; dmgSrc=null; master=oc.createGain(); master.gain.value=vol; master.connect(oc.destination); force=true;
@@ -789,28 +795,39 @@ const muteBtn=$('mute');
 function paintMute(){const m=sfx.muted; muteBtn.setAttribute('aria-pressed',String(m)); muteBtn.setAttribute('aria-label',m?'Sound is off. Press to turn it on':'Sound is on. Press to mute');}
 const musicBtn=$('music');
 function paintMusic(){const on=sfx.musicPref; musicBtn.setAttribute('aria-pressed',String(on)); musicBtn.setAttribute('aria-label',on?'Music is on. Press to turn it off':'Music is off. Press to turn it on');}
-function syncMusic(){ sfx.musicRun(sfx.musicPref&&state==='play'&&!paused&&!document.hidden&&!sfx.muted); }     // plays only while a run is going: stops on pause, game over, win, mute and a hidden tab
+const menuSong=new Audio('sound/song.m4a'); menuSong.loop=true; menuSong.preload='auto'; menuSong.volume=0.06; menuSong.setAttribute('playsinline',''); document.body.appendChild(menuSong);
+function syncMenuSong(on){ if(on){ if(menuSong.paused) menuSong.play().catch(()=>{}); } else if(!menuSong.paused) menuSong.pause(); }
+function syncMusic(){
+  const want=sfx.musicPref&&(state==='play'||state==='menu')&&!paused&&!document.hidden&&!sfx.muted;
+  if(sfx.musicRun) sfx.musicRun(false);   // the HTML song is the only playback, so Start falling never restarts it
+  if(sfx.setSongOn) sfx.setSongOn(want);
+  syncMenuSong(want);
+}
+function armAudio(){ sfx.start(); syncMusic(); }
+addEventListener('pointerdown', armAudio);
+addEventListener('keydown', armAudio);
+syncMusic();
 musicBtn.addEventListener('click',()=>{sfx.start(); sfx.setMusicPref(!sfx.musicPref); paintMusic(); syncMusic();});
 muteBtn.addEventListener('click',()=>{sfx.setMuted(!sfx.muted); paintMute(); syncMusic();}); paintMute(); paintMusic(); paintBest();
-document.addEventListener('visibilitychange',()=>{const c=sfx.ctx; if(!c)return; if(document.hidden)c.suspend(); else if(state==='play'||state==='menu')c.resume(); syncMusic();});
+document.addEventListener('visibilitychange',()=>{const c=sfx.ctx; if(c){ if(document.hidden)c.suspend(); else if(state==='play'||state==='menu')c.resume(); } syncMusic();});
 function startGame(){sfx.start();setPaused(false);reset();state='play';show(null);syncMusic();cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost to jump away from danger':'steer with mouse or arrows, boost to jump away from danger';$('hint').classList.add('show');$('boost').classList.add('on');}
 function endGame(){
   state='over'; sfx.wind(0); sfx.over(); syncMusic(); cv.style.cursor=''; $('boost').classList.remove('on');
   const d=Math.floor(cam/PPM);
   const fresh=saveBest(d,levelNo(d));
   $('oDepth').textContent=d.toLocaleString('en-GB')+' m';
-  $('oBest').textContent=bestLine();
-  { const n=$('oBestSaved'), v=(window.BEST_COPY&&window.BEST_COPY.saved)||'best is saved on this device'; if(n)n.textContent=v; }
-  $('oTip').textContent=pick(TIPS); scamStat('oStat');
+  $('oTip').textContent=pick(TIPS);
   { let j; do{j=pick(JOKES);}while(j===lastJoke); lastJoke=j; $('oJoke').textContent=j; }
   setTimeout(()=>{if(state==='over')show('over');},700);
 }
 function winGame(){state='won';sfx.win();syncMusic();cv.style.cursor='';$('boost').classList.remove('on');saveBest(TARGET_M,levelNo(TARGET_M));
   const C=window.WIN_COPY||{}; const st=(id,v)=>{if(v)$(id).textContent=v;};
-  st('wTitle',C.title); st('wLine',C.line); st('wTimeLabel',C.timeLabel); st('bWin',C.again);
-  $('wBest').textContent=bestLine(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); scamStat('wStat'); show('win');}
-function scamStat(id){ const e=$(id), v=window.SCAM_STAT; e.hidden=!v; if(v)e.textContent=v; }   // game-over and win cards only
+  st('wTitle',C.title); st('wLine',C.line); st('bWin',C.again);
+  $('wBest').textContent=bestLine(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
+$('bMenu').onclick=()=>{ location.href='../title/'; };
+$('start').addEventListener('click', e => { if (e.target === $('start')) startGame(); });
+$('over').addEventListener('click', e => { if (e.target === $('over')) startGame(); });
 /* floating words: "+1 UP" (or "Power up!" at full lives) pops in at Santa, rises and fades over 1 s */
 let pops=[];
 const POP_LIFE=1;
@@ -979,7 +996,7 @@ function update(dt){
       }
     }
     const depth=cam/PPM, lvNow=levelNo(depth);
-    if(lvNow!==curLevel){curLevel=lvNow; bannerText=levelName(lvNow); bannerT=2; sfx.level(); const gl=$('glvl'); if(gl)gl.textContent=bannerText;}
+    if(lvNow!==curLevel){const first=curLevel===0; curLevel=lvNow; bannerText=levelName(lvNow); bannerT=2; if(!first)sfx.level(); const gl=$('glvl'); if(gl)gl.textContent=bannerText;}
     if(bannerT>0)bannerT-=dt;
     boostHintCheck();
     if(depth>=(msIdx+1)*150&&depth<TARGET_M-60){

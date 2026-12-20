@@ -2,7 +2,6 @@
 window.WIN_COPY={
   title:'Hearth reached.',                                     // TODO-COMMS
   line:'1,225 m. The bots are still falling.',                // TODO-COMMS
-  timeLabel:'your time to the hearth',                        // TODO-COMMS
   again:'Fall again'                                          // TODO-COMMS
 };
 
