@@ -642,7 +642,13 @@ const sfx=(()=>{
       if(!final)duck(t+.03);                                                  // losing a life: a rubber-duck squeak on top
       if(type==='ball'){bell(t,2900,.16,.35); bell(t+.04,4300,.09,.3);} },
     cookie(){ if(!can())return; const t=now(); tone('sine',784,0,t,.22,.2); tone('triangle',784,0,t,.22,.06); tone('sine',1175,0,t+.1,.4,.2); tone('triangle',1175,0,t+.1,.4,.06); },
-    level(){ if(!can())return; const t=now(); bell(t,1568,.12,.45); bell(t+.12,2093,.12,.6); },
+    level(){ if(!can())return; const t=now();                                  // a short airhorn-style blast (three stacked saws, a quick pitch scoop, held then cut) with a bell on top
+      const horn=ac.createGain(), lp=ac.createBiquadFilter(), nodes=[horn,lp]; lp.type='lowpass'; lp.frequency.value=2400; lp.Q.value=1.2;
+      horn.gain.setValueAtTime(.0001,t); horn.gain.exponentialRampToValueAtTime(G.fx*.3,t+.015); horn.gain.setValueAtTime(G.fx*.3,t+.36); horn.gain.exponentialRampToValueAtTime(.0001,t+.5);
+      [[392,0],[494,6],[587,-6],[784,3]].forEach(([f,cents],i)=>{ const o=ac.createOscillator(); o.type=i===3?'square':'sawtooth'; o.detune.value=cents;
+        o.frequency.setValueAtTime(f*.9,t); o.frequency.exponentialRampToValueAtTime(f,t+.07); o.connect(lp); done(o,...(i===0?nodes:[])); o.start(t); o.stop(t+.55); });
+      lp.connect(horn); horn.connect(master);
+      bell(t+.3,2093,.05,.6); bell(t+.3,1568,.035,.7); },
     bell(){ if(!can())return; const t=now(); bell(t,2300,.07,.5); bell(t+.09,3100,.05,.4); bell(t+.17,2700,.04,.4); },
     over(){ if(!can())return; const t=now();
       voice(t,330,88,1.5,G.oof,{vowel:'o',vowelTo:'u',bend:1,vib:9,vibHz:5.5,hold:.55,atk:.03});               // a long, sad "oooooof" sliding down
