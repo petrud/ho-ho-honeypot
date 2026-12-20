@@ -42,24 +42,21 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 /* taped paper strips: the lives (top left) and the depth ruler (right) are little pieces of paper stuck on the page */
 #hats,#gauge{position:absolute; pointer-events:none; isolation:isolate;}
 /* the paper strips: a hard shadow layer and a paper layer sit behind the content, both torn at the edges with the same mask; the tape is a real element on top */
-#hats::before,#gauge::before,#hats::after,#gauge::after{content:""; position:absolute; inset:0;}
-#hats::before,#gauge::before{z-index:-2; transform:translate(2px,3px); background:rgba(59,59,64,.2);}
-#hats::after,#gauge::after{z-index:-1; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px;}
-#hats::before,#hats::after{clip-path:var(--torn-1);} #gauge::before,#gauge::after{clip-path:var(--torn-2);}
+/* the strips are the owner's torn-paper scans (art/ui_*_bg.webp, stretched to the element) with a hard drop shadow */
+#hats::after,#gauge::after,#stats::after{content:""; position:absolute; inset:0; z-index:-1; background:#f3f0e7 0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22));}
+#hats::after{background-image:url(art/ui_hats_bg.webp);} #gauge::after{background-image:url(art/ui_gauge_bg.webp);} #stats::after{background-image:url(art/ui_stats_bg.webp);}
 /* live counter: a taped paper note on the left, under the lives */
-#stats{position:absolute; left:16px; top:92px; width:178px; padding:16px 12px 11px; pointer-events:none; isolation:isolate; transform:rotate(1deg); text-align:center;}
-#stats::before{content:""; position:absolute; inset:0; z-index:-2; transform:translate(2px,3px); background:rgba(59,59,64,.2);}
-#stats::after{content:""; position:absolute; inset:0; z-index:-1; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px;}
+#stats{position:absolute; left:16px; top:92px; width:182px; padding:24px 14px 20px; pointer-events:none; isolation:isolate; transform:rotate(1deg); text-align:center;}
 #stats .tape{left:30px; margin-left:0; transform:rotate(5deg);}
 #stats .st{font-family:var(--hand); font-size:19px; line-height:1.05; color:var(--redpencil);}
 #stats .sn{font-family:var(--hand); font-weight:700; font-size:34px; line-height:1.1; color:var(--graphite); margin-top:4px; overflow-wrap:anywhere;}
-#stats .sn.soon{font-size:21px; line-height:1.1; font-weight:600;}
+#stats .sn.soon{font-size:21px; line-height:1.1; font-weight:600; overflow-wrap:normal;}
 #stats .sh{font:700 12px/1.2 var(--small); color:var(--soft); margin-top:4px;}
 #stats .sx{font:800 11px/1 var(--small); letter-spacing:.05em; text-transform:uppercase; color:var(--redpencil); margin-top:4px;}
-@media (max-width:900px){#stats{width:132px; top:78px; left:10px; padding:14px 8px 8px;} #stats .st{font-size:15px;} #stats .sn{font-size:24px;} #stats .sn.soon{font-size:16px;} #stats .sh{font-size:11px;}}
+@media (max-width:900px){#stats{width:132px; top:96px; left:10px; padding:18px 10px 12px;} #stats .st{font-size:15px;} #stats .sn{font-size:24px;} #stats .sn.soon{font-size:16px;} #stats .sh{font-size:11px;}}
 @media (max-width:900px) and (max-height:500px){#stats{display:none;}}   /* a phone held sideways has no room for it */
 .tape{position:absolute; top:-11px; left:50%; width:50px; height:20px; margin-left:-25px; transform:rotate(-4deg); background:rgba(236,219,150,.78); box-shadow:0 1px 0 rgba(59,59,64,.12); clip-path:polygon(0 8%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 8%,100% 92%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 92%);}
-#hats{top:20px; left:16px; padding:14px 14px 9px; transform:rotate(-1.4deg);}
+#hats{top:20px; left:16px; padding:18px 22px 14px; transform:rotate(-1.4deg);}
 #hatrow{display:flex; gap:8px;}
 #hats .tape{left:26px; margin-left:0; transform:rotate(-7deg);}
 /* losing a life: a red flash across the whole screen for 120 ms (centre 0.35, stronger red at the edges); with reduced motion just a soft red edge vignette for 200 ms */
@@ -133,13 +130,17 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 .card::before,.card::after{content:""; position:absolute; inset:0;}
 .card::before{z-index:-2; transform:translate(7px,9px); background:rgba(59,59,64,.18);}
 .card::after{z-index:-1; background:var(--card); border-left:2.5px solid var(--graphite); border-right:2.5px solid var(--graphite);}
-#start .card::before,#start .card::after{clip-path:var(--torn-tb-1);} #over .card::before,#over .card::after{clip-path:var(--torn-tb-2);} #win .card::before,#win .card::after{clip-path:var(--torn-tb-3);}
+#start .card::before,#start .card::after{clip-path:var(--torn-tb-1);} #win .card::before,#win .card::after{clip-path:var(--torn-tb-3);}
 .scene{position:absolute; bottom:100%; left:6px; margin-bottom:6px; font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); transform:rotate(-2deg); transform-origin:left bottom; white-space:nowrap;}   /* one line, just above the card's top-left corner */
 .scene .short{display:none;}
 @media (max-width:480px){.scene .long{display:none;} .scene .short{display:inline;}}   /* the full label does not fit on one line on a phone */
 .card h1,.card h2{font-family:var(--hand); font-weight:700; margin:0 0 10px; line-height:.9; color:var(--graphite);}
 .card h1{font-size:clamp(40px,10.5vw,56px); background:linear-gradient(transparent 62%,rgba(226,67,75,.45) 62%,rgba(226,67,75,.45) 88%,transparent 88%); display:inline;}
 .card h1 + p{margin-top:16px;}
+/* game-over card: the owner's torn-paper scan instead of the straight-sided card */
+#over .card{padding:60px 62px 56px;}
+#over .card::before{display:none;}
+#over .card::after{background:url(art/ui_over_bg.webp) 0 0/100% 100% no-repeat; border:0; filter:drop-shadow(5px 7px 0 rgba(59,59,64,.2));}
 .card h2{font-size:36px;}
 .card p{margin:0 0 12px; font-size:16px; line-height:1.5;}
 .card .small{font-size:14px; color:var(--soft);}
