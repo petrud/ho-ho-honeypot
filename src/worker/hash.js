@@ -39,3 +39,30 @@ export function clientIp(request) {
     "0.0.0.0"
   );
 }
+
+const TEST_VISITOR_RE = /^[A-Za-z0-9._-]{1,64}$/;
+
+export function stagingTestIdentityEnabled(request, env) {
+  if (!env || env.SOURCE !== "lab") return false;
+  try {
+    return new URL(request.url).hostname.toLowerCase().includes("staging");
+  } catch {
+    return false;
+  }
+}
+
+export function testVisitorId(request) {
+  const raw = request.headers.get("X-Test-Visitor");
+  if (!raw) return null;
+  const id = raw.trim();
+  if (!TEST_VISITOR_RE.test(id)) return null;
+  return id;
+}
+
+export function visitorIdentity(request, env) {
+  if (stagingTestIdentityEnabled(request, env)) {
+    const id = testVisitorId(request);
+    if (id) return `test:${id}`;
+  }
+  return clientIp(request);
+}

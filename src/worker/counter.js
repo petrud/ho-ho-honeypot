@@ -120,11 +120,17 @@ export function publicRecentEvent(event) {
   const label = String(family).startsWith("self-identified as ")
     ? String(family)
     : `self-identified as ${family}`;
+  const floor = event.floor ?? null;
+  let tier = event.tier || null;
+  if (!tier) {
+    tier = floor == null ? "opened the admin page" : "opened a floor";
+  }
   return {
     time: event.timestamp || event.time,
-    tier: event.tier || null,
+    tier,
     ua_family: label,
-    floor: event.floor ?? null,
+    floor,
+    floor_label: floor == null ? null : `deepest floor ${floor}`,
   };
 }
 

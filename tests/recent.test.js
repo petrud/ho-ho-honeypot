@@ -52,6 +52,7 @@ describe("recent stats events", () => {
     assert.equal(recent.length, 1);
     assert.equal(recent[0].ua_family, "self-identified as GPTBot");
     assert.equal(recent[0].floor, 4);
+    assert.equal(recent[0].floor_label, "deepest floor 4");
     assert.equal(recent[0].time, "2026-12-20T10:01:00.000Z");
     walkStrings(recent, (text) => {
       assert.equal(IP_LIKE.test(text), false);
@@ -110,9 +111,28 @@ describe("recent stats events", () => {
     assert.equal(Array.isArray(body.recent), true);
     assert.equal(body.recent.length, 1);
     assert.equal(body.recent[0].ua_family, "self-identified as GPTBot");
+    assert.equal(body.recent[0].floor_label, "deepest floor 2");
     walkStrings(body.recent, (text) => {
       assert.equal(IP_LIKE.test(text), false);
       assert.equal(HASH_LIKE.test(text), false);
     });
+  });
+
+  it("replaces a null recent tier with a plain label", () => {
+    const admin = publicRecentEvent({
+      timestamp: "2026-12-20T10:02:00.000Z",
+      tier: null,
+      ua_family: "ChatGPT-User",
+      floor: null,
+    });
+    const floor = publicRecentEvent({
+      timestamp: "2026-12-20T10:03:00.000Z",
+      tier: null,
+      ua_family: "unknown",
+      floor: 3,
+    });
+    assert.equal(admin.tier, "opened the admin page");
+    assert.equal(floor.tier, "opened a floor");
+    assert.equal(floor.floor_label, "deepest floor 3");
   });
 });

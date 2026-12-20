@@ -317,12 +317,15 @@
     return new Date(t).toISOString().slice(11, 16);
   }
 
-  function tierName(tier) {
+  function tierName(tier, floor) {
     if (tier === 'visitor') return 'Visitor';
     if (tier === 'naughty') return 'Naughty';
     if (tier === 'thief') return 'Thief';
     if (tier === 'probe') return 'Probe';
-    return 'Event';
+    if (tier === 'curious') return 'Curious';
+    if (tier === 'opened the admin page' || tier === 'opened a floor') return tier;
+    if (!tier) return floor == null ? 'opened the admin page' : 'opened a floor';
+    return tier;
   }
 
   function paintWait() {
@@ -372,12 +375,12 @@
         t.textContent = fmtTime(ev.ts);
         const tier = document.createElement('span');
         tier.className = 'tier';
-        tier.textContent = tierName(ev.tier);
+        tier.textContent = tierName(ev.tier, ev.floor);
         const fam = document.createElement('span');
         fam.textContent = FMT.familyLabel(ev);
         const fl = document.createElement('span');
         fl.className = 'f';
-        fl.textContent = ev.floor == null ? '—' : 'fl ' + ev.floor;
+        fl.textContent = ev.floor == null ? '—' : 'deepest floor ' + ev.floor;
         li.append(t, tier, fam, fl);
         els.eventList.appendChild(li);
       });

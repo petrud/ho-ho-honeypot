@@ -54,4 +54,21 @@ describe("Bot’s-eye view freshness", () => {
     });
     assert.equal(F.familyLabel(row), "self-identified as GPTBot");
   });
+
+  it("labels a null recent tier instead of leaving it empty", () => {
+    const admin = F.safeEvent({
+      time: "2026-12-20T18:06:51.549Z",
+      tier: null,
+      ua_family: "self-identified as ChatGPT-User",
+      floor: null,
+    });
+    const floor = F.safeEvent({
+      time: "2026-12-20T18:06:51.549Z",
+      tier: null,
+      ua_family: "self-identified as unknown",
+      floor: 3,
+    });
+    assert.equal(admin.tier, "opened the admin page");
+    assert.equal(floor.tier, "opened a floor");
+  });
 });

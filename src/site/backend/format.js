@@ -100,8 +100,10 @@
     if (!ev || typeof ev !== 'object') return null;
     if (ev.ip || ev.visitor_hash || ev.user_agent || ev.ua) return null;
     const floor = ev.floor == null ? null : num(ev.floor);
+    let tier = ev.tier;
+    if (!tier) tier = floor == null ? 'opened the admin page' : 'opened a floor';
     return {
-      tier: ev.tier,
+      tier,
       family: typeof ev.ua_family === 'string' ? ev.ua_family : '',
       floor,
       ts: typeof ev.time === 'string' ? ev.time : typeof ev.timestamp === 'string' ? ev.timestamp : '',

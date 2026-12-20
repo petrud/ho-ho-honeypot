@@ -1,0 +1,13 @@
+{
+  "baseUrl": "https://down-the-chimney-staging.petter-rudwall.workers.dev",
+  "stagingHostname": "down-the-chimney-staging.petter-rudwall.workers.dev",
+  "visitorsPerWave": 10,
+  "concurrency": 2,
+  "waves": 2,
+  "pauseBetweenWavesMs": 5000,
+  "requestDelayMs": 1500,
+  "trapGapMs": 2200,
+  "minFloors": 2,
+  "maxFloors": 5,
+  "statsWaitMs": 21000
+}

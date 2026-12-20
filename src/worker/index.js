@@ -4,7 +4,7 @@ import {
   rewriteHomeLures,
 } from "./bait.js";
 import { classify, publicUaLabel } from "./classify.js";
-import { clientIp, visitorHash, visitorKey } from "./hash.js";
+import { visitorHash, visitorIdentity, visitorKey } from "./hash.js";
 import {
   adminForm,
   badRequestPage,
@@ -110,7 +110,7 @@ async function identify(request, env) {
   const day = utcDay();
   const salt = env.HASH_SALT;
   if (!salt) throw new Error("HASH_SALT is not set");
-  const hash = await visitorHash(clientIp(request), salt, day);
+  const hash = await visitorHash(visitorIdentity(request, env), salt, day);
   return { day, hash };
 }
 
