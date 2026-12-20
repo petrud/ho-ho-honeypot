@@ -65,6 +65,7 @@ Production still needs, before any deploy:
 - Soundtrack is on by default and starts on Start falling. A manual off is remembered in `localStorage`
 - Depth-ruler hearth icon is a flame cut from `fx_flame_sheet`. The old code-drawn icon stays as fallback
 - Personal best shows on the start screen and both end cards as "your best: X m", stored on this device only
+- Start screen has extra fireplace sparkles, and a public-domain fireplace loop that starts on the first tap or click
 
 ## Open
 - **"How it works" screen** is a plain stand-in. The owner has not designed it yet

@@ -108,6 +108,7 @@ const CONFIG = {
   FLAME_JITTER: {px:6, scale:.03, deg:2},
   PENCIL_SWAPS: 4,                   // background line flicker, swaps per second (±1 px)
   EMBERS: {desktop:40, phone:20},
+  SPARKS: {desktop:18, phone:10},
   PARALLAX: {bg:.2, flames:.6, logo:.8, head:1, px:14},
   HEAD_FIT: .8,                      // on narrow screens the head takes this share of the width
   TOP_SAFE: 150,                     // composite pixels that may be cropped off the top before the scene shrinks
@@ -234,21 +235,36 @@ function swapSide(side){
 }
 function slowFlicker(){ fire = rand(); $('lightMul').style.opacity = .26 + fire*.06; $('lightScr').style.opacity = .32 + fire*.1; }
 
-/* ---------- embers ---------- */
-const ectx = $('embers').getContext('2d'), COLS = ['#e2434b','#f39a4c','#f7d84a','#f2c14e'], embers = [];
+/* ---------- embers and fireplace sparkles ---------- */
+const ectx = $('embers').getContext('2d'), COLS = ['#e2434b','#f39a4c','#f7d84a','#f2c14e'], embers = [], sparks = [];
 function spawn(burst){
   const f = L.flames[Math.floor(rand()*L.flames.length)], x = cx + sC*(f.x + f.w*rr(.25,.75)), y = cy + sC*(f.y + f.h*rr(.2,.7));
   embers.push({x, y, vx:rr(-14,14)*(burst?3:1), vy:-rr(30,80)*(burst?1.8:1), life:0, max:rr(1.2,2.8), r:rr(1.4,3.4), c:COLS[Math.floor(rand()*4)], ph:rand()*6});
 }
+function spawnSpark(){
+  const f = L.flames[Math.floor(rand()*L.flames.length)], x = cx + sC*(f.x + f.w*rr(.2,.8)), y = cy + sC*(f.y + f.h*rr(.15,.55));
+  sparks.push({x, y, vx:rr(-28,28), vy:-rr(50,120), life:0, max:rr(.25,.7), r:rr(.7,1.6)});
+}
 function drawEmbers(dt){
   const target = phone ? CONFIG.EMBERS.phone : CONFIG.EMBERS.desktop;
+  const sparkTarget = phone ? CONFIG.SPARKS.phone : CONFIG.SPARKS.desktop;
   if (embers.length < target && rand() < .5) spawn(false);
+  if (sparks.length < sparkTarget && rand() < .7) spawnSpark();
   ectx.clearRect(0,0,W,H);
   for (let i = embers.length-1; i >= 0; i--){
     const e = embers[i]; e.life += dt; if (e.life > e.max){ embers.splice(i,1); continue; }
     e.x += (e.vx + Math.sin(e.life*3 + e.ph)*18)*dt; e.y += e.vy*dt; e.vy *= 1 - .3*dt;
     ectx.globalAlpha = Math.min(1, e.life*6)*(1 - e.life/e.max); ectx.fillStyle = e.c;
     ectx.beginPath(); ectx.ellipse(e.x, e.y, e.r, e.r*1.5, .4, 0, 6.3); ectx.fill();
+  }
+  for (let i = sparks.length-1; i >= 0; i--){
+    const s = sparks[i]; s.life += dt; if (s.life > s.max){ sparks.splice(i,1); continue; }
+    s.x += s.vx*dt; s.y += s.vy*dt; s.vy += 18*dt;
+    const a = Math.min(1, s.life*10)*(1 - s.life/s.max);
+    ectx.globalAlpha = a; ectx.fillStyle = '#fff6c8';
+    ectx.beginPath(); ectx.arc(s.x, s.y, s.r, 0, 6.3); ectx.fill();
+    ectx.globalAlpha = a*.7; ectx.strokeStyle = '#f7d84a'; ectx.lineWidth = 1;
+    ectx.beginPath(); ectx.moveTo(s.x-3, s.y); ectx.lineTo(s.x+3, s.y); ectx.moveTo(s.x, s.y-3); ectx.lineTo(s.x, s.y+3); ectx.stroke();
   }
   ectx.globalAlpha = 1;
 }
@@ -270,6 +286,21 @@ function frame(now){
 }
 addEventListener('pointermove', e => { tpar.x = (e.clientX/W - .5)*-2; tpar.y = (e.clientY/H - .5)*-2; });
 addEventListener('resize', layout);
+
+/* Fireplace loop: public-domain recording by ezwa, "Dry grass burning in open fireplace".
+   Browsers block autoplay, so it starts on the first tap or click. */
+let fireAudio = null, fireTried = false;
+function startFireSound(){
+  if (fireTried) return; fireTried = true;
+  try {
+    fireAudio = new Audio('sound/fireplace.m4a');
+    fireAudio.loop = true;
+    fireAudio.volume = reduce ? 0.1 : 0.2;
+    const p = fireAudio.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
+root.addEventListener('pointerdown', startFireSound);
 
 /* ---------- interaction ---------- */
 function aimOn(){ aiming = true; if (!reduce){ scream = 1; flare = Math.max(flare, 1.2); } }

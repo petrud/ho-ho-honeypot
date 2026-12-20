@@ -1,0 +1,6 @@
+fireplace.m4a is a converted copy of the public-domain recording
+"Dry grass burning in open fireplace" by ezwa.
+
+Source: https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg
+The author released the recording into the public domain.
+Raw file: assets/raw/sound/fireplace.ogg
