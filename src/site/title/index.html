@@ -100,6 +100,7 @@ html.intro-seen #intro{display:none;}
 }
 @media (prefers-reduced-motion: reduce){ #intro.gone{transition:none;} }
 </style>
+<link rel="stylesheet" href="how.css?v=2">
 </head>
 <body>
   <!-- Santa’s admin key is at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin. -->
@@ -143,6 +144,8 @@ html.intro-seen #intro{display:none;}
 </div>
 <noscript><p style="position:fixed;left:50%;bottom:48px;transform:translateX(-50%);font:700 22px/1 'Chimney Hand',cursive"><a href="/game">Play</a></p></noscript>
 <script src="layers.js"></script>
+<script src="how/layout.js"></script>
+<script src="how.js" defer></script>
 <script>
 (() => {
 /* ---------- things to tweak ---------- */
@@ -401,10 +404,6 @@ layout(); requestAnimationFrame(frame);
   const force = /[?&]intro(?:&|$)/.test(location.search);
   let seen = false;
   try { seen = localStorage.getItem('hhh-intro-seen') === '1'; } catch (e) { seen = false; }
-  if (!intro || (seen && !force)) { if (intro) intro.hidden = true; return; }
-  document.documentElement.classList.remove('intro-seen');
-  intro.hidden = false;
-
   function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function tornMasks(){
     const root = document.documentElement.style;
@@ -417,6 +416,9 @@ layout(); requestAnimationFrame(frame);
     });
   }
   tornMasks();
+  if (!intro || (seen && !force)) { if (intro) intro.hidden = true; return; }
+  document.documentElement.classList.remove('intro-seen');
+  intro.hidden = false;
 
   let closed = false;
   function dismiss(){
