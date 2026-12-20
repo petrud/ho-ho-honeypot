@@ -3,8 +3,6 @@ window.WIN_COPY={
   title:'Hearth reached.',                                     // TODO-COMMS
   line:'1,225 m. The bots are still falling.',                // TODO-COMMS
   timeLabel:'your time to the hearth',                        // TODO-COMMS
-  counterText:'See how many bots are falling right now',      // TODO-COMMS
-  counterHref:'/counter/',                                    // TODO-COMMS: live counter page is not built yet; confirm the final URL
   again:'Fall again'                                          // TODO-COMMS
 };
 
@@ -17,6 +15,7 @@ window.STATS_COPY={
   test:'test data'                                            // TODO-COMMS: shown when the API says its numbers are not from the real world
 };
 
-/* Scam stat line, game-over and win cards only. TODO-VERIFY: figure and source were written from memory,
-   not checked. Confirm against the FTC's current Consumer Sentinel data before launch, then update or delete. */
-window.SCAM_STAT='The FTC says people in the US reported losing $12.5 billion to fraud in 2024.';   // TODO-VERIFY, TODO-COMMS
+/* Scam stat line, game-over and win cards only. TODO-VERIFY: wording taken from docs/01-concept.md
+   ("People 60+ reported over $3 billion in fraud losses in 2025", US FTC, Protecting Older Consumers 2025–2026).
+   Check the primary FTC source before launch. */
+window.SCAM_STAT='People 60+ reported over $3 billion in fraud losses in 2025 (FTC).';   // TODO-VERIFY, TODO-COMMS
