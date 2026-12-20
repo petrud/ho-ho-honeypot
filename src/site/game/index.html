@@ -74,15 +74,15 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #boosthint{position:absolute; right:168px; bottom:52px; font:700 30px/1 var(--hand-still); color:var(--redpencil); opacity:0; transform:rotate(-6deg); transition:opacity .35s; pointer-events:none;}
 #boosthint.show{opacity:1;}
 #boosthint::after{content:" →";}
-#mute{position:absolute; top:18px; right:16px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; border-radius:4px 7px 3px 8px; box-shadow:2px 3px 0 rgba(59,59,64,.2),0 0 0 1px rgba(59,59,64,.07); transform:rotate(2deg); touch-action:manipulation;}
-#mute svg{width:34px; height:34px; display:block; margin:6px;}
-#music{position:absolute; top:18px; right:72px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:#f3f0e7 url(art/paper.webp) 0 0/280px 280px; border-radius:7px 3px 8px 4px; box-shadow:2px 3px 0 rgba(59,59,64,.2),0 0 0 1px rgba(59,59,64,.07); transform:rotate(-2deg); touch-action:manipulation;}
-#music svg{width:34px; height:34px; display:block; margin:6px;}
+#mute{position:absolute; top:18px; right:16px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:url(art/ui_stats_bg.webp) 0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22)); transform:rotate(2deg); touch-action:manipulation;}
+#mute svg{width:30px; height:30px; display:block; margin:8px;}
+#music{position:absolute; top:18px; right:72px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:url(art/ui_stats_bg.webp) 0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22)); transform:rotate(-2deg); touch-action:manipulation;}
+#music svg{width:30px; height:30px; display:block; margin:8px;}
 #music .cross{display:none;} #music[aria-pressed="false"] .cross{display:block;}
-#music:active{transform:rotate(-2deg) translate(1px,2px); box-shadow:1px 1px 0 rgba(59,59,64,.2);}
+#music:active{transform:rotate(-2deg) translate(1px,2px); filter:drop-shadow(1px 1px 0 rgba(59,59,64,.22));}
 #music:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
 #mute .cross{display:none;} #mute[aria-pressed="true"] .cross{display:block;} #mute[aria-pressed="true"] .wave{opacity:.25;}
-#mute:active{transform:rotate(2deg) translate(1px,2px); box-shadow:1px 1px 0 rgba(59,59,64,.2);}
+#mute:active{transform:rotate(2deg) translate(1px,2px); filter:drop-shadow(1px 1px 0 rgba(59,59,64,.22));}
 #mute:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
 #game.card-up #hats{visibility:hidden;}   /* the scene label above a card would sit on the lives strip */
 #hats span{position:relative; display:block; width:36px; height:32px;}
@@ -122,7 +122,7 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 #boost span{position:absolute; inset:8px; border-radius:50%; background:#fffdf8; display:flex; align-items:center; justify-content:center; font:700 20px var(--hand-still); white-space:nowrap; color:var(--soft);}   /* 'boost' is 82 px wide at 20 px: the 110 px inner circle leaves 14 px clear on each side */
 #boost.ready span{color:var(--redpencil);}
 #boost:active{transform:translate(2px,3px); box-shadow:1px 1px 0 var(--graphite);}
-#boost:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
+#boost:focus-visible{outline:none; transform:scale(1.05); box-shadow:5px 7px 0 var(--graphite);}
 
 .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:64px 20px 20px; background:rgba(246,245,241,.74);}   /* light paper-coloured veil over the game */
 .overlay[hidden]{display:none;}
@@ -152,7 +152,7 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 /* the card buttons are the owner's red marker on torn paper (art/ui_btn_bg.webp); no fill colour, so only the paper shows */
 button.go{appearance:none; border:0; background:url(art/ui_btn_bg.webp) 0 0/100% 100% no-repeat; color:var(--btn-ink); font:700 27px var(--hand-still); padding:20px 46px 22px; margin-top:6px; cursor:pointer; filter:drop-shadow(3px 4px 0 rgba(59,59,64,.35));}
 button.go:active{transform:translate(2px,3px); filter:drop-shadow(1px 1px 0 rgba(59,59,64,.35));}
-button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px; border-radius:20px;}
+button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(4px 6px 0 rgba(59,59,64,.45));}   /* keyboard focus: a lift and a darker shadow, no dotted outline */
 #over .card button.go,#win .card button.go{display:block; margin:10px auto 0;}   /* centred on the paper */
 </style>
 </head>
