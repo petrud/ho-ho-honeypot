@@ -245,7 +245,7 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
 
   <div id="boosthint" aria-hidden="true">boost!</div>
 
-  <button id="music" type="button" aria-pressed="false" aria-label="Music is off. Press to turn it on">
+  <button id="music" type="button" aria-pressed="true" aria-label="Music is on. Press to turn it off">
     <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 29 L15 9 L30 6 L30 26" fill="none" stroke="#3b3b40" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="11.5" cy="29.5" rx="4.8" ry="3.7" fill="#3b3b40" transform="rotate(-18 11.5 29.5)"/><ellipse cx="26.5" cy="26.5" rx="4.8" ry="3.7" fill="#3b3b40" transform="rotate(-18 26.5 26.5)"/><path d="M15 15 L30 12" stroke="#3b3b40" stroke-width="2.6" stroke-linecap="round"/><path class="cross" d="M5 6 L35 35" fill="none" stroke="#b8323a" stroke-width="3" stroke-linecap="round"/></svg>
   </button>
 
@@ -734,7 +734,7 @@ const sfx=(()=>{
     if(k%2===0){ kick(t,B.bus); B.duck.gain.setValueAtTime(.3,t); B.duck.gain.linearRampToValueAtTime(1,t+BEAT*.6); }   // the lead and bass pump against every kick
     else revBass(t,ROOTS[(k-1)/2|0],B.duck);
     const n=LEAD_AT[k]; if(n)lead(t,n[0],n[1],B.duck); }
-  let mB=null, mTimer=null, mStep=0, mNext=0, mOn=false, mPref=false; try{mPref=localStorage.getItem('chimney-music')==='1';}catch(e){}
+  let mB=null, mTimer=null, mStep=0, mNext=0, mOn=false, mPref=true; try{ const saved=localStorage.getItem('chimney-music'); if(saved==='0')mPref=false; else if(saved==='1')mPref=true; }catch(e){}
   function mTick(){ if(!ac||!mB)return; const lim=ac.currentTime+.45; if(mNext<ac.currentTime)mNext=ac.currentTime+.03; while(mNext<lim){ stepAt(mStep,mNext,mB); mNext+=STEP; mStep++; } }
   function musicRun(on){
     if(on&&!mOn){ if(!ac||(!force&&ac.state==='closed'))return; if(!mB)mB=makeBus(); const t=now(); mB.bus.gain.cancelScheduledValues(t); mB.bus.gain.setTargetAtTime(G.music,t,.02); mNext=t+.05; mOn=true; mTimer=setInterval(mTick,60); mTick(); }

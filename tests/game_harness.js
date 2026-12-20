@@ -98,12 +98,15 @@ async function run(){
       ok('sound: all eight sounds build without errors (Web Audio)',!err&&sfx.on,err||'context '+(sfx.ctx&&sfx.ctx.state));
       localStorage.removeItem('chimney-mute'); mb.click(); const m1=sfx.muted&&localStorage.getItem('chimney-mute')==='1'&&mb.getAttribute('aria-pressed')==='true'; mb.click();
       ok('sound: mute button toggles and the choice is remembered',m1&&!sfx.muted&&localStorage.getItem('chimney-mute')==='0'); }
-    { // soundtrack: its own toggle beside mute, off by default, remembered, and it plays only during a run
+    { // soundtrack: its own toggle beside mute, on by default after Play, remembered, and it plays only during a run
       const mu=document.getElementById('music'), mb=document.getElementById('mute'), r=mu.getBoundingClientRect(), r2=mb.getBoundingClientRect();
       ok('music: toggle sits next to mute, at least 44 px, labelled',r.width>=44&&r.height>=44&&r.right<=r2.left+1&&r2.left-r.right<40&&!!mu.getAttribute('aria-label')&&mu.getAttribute('aria-pressed')!==null,Math.round(r.right)+' vs '+Math.round(r2.left));
-            sfx.force(true); localStorage.removeItem('chimney-music'); sfx.setMusicPref(false); syncMusic(); const off0=!sfx.musicOn;
+            sfx.force(true); localStorage.removeItem('chimney-music'); sfx.setMusicPref(true); paintMusic(); startGame(); syncMusic();
+      const on0=sfx.musicPref&&sfx.musicOn&&mu.getAttribute('aria-pressed')==='true'&&/Music is on/.test(mu.getAttribute('aria-label'));
+      mu.click(); const off1=!sfx.musicPref&&!sfx.musicOn&&localStorage.getItem('chimney-music')==='0'&&mu.getAttribute('aria-pressed')==='false';
+      ok('music: on by default after Play, and a manual off is remembered',on0&&off1,'on0 '+on0+' off '+sfx.musicPref+' store '+localStorage.getItem('chimney-music'));
       mu.click(); const on1=sfx.musicPref&&sfx.musicOn&&localStorage.getItem('chimney-music')==='1'&&mu.getAttribute('aria-pressed')==='true';
-      ok('music: toggle turns it on and the choice is remembered',off0&&on1,'off0 '+off0+' on '+sfx.musicOn);
+      ok('music: toggle turns it back on and the choice is remembered',on1,'on '+sfx.musicOn);
       setPaused(true); const pz=!sfx.musicOn; setPaused(false); const rs=sfx.musicOn;
       mb.click(); const mm=!sfx.musicOn; mb.click(); const um=sfx.musicOn;
       ok('music: stops on pause and on mute, resumes after',pz&&rs&&mm&&um,[pz,rs,mm,um].join());
