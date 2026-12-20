@@ -43,8 +43,13 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #hats,#gauge{position:absolute; pointer-events:none; isolation:isolate;}
 /* the paper strips: a hard shadow layer and a paper layer sit behind the content, both torn at the edges with the same mask; the tape is a real element on top */
 /* the strips are the owner's torn-paper scans (art/ui_*_bg.webp, stretched to the element) with a hard drop shadow */
-#hats::after,#gauge::after,#stats::after{content:""; position:absolute; inset:0; z-index:-1; background:0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22));}   /* no fill colour: only the torn paper shows */
-#hats::after{background-image:url(art/ui_hats_bg.webp);} #gauge::after{background-image:url(art/ui_gauge_bg.webp);} #stats::after{background-image:url(art/ui_stats_bg.webp);}
+/* Every paper background is cut in nine (border-image): the torn edges and corners keep their proportions at any size, and only the plain
+   paper in the middle stretches. "slice" is in pixels of the picture, the width after the slash is the on-screen thickness of the torn edge. */
+#hats::after,#gauge::after,#stats::after{content:""; position:absolute; inset:0; z-index:-1; border:1px solid transparent; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22));}   /* no fill colour: only the torn paper shows */
+#hats::after{border-image:url(art/ui_hats_bg.webp) 28 fill/7px stretch;}
+#gauge::after{border-image:url(art/ui_gauge_bg.webp) 30 fill/11px stretch;}
+#stats::after{border-image:url(art/ui_stats_bg.webp) 66 fill/21px stretch;}
+@media (max-width:900px){#stats::after{border-image-width:15px;} #hats::after{border-image-width:6px;} #gauge::after{border-image-width:9px;}}
 /* live counter: a taped paper note on the left, under the lives */
 #stats{position:absolute; left:16px; top:92px; width:182px; padding:24px 14px 20px; pointer-events:none; isolation:isolate; transform:rotate(1deg); text-align:center;}
 #stats .tape{left:30px; margin-left:0; transform:rotate(5deg);}
@@ -74,10 +79,10 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #boosthint{position:absolute; right:168px; bottom:52px; font:700 30px/1 var(--hand-still); color:var(--redpencil); opacity:0; transform:rotate(-6deg); transition:opacity .35s; pointer-events:none;}
 #boosthint.show{opacity:1;}
 #boosthint::after{content:" →";}
-#mute{position:absolute; top:18px; right:16px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:url(art/ui_stats_bg.webp) 0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22)); transform:rotate(2deg); touch-action:manipulation;}
-#mute svg{width:30px; height:30px; display:block; margin:8px;}
-#music{position:absolute; top:18px; right:72px; width:46px; height:46px; padding:0; border:0; cursor:pointer; background:url(art/ui_stats_bg.webp) 0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22)); transform:rotate(-2deg); touch-action:manipulation;}
-#music svg{width:30px; height:30px; display:block; margin:8px;}
+#mute{position:absolute; top:18px; right:16px; width:46px; height:46px; padding:0; border:5px solid transparent; border-image:url(art/ui_stats_bg.webp) 66 fill/5px stretch; background:none; display:grid; place-items:center; cursor:pointer; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22)); transform:rotate(2deg); touch-action:manipulation;}
+#mute svg{width:28px; height:28px; display:block;}
+#music{position:absolute; top:18px; right:72px; width:46px; height:46px; padding:0; border:5px solid transparent; border-image:url(art/ui_stats_bg.webp) 66 fill/5px stretch; background:none; display:grid; place-items:center; cursor:pointer; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22)); transform:rotate(-2deg); touch-action:manipulation;}
+#music svg{width:28px; height:28px; display:block;}
 #music .cross{display:none;} #music[aria-pressed="false"] .cross{display:block;}
 #music:active{transform:rotate(-2deg) translate(1px,2px); filter:drop-shadow(1px 1px 0 rgba(59,59,64,.22));}
 #music:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
@@ -124,23 +129,26 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 #boost:active{transform:translate(2px,3px); box-shadow:1px 1px 0 var(--graphite);}
 #boost:focus-visible{outline:none; transform:scale(1.05); box-shadow:5px 7px 0 var(--graphite);}
 
-.overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:64px 20px 20px; background:rgba(246,245,241,.74);}   /* light paper-coloured veil over the game */
+.overlay{position:absolute; inset:0; display:flex; overflow-y:auto; padding:64px 20px 20px; background:rgba(246,245,241,.74);}   /* light paper-coloured veil over the game */
 .overlay[hidden]{display:none;}
-.card{position:relative; isolation:isolate; color:var(--graphite); padding:34px 32px 30px; max-width:430px; width:100%;}   /* top and bottom are torn paper; the sides stay straight */
+.card{position:relative; isolation:isolate; color:var(--graphite); padding:34px 32px 30px; max-width:430px; width:100%; margin:auto;}   /* margin:auto centres it, and the overlay scrolls if the card is taller than the screen */   /* top and bottom are torn paper; the sides stay straight */
 .card::before,.card::after{content:""; position:absolute; inset:0;}
 .card::before{z-index:-2; transform:translate(7px,9px); background:rgba(59,59,64,.18);}
 .card::after{z-index:-1; background:var(--card); border-left:2.5px solid var(--graphite); border-right:2.5px solid var(--graphite);}
-#start .card::before,#start .card::after{clip-path:var(--torn-tb-1);} #win .card::before,#win .card::after{clip-path:var(--torn-tb-3);}
+#start .card::before,#over .card::before,#win .card::before{display:none;}
+#start .card::after,#over .card::after,#win .card::after{border:1px solid transparent; background:none; filter:drop-shadow(5px 7px 0 rgba(59,59,64,.2));}
+#start .card::after{border-image:url(art/ui_start_bg.webp) 108 fill/52px stretch;}
+#over .card::after,#win .card::after{border-image:url(art/ui_over_bg.webp) 108 fill/52px stretch;}
+#start .card,#over .card,#win .card{padding:48px 56px 44px;}
+@media (max-width:480px){#start .card::after,#over .card::after,#win .card::after{border-image-width:30px;} #start .card,#over .card,#win .card{padding:36px 36px 34px;} #start .card .note{font-size:20px; margin-top:10px;} button.go{font-size:20px; padding:10px 12px 12px; border-image-width:8px; border-width:8px;}}
+@media (max-height:760px){#start .card{padding-top:38px; padding-bottom:34px;} #start .card ul.how{line-height:1.3;} #start .card ul.how li{font-size:14px; margin-bottom:4px;} #start .card h1{font-size:clamp(36px,9vw,46px);}}
 .scene{position:absolute; bottom:100%; left:6px; margin-bottom:6px; font-family:var(--hand); font-weight:700; font-size:22px; line-height:1; color:var(--redpencil); transform:rotate(-2deg); transform-origin:left bottom; white-space:nowrap;}   /* one line, just above the card's top-left corner */
 .scene .short{display:none;}
 @media (max-width:480px){.scene .long{display:none;} .scene .short{display:inline;}}   /* the full label does not fit on one line on a phone */
 .card h1,.card h2{font-family:var(--hand); font-weight:700; margin:0 0 10px; line-height:.9; color:var(--graphite);}
 .card h1{font-size:clamp(40px,10.5vw,56px); background:linear-gradient(transparent 62%,rgba(226,67,75,.45) 62%,rgba(226,67,75,.45) 88%,transparent 88%); display:inline;}
 .card h1 + p{margin-top:16px;}
-/* game-over card: the owner's torn-paper scan instead of the straight-sided card */
-#over .card{padding:60px 62px 56px;}
-#over .card::before{display:none;}
-#over .card::after{background:url(art/ui_over_bg.webp) 0 0/100% 100% no-repeat; border:0; filter:drop-shadow(5px 7px 0 rgba(59,59,64,.2));}
+
 .card h2{font-size:36px;}
 .card p{margin:0 0 12px; font-size:16px; line-height:1.5;}
 .card .small{font-size:14px; color:var(--soft);}
@@ -150,10 +158,10 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 .card .joke{font-family:var(--hand-still); font-weight:700; font-size:22px; line-height:1.1; color:var(--redpencil); margin:6px 0 10px; transform:rotate(-1deg);}
 .card .stat{font-family:var(--hand-still); font-weight:700; font-size:44px; margin:0; line-height:1;}
 /* the card buttons are the owner's red marker on torn paper (art/ui_btn_bg.webp); no fill colour, so only the paper shows */
-button.go{appearance:none; border:0; background:url(art/ui_btn_bg.webp) 0 0/100% 100% no-repeat; color:var(--btn-ink); font:700 27px var(--hand-still); padding:20px 46px 22px; margin-top:6px; cursor:pointer; filter:drop-shadow(3px 4px 0 rgba(59,59,64,.35));}
+button.go{appearance:none; border:9px solid transparent; border-image:url(art/ui_btn_bg.webp) 22 fill/9px stretch; background:none; color:var(--btn-ink); font:700 25px var(--hand-still); padding:11px 22px 13px; white-space:nowrap; max-width:100%; margin-top:6px; cursor:pointer; filter:drop-shadow(3px 4px 0 rgba(59,59,64,.35));}
 button.go:active{transform:translate(2px,3px); filter:drop-shadow(1px 1px 0 rgba(59,59,64,.35));}
 button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(4px 6px 0 rgba(59,59,64,.45));}   /* keyboard focus: a lift and a darker shadow, no dotted outline */
-#over .card button.go,#win .card button.go{display:block; margin:10px auto 0;}   /* centred on the paper */
+#start .card button.go,#over .card button.go,#win .card button.go{display:block; width:fit-content; margin:10px auto 0;}   /* centred on the paper */
 </style>
 </head>
 <body>
