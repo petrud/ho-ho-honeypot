@@ -43,7 +43,7 @@ async function run(){
        `font ${fs}px, h ${sc.offsetHeight}, label ${Math.round(sr.left)}-${Math.round(sr.right)} x ${Math.round(sr.top)}-${Math.round(sr.bottom)}, card top ${Math.round(cr.top)}, viewport ${innerWidth}`);
     const bg=getComputedStyle(ov).backgroundColor; ok(id+' card: light paper-coloured veil behind it',/rgba\(24\d, 24\d, 24\d, 0\.[5-9]/.test(bg),bg);
     if(tip){const t=document.getElementById(tip),l=t.previousElementSibling,cs=getComputedStyle(t);
-      ok(id+' card: scam tip in Nunito Sans 16 px under a handwritten label',cs.fontSize==='16px'&&cs.fontFamily.startsWith('"Nunito Sans"')&&/Scam-proof tip:/.test(l.textContent)&&getComputedStyle(l).fontFamily.includes('Chimney Hand')&&t.textContent.length>20&&t.textContent[0]===t.textContent[0].toUpperCase(),cs.fontSize+' '+cs.fontFamily.slice(0,20)+' | '+t.textContent.slice(0,30));}
+      ok(id+' card: scam tip in Roboto 16 px under a handwritten label',cs.fontSize==='16px'&&cs.fontFamily.startsWith('"Roboto"')&&/Scam-proof tip:/.test(l.textContent)&&getComputedStyle(l).fontFamily.includes('Chimney Hand')&&t.textContent.length>20&&t.textContent[0]===t.textContent[0].toUpperCase(),cs.fontSize+' '+cs.fontFamily.slice(0,20)+' | '+t.textContent.slice(0,30));}
   };
   cardCheck('start');
   document.getElementById('bStart').click(); await sleep(300);
@@ -89,7 +89,7 @@ async function run(){
       ok('speed: 200 at the top, about 330 at 200 m, about 700 at the bottom, never falls', Math.abs(a-200)<1&&Math.abs(b-330)<1&&Math.abs(c-700)<1&&mono, a.toFixed(0)+' / '+b.toFixed(0)+' / '+c.toFixed(0)); }
     { startGame(); const h=document.getElementById('hint'), cs=getComputedStyle(h), on0=h.classList.contains('show'), r=h.getBoundingClientRect();
       for(let k=0;k<Math.round(3.8/DT);k++)update(DT); const on1=h.classList.contains('show'); for(let k=0;k<Math.round(0.4/DT);k++)update(DT); const on2=h.classList.contains('show');
-      ok('hint: short, Nunito Sans 16 px, along the bottom edge, shown 4 s then fades',on0&&on1&&!on2&&cs.fontSize==='16px'&&/Nunito/.test(cs.fontFamily)&&r.top>innerHeight*.8&&h.textContent.length<60,cs.fontSize+' top '+Math.round(r.top)+'/'+innerHeight+' on '+[on0,on1,on2]+' "'+h.textContent+'"');
+      ok('hint: short, Roboto 16 px, along the bottom edge, shown 4 s then fades',on0&&on1&&!on2&&cs.fontSize==='16px'&&/Roboto/.test(cs.fontFamily)&&r.top>innerHeight*.8&&h.textContent.length<60,cs.fontSize+' top '+Math.round(r.top)+'/'+innerHeight+' on '+[on0,on1,on2]+' "'+h.textContent+'"');
       startGame(); obs=[]; nextY=cam+H+6000; }
     { // sound: nothing exists before Start; after Start every sound builds without errors; mute is remembered; the button is a real, labelled button
       const mb=document.getElementById('mute'), r=mb.getBoundingClientRect();

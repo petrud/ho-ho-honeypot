@@ -6,12 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ho Ho Honeypot</title>
 <script src="/name.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f6f5f1; --graphite:#3b3b40; --soft:#6a6a70; --redpencil:#b8323a; --marker:#e2434b; --hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --small:"Nunito Sans",system-ui,sans-serif;}
+:root{--paper:#f6f5f1; --graphite:#3b3b40; --soft:#6a6a70; --redpencil:#b8323a; --marker:#e2434b; --hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --small:"Roboto",system-ui,sans-serif;}
 @font-face{font-family:"Chimney Hand";src:url(/fonts/chimney-hand.woff2) format("woff2"),url(/fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:block}
+@font-face{font-family:"Roboto";src:url(/fonts/roboto-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Roboto";src:url(/fonts/roboto-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 *,*::before,*::after{box-sizing:border-box;}
 html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color:var(--graphite); font-family:var(--small);}
 #title{position:fixed; inset:0; overflow:hidden; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none;}
@@ -57,7 +56,7 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 #statsTitle{margin:0; font:700 20px/1.15 var(--hand); color:var(--redpencil); text-shadow:0 0 6px var(--paper),0 0 3px var(--paper);}
 #statsNum{margin:4px 0 0; font:700 28px/1.1 var(--hand); color:var(--graphite); text-shadow:0 0 6px var(--paper),0 0 3px var(--paper);}
 #statsNum.soon{font-size:20px; font-weight:600;}
-#statsNote{margin:4px 0 0; font:800 11px/1 var(--small); letter-spacing:.05em; text-transform:uppercase; color:var(--redpencil);}
+#statsNote{margin:4px 0 0; font:500 11px/1 var(--small); letter-spacing:.05em; text-transform:uppercase; color:var(--redpencil);}
 @media (max-width:700px){
   #strip{bottom:8px; height:36px;}
   #tag{height:36px; font-size:13px; line-height:18px; white-space:normal;}
