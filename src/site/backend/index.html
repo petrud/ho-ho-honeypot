@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bot’s-eye view · Ho Ho Honeypot</title>
+<link rel="stylesheet" href="backend.css">
+</head>
+<body>
+<div class="page wait" id="page">
+  <canvas class="dither" id="dither" aria-hidden="true"></canvas>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <canvas class="hat" id="hat" width="28" height="28" aria-hidden="true"></canvas>
+        <span>HO HO HONEYPOT</span>
+      </div>
+      <a class="back" href="../">Back to the chimney</a>
+    </header>
+    <div class="cols">
+      <section class="col code" aria-labelledby="codeHead">
+        <canvas class="pix" id="codeHead" role="img" aria-label="THE_TRAP.SRC"></canvas>
+        <div class="tabs" role="tablist" aria-label="Trap excerpts">
+          <button type="button" role="tab" id="tab-robots" aria-selected="true" aria-controls="codePanel">robots.txt</button>
+          <button type="button" role="tab" id="tab-floor" aria-selected="false" aria-controls="codePanel">chimney floor handler</button>
+          <button type="button" role="tab" id="tab-key" aria-selected="false" aria-controls="codePanel">fake-key check</button>
+          <button type="button" role="tab" id="tab-html" aria-selected="false" aria-controls="codePanel">what a bot sees</button>
+        </div>
+        <div class="block" id="codePanel" role="tabpanel" aria-labelledby="tab-robots">
+          <div class="toolbar"><button class="copy" type="button" id="copyBtn">Copy</button></div>
+          <pre id="codeBlock"></pre>
+        </div>
+        <p class="footL"><a class="src" id="repoLink" href="#">Source code</a></p>
+      </section>
+      <section class="col dash" aria-labelledby="feedHead">
+        <div class="livehead">
+          <canvas class="pix" id="feedHead" role="img" aria-label="LIVE_FEED"></canvas>
+          <p class="ago"><span class="cursor" aria-hidden="true"></span><span id="agoText">updated —</span></p>
+        </div>
+        <div class="toggle" role="group" aria-label="Data source">
+          <button type="button" id="btnWild" aria-pressed="true">Wild</button>
+          <button type="button" id="btnLab" aria-pressed="false">Lab</button>
+        </div>
+        <p class="labtag" id="labTag">LAB</p>
+        <div class="waitbox" id="waitBox">
+          <p class="waitmsg">Waiting for the first bot</p>
+          <p class="waitnote">The counter stays blank until the stats service returns a real count.</p>
+        </div>
+        <div class="live" id="liveBox">
+          <div class="metric">
+            <p class="mlab"><span>Bots fell in</span><span id="srcFell">wild</span></p>
+            <p class="num" id="nFell"> </p>
+            <canvas class="bar" id="barFell" height="28" aria-hidden="true"></canvas>
+          </div>
+          <div class="metric">
+            <p class="mlab"><span>Ignored the rules</span><span id="srcRules">wild</span></p>
+            <p class="num" id="nRules"> </p>
+            <canvas class="bar" id="barRules" height="28" aria-hidden="true"></canvas>
+          </div>
+          <div class="metric">
+            <p class="mlab"><span><i class="status" id="keyStatus" aria-hidden="true"></i>Tried the fake key</span><span id="srcKey">wild</span></p>
+            <p class="num" id="nKey"> </p>
+            <canvas class="bar" id="barKey" height="28" aria-hidden="true"></canvas>
+          </div>
+          <div class="sec">
+            <p class="seclab">Deepest dive</p>
+            <p class="secsub">Scale grows with the maximum floor</p>
+            <canvas class="bar" id="barDive" height="18" aria-hidden="true"></canvas>
+            <svg class="dim" id="diveDim" viewBox="0 0 460 54" aria-hidden="true"></svg>
+            <p class="divetxt" id="diveText"> </p>
+          </div>
+          <div class="sec">
+            <p class="seclab">Event feed</p>
+            <p class="secsub">Last 20 events, newest first</p>
+            <ul class="events" id="eventList"></ul>
+            <p class="feedempty" id="feedEmpty">No event rows are in the stats feed.</p>
+          </div>
+        </div>
+        <p class="note">Names are self-reported and can be faked. No IP addresses are stored.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="excerpts.js"></script>
+<script src="backend.js"></script>
+</body>
+</html>
