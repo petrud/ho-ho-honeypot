@@ -89,8 +89,12 @@
     els.repoWrap.hidden = false;
     els.repoLink.href = CFG.REPO_URL;
   }
-  if (CFG.COUNTING_SINCE) {
-    els.sinceLine.textContent = 'Counting since ' + CFG.COUNTING_SINCE;
+  if (CFG.DEPLOY_TIME_UTC) {
+    els.sinceLine.hidden = false;
+    els.sinceLine.textContent = 'Live since ' + CFG.DEPLOY_TIME_UTC;
+  } else {
+    els.sinceLine.hidden = true;
+    els.sinceLine.textContent = '';
   }
 
   function drawPix(cv, text) {
@@ -292,7 +296,9 @@
       li.textContent = note;
       els.codeNotes.appendChild(li);
     });
-    els.excerptMeta.textContent = 'Excerpt from ' + block.file + ', commit ' + block.commit;
+    els.excerptMeta.textContent = FMT.repoVisible(CFG.REPO_URL)
+      ? 'Excerpt from ' + block.file + ', commit ' + block.commit
+      : 'Excerpt from ' + block.file;
   }
 
   function setTab(id) {

@@ -41,7 +41,7 @@ test('bars stay exact until 60, then switch scale', () => {
   assert.equal(F.filledSquares(60, 1), 60);
   assert.equal(F.barScale(61), 10);
   assert.equal(F.filledSquares(61, 10), 6);
-  assert.equal(F.scaleLabel(10), 'EACH SQUARE = 10 BOTS');
+    assert.equal(F.scaleLabel(10), 'EACH SQUARE = 10 BOTS, ROUNDED DOWN');
 });
 
 test('wild empty stats stay empty and lab is query-gated', () => {

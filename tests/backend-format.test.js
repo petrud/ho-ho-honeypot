@@ -21,6 +21,12 @@ describe("Bot’s-eye view freshness", () => {
     );
   });
 
+  it("marks a grown bar scale as rounded down", () => {
+    assert.equal(F.scaleLabel(10), "EACH SQUARE = 10 BOTS, ROUNDED DOWN");
+    assert.equal(F.repoVisible(""), false);
+    assert.equal(F.labAllowed(""), false);
+  });
+
   it("keeps scanner probes out of the empty wild check", () => {
     const parsed = F.parseStats({
       source: "wild",

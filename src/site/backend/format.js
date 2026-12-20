@@ -93,7 +93,7 @@
 
   function scaleLabel(scale) {
     if (!scale || scale === 1) return '';
-    return 'EACH SQUARE = ' + scale + ' BOTS';
+    return 'EACH SQUARE = ' + scale + ' BOTS, ROUNDED DOWN';
   }
 
   function safeEvent(ev) {
