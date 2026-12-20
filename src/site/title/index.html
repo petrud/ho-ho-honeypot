@@ -7,6 +7,12 @@
 <title>Ho Ho Honeypot</title>
 <script src="/name.js"></script>
 <script src="config.js"></script>
+<script>
+try {
+  if (!/[?&]intro(?:&|$)/.test(location.search) && localStorage.getItem('hhh-intro-seen'))
+    document.documentElement.classList.add('intro-seen');
+} catch (e) {}
+</script>
 <style>
 :root{--paper:#f6f5f1; --graphite:#3b3b40; --soft:#6a6a70; --redpencil:#b8323a; --marker:#e2434b; --hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --small:"Nunito Sans",system-ui,sans-serif;}
 @font-face{font-family:"Chimney Hand";src:url(/fonts/chimney-hand.woff2) format("woff2"),url(/fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:block}
@@ -62,6 +68,37 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
   #counter{bottom:8px; font-size:20px;}
 }
 @media (prefers-reduced-motion: reduce){ #cam,#logo,#head,.flame{transition:opacity .4s !important;} #title.gone #head,#title.gone #logo{transform:none; opacity:0;} #title.gone #cam{transform:none;} }
+
+html.intro-seen #intro{display:none;}
+#intro{position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+#intro.gone{opacity:0; pointer-events:none; transition:opacity .25s;}
+#introFrost{position:absolute; inset:0; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); background:rgba(246,245,241,.55);}
+#introStage{position:relative; z-index:1; width:min(640px,92vw); display:flex; flex-direction:column; align-items:center;}
+#introHead{position:relative; z-index:2; margin:0 0 -10px; padding:12px 36px 14px; width:min(520px,86%);
+  background:var(--marker); color:#fff; font:700 32px/1.05 var(--hand); text-align:center; white-space:nowrap;
+  clip-path:var(--torn-2); filter:drop-shadow(2px 3px 0 rgba(59,59,64,.18));
+  background-image:radial-gradient(ellipse 80% 70% at 30% 40%, rgba(255,255,255,.18), transparent 55%), linear-gradient(#e2434b,#d63a42);}
+#introCard{position:relative; width:100%; padding:36px 34px 28px; color:var(--graphite);
+  background:#f3f0e7 url(how/paper.webp) 0 0/280px 280px; clip-path:var(--torn-1);
+  filter:drop-shadow(4px 6px 0 rgba(59,59,64,.22));}
+#introCard p{margin:0 0 .7em; font:400 17px/1.5 var(--small); color:var(--graphite);}
+#introCard p:last-of-type{margin-bottom:.85em;}
+#introCard strong{font-weight:600;}
+#introCount{margin:0; font:700 22px/1.25 var(--hand); color:var(--redpencil);}
+.introNote{position:absolute; z-index:2; margin:0; font:700 22px/1.1 var(--hand); color:var(--redpencil); pointer-events:none; white-space:nowrap;}
+#noteTry{left:max(12px, calc(50% - 430px)); top:34%; transform:rotate(-10deg);}
+#noteTap{right:max(12px, calc(50% - 430px)); bottom:16%; transform:rotate(7deg); text-align:right;}
+.introNote svg{display:block; margin-top:4px;}
+#noteTry svg{margin-left:28px;}
+#noteTap svg{margin-left:auto; margin-right:8px;}
+@media (max-width:700px){
+  #introHead{font-size:24px; padding:8px 18px 10px; white-space:normal; width:min(340px,88%);}
+  #introCard{padding:28px 20px 22px;}
+  #introCard p{margin-bottom:.48em;}
+  #noteTry{left:10px; top:10%;}
+  #noteTap{right:10px; bottom:7%;}
+}
+@media (prefers-reduced-motion: reduce){ #intro.gone{transition:none;} }
 </style>
 </head>
 <body>
@@ -84,6 +121,25 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
   </div>
   <p id="counter" aria-live="polite"><span class="soon">counting starts soon</span></p>
   <div id="placeholder">game goes here</div>
+</div>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introHead">
+  <div id="introFrost"></div>
+  <p class="introNote" id="noteTry">try here
+    <svg width="72" height="48" viewBox="0 0 72 48" aria-hidden="true"><path d="M8 6 C22 10, 38 22, 58 40" fill="none" stroke="#b8323a" stroke-width="2.4" stroke-linecap="round"/><path d="M46 34 L60 42 L44 44" fill="none" stroke="#b8323a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </p>
+  <div id="introStage">
+    <div id="introHead">What is Ho Ho Honeypot?</div>
+    <article id="introCard">
+      <p>Every Christmas, scammers get busier, and more of them now use AI bots.</p>
+      <p>So we built a chimney for the bots. Behind this game is a real website with a bottomless chimney: endless pages, a fake Santa key and a trap for AI agents that ignore the rules. Bots that wander in keep falling. Time spent there is time not spent anywhere else.</p>
+      <p>It’s inspired by a 2026 study showing that AI attack agents get distracted by games.</p>
+      <p>The game you’re about to play is the human version. <strong>Yours has a bottom. Theirs doesn’t.</strong></p>
+      <p id="introCount">counting starts soon</p>
+    </article>
+  </div>
+  <p class="introNote" id="noteTap">tap anywhere to start
+    <svg width="72" height="48" viewBox="0 0 72 48" aria-hidden="true"><path d="M18 6 C34 12, 48 24, 62 42" fill="none" stroke="#b8323a" stroke-width="2.4" stroke-linecap="round"/><path d="M50 34 L64 44 L48 44" fill="none" stroke="#b8323a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </p>
 </div>
 <noscript><p style="position:fixed;left:50%;bottom:48px;transform:translateX(-50%);font:700 22px/1 'Chimney Hand',cursive"><a href="/game">Play</a></p></noscript>
 <script src="layers.js"></script>
@@ -336,6 +392,46 @@ if (window.GAME_NAME) {
 })();
 
 layout(); requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const intro = document.getElementById('intro');
+  const force = /[?&]intro(?:&|$)/.test(location.search);
+  let seen = false;
+  try { seen = localStorage.getItem('hhh-intro-seen') === '1'; } catch (e) { seen = false; }
+  if (!intro || (seen && !force)) { if (intro) intro.hidden = true; return; }
+  document.documentElement.classList.remove('intro-seen');
+  intro.hidden = false;
+
+  function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function tornMasks(){
+    const root = document.documentElement.style;
+    [11,23,37].forEach((seed,i) => {
+      const r = mulberry(seed), edge = () => { const a = []; let u = 0; while (u < 100) { a.push([u, 2 + r()*4]); u += 2.2 + r()*2.6; } a.push([100, 2 + r()*4]); return a; };
+      const T = edge(), B = edge(), L = edge(), Rt = edge();
+      const top = T.map(([u,d]) => u + '% ' + d.toFixed(1) + 'px'), bot = B.slice().reverse().map(([u,d]) => u + '% calc(100% - ' + d.toFixed(1) + 'px)');
+      const right = Rt.map(([u,d]) => 'calc(100% - ' + d.toFixed(1) + 'px) ' + u + '%'), left = L.slice().reverse().map(([u,d]) => d.toFixed(1) + 'px ' + u + '%');
+      root.setProperty('--torn-' + (i+1), 'polygon(' + top.concat(right, bot, left).join(',') + ')');
+    });
+  }
+  tornMasks();
+
+  let closed = false;
+  function dismiss(){
+    if (closed) return; closed = true;
+    try { localStorage.setItem('hhh-intro-seen', '1'); } catch (e) {}
+    const done = () => { intro.hidden = true; document.documentElement.classList.add('intro-seen'); };
+    if (reduce) { done(); return; }
+    intro.classList.add('gone');
+    setTimeout(done, 250);
+  }
+  intro.addEventListener('click', dismiss);
+  addEventListener('keydown', e => {
+    if (intro.hidden || closed) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dismiss(); }
+  });
 })();
 </script>
 </body>
