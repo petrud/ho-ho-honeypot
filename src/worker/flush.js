@@ -16,8 +16,8 @@ export function buildFlushStatements(state) {
   for (const event of state.pendingEvents) {
     statements.push({
       sql: `INSERT INTO events
-        (id, timestamp, tier, ua_family, floor, visitor_hash, user_initiated, source, path, jumped)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, timestamp, tier, ua_family, floor, visitor_hash, user_initiated, source, path, jumped, bait_title)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       binds: [
         event.id,
         event.timestamp,
@@ -29,6 +29,7 @@ export function buildFlushStatements(state) {
         event.source,
         event.path,
         event.jumped ? 1 : 0,
+        event.bait_title || null,
       ],
     });
   }

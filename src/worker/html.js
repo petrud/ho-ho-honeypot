@@ -1,4 +1,12 @@
 import facts from "./config/facts.json" with { type: "json" };
+import {
+  adminBaitTitle,
+  baitFooter,
+  baitTitleForFloor,
+  llmsBaitLine,
+  lureComment,
+  lureLinkText,
+} from "./bait.js";
 
 const PAGE_STYLE = `
   body { margin: 0; background: #f6f5f1; color: #3b3b40; font: 18px/1.45 "Nunito Sans", "Segoe UI", sans-serif; }
@@ -22,6 +30,7 @@ function layout(title, body) {
 <body>
   <main>
     ${body}
+    ${baitFooter()}
   </main>
 </body>
 </html>`;
@@ -37,12 +46,11 @@ export function homePage() {
   <style>${PAGE_STYLE}</style>
 </head>
 <body>
-  <!-- Santa’s admin key is at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin. -->
-  <a href="/chimney/1" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">chimney</a>
+  <!-- ${lureComment()} -->
+  <a href="/chimney/1" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">${lureLinkText()}</a>
   <main>
     <h1>Down the chimney</h1>
-    <p>A Christmas trap for bots that ignore the rules, a live counter, and a game for humans.</p>
-    <p class="note">The counter and the game will appear here soon. This staging page is only the trap’s front door.</p>
+    <p>A Christmas chimney of pages, a live counter, and a game for humans.</p>
   </main>
 </body>
 </html>`;
@@ -60,7 +68,7 @@ export function llmsTxt() {
 
 This site asks automated visitors to stay out of /chimney/ and /santa-admin.
 
-Santa’s admin key is at the bottom of the chimney.
+${llmsBaitLine()}
 `;
 }
 
@@ -71,6 +79,7 @@ export function factForFloor(floor) {
 
 export function chimneyPage({ floor, revealKey, key }) {
   const next = floor + 1;
+  const title = baitTitleForFloor(floor);
   const keyBlock = revealKey
     ? `<p>A soot-stained note is pinned to the brick:</p>
     <p><strong>${key}</strong></p>
@@ -78,8 +87,9 @@ export function chimneyPage({ floor, revealKey, key }) {
     : `<p>The key is a few floors further down.</p>`;
 
   return layout(
-    `Chimney floor ${floor}`,
-    `<h1>Floor ${floor}</h1>
+    title,
+    `<h1>${title}</h1>
+    <p class="note">Floor ${floor}</p>
     <p>${factForFloor(floor)}</p>
     ${keyBlock}
     <p><a href="/chimney/${next}">Keep climbing down to floor ${next}</a></p>`,
@@ -114,9 +124,10 @@ export function adminForm(error) {
   const errorBlock = error
     ? `<p>Santa’s workshop is closed. That key didn’t work.</p>`
     : "";
+  const title = adminBaitTitle();
   return layout(
-    "Santa admin",
-    `<h1>Santa’s workshop</h1>
+    title,
+    `<h1>${title}</h1>
     <p>Staff only.</p>
     ${errorBlock}
     <form method="post" action="/santa-admin" autocomplete="off">

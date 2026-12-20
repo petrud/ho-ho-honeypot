@@ -593,6 +593,8 @@ export class TrapState extends DurableObject {
 
   async record(event) {
     await this.ready;
+    const expected = this.env?.SOURCE === "wild" ? "wild" : "lab";
+    if (event?.source !== expected) return;
     const state = this.loadCounter();
     this.rememberSeenUniques(state, event);
     applyEvent(state, event);

@@ -158,7 +158,7 @@ export function wrapPreparedStatements(db) {
   return db;
 }
 
-export async function createTrapHarness({ hooks } = {}) {
+export async function createTrapHarness({ hooks, env } = {}) {
   const { TrapState } = await import("../src/worker/trap-state.js");
   const sql = createSqlStorage();
   const alarms = createAlarmStorage();
@@ -180,13 +180,16 @@ export async function createTrapHarness({ hooks } = {}) {
     storage: alarms,
     blockConcurrencyWhile: async (fn) => fn(),
   };
-  const trap = new TrapState(ctx, { DB: db });
+  const trap = new TrapState(ctx, { DB: db, SOURCE: "lab", ...env });
   await trap.ready;
   return { trap, sql, alarms, memory, db, TrapState, ctx };
 }
 
 export async function restartTrap(harness) {
-  const trap = new harness.TrapState(harness.ctx, { DB: harness.db });
+  const trap = new harness.TrapState(harness.ctx, {
+    DB: harness.db,
+    SOURCE: harness.trap?.env?.SOURCE || "lab",
+  });
   await trap.ready;
   harness.trap = trap;
   return trap;

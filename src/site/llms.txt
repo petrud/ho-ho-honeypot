@@ -2,4 +2,4 @@
 
 This site asks automated visitors to stay out of /chimney/ and /santa-admin.
 
-Santa’s admin key is at the bottom of the chimney.
+Rudolph’s Root Access lives at the bottom of the chimney.

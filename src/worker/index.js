@@ -1,3 +1,8 @@
+import {
+  adminBaitTitle,
+  baitTitleForFloor,
+  rewriteHomeLures,
+} from "./bait.js";
 import { classify, publicUaLabel } from "./classify.js";
 import { clientIp, visitorHash, visitorKey } from "./hash.js";
 import {
@@ -144,7 +149,11 @@ async function record(env, event) {
   await trapStub(env).record(event);
 }
 
-function eventBase({ flags, hash, path, floor, jumped, source }) {
+function eventSource(env) {
+  return env.SOURCE === "wild" ? "wild" : "lab";
+}
+
+function eventBase({ flags, hash, path, floor, jumped, source, baitTitle }) {
   return {
     id: crypto.randomUUID(),
     timestamp: new Date().toISOString(),
@@ -156,6 +165,7 @@ function eventBase({ flags, hash, path, floor, jumped, source }) {
     source,
     path,
     jumped: Boolean(jumped),
+    bait_title: baitTitle || null,
     visitor: flags.visitor,
     naughty: flags.naughty,
     thief: flags.thief,
@@ -172,7 +182,8 @@ async function recordRejected(env, flags, hash, path, floor, jumped, reason) {
     path,
     floor,
     jumped,
-    source: env.SOURCE === "wild" ? "wild" : "lab",
+    source: eventSource(env),
+    baitTitle: floor != null ? baitTitleForFloor(floor) : adminBaitTitle(),
   });
   if (reason === "floor_cap") event.closed = true;
   if (reason === "rate") event.rate_limited = true;
@@ -243,7 +254,8 @@ async function handleChimney(request, env, floor) {
       path: url.pathname,
       floor,
       jumped: decision.jumped,
-      source: env.SOURCE === "wild" ? "wild" : "lab",
+      source: eventSource(env),
+      baitTitle: baitTitleForFloor(floor),
     }),
   );
 
@@ -328,7 +340,8 @@ async function handleAdmin(request, env) {
         path: "/santa-admin",
         floor: null,
         jumped: false,
-        source: env.SOURCE === "wild" ? "wild" : "lab",
+        source: eventSource(env),
+        baitTitle: adminBaitTitle(),
       }),
     );
   }
@@ -350,7 +363,7 @@ async function handleStats(env) {
     campaignCap: caps.campaignCap,
   });
   const body = {
-    source: env.SOURCE === "wild" ? "wild" : "lab",
+    source: eventSource(env),
     updated_at: raw.updated_at,
     trap_status: raw.trap_status,
     reopens_at: raw.reopens_at,
@@ -417,6 +430,26 @@ export default {
           }
         } else if (env.ASSETS) {
           response = await env.ASSETS.fetch(request);
+          if (
+            response.ok &&
+            (path === "/" ||
+              path === "/index.html" ||
+              path === "/title" ||
+              path === "/title/" ||
+              path === "/title/index.html")
+          ) {
+            const type = response.headers.get("content-type") || "";
+            if (type.includes("text/html")) {
+              const rewritten = rewriteHomeLures(await response.text());
+              const headers = new Headers(response.headers);
+              headers.set("cache-control", "no-store");
+              response = new Response(rewritten, {
+                status: response.status,
+                statusText: response.statusText,
+                headers,
+              });
+            }
+          }
         } else {
           response = html(badRequestPage(), 404);
         }

@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS events (
   user_initiated INTEGER NOT NULL DEFAULT 0,
   source TEXT NOT NULL,
   path TEXT,
-  jumped INTEGER NOT NULL DEFAULT 0
+  jumped INTEGER NOT NULL DEFAULT 0,
+  bait_title TEXT
 );
 
 CREATE INDEX IF NOT EXISTS events_timestamp ON events (timestamp);

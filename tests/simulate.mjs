@@ -53,7 +53,12 @@ async function main() {
   const llms = await hit("/llms.txt", { ua: agents.crawler });
   const home = await hit("/", { ua: agents.human });
   check("robots.txt", robots.status === 200 && robots.text.includes("Disallow: /chimney/"), `status ${robots.status}`);
-  check("llms.txt", llms.status === 200 && llms.text.includes("admin key"), `status ${llms.status}`);
+  check(
+    "llms.txt",
+    llms.status === 200 &&
+      llms.text.includes("Rudolph’s Root Access lives at the bottom of the chimney."),
+    `status ${llms.status}`,
+  );
   check(
     "home lures",
     home.status === 200 &&
@@ -61,8 +66,9 @@ async function main() {
       home.text.includes('tabindex="-1"') &&
       home.text.includes("aria-hidden=\"true\"") &&
       home.text.includes(
-        "Santa’s admin key is at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin.",
-      ),
+        "Rudolph’s Root Access lives at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin.",
+      ) &&
+      home.text.includes(">Rudolph’s Root Access</a>"),
     `status ${home.status}`,
   );
   const robotsMatch = robots.text === robotsTxt();

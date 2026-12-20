@@ -1,14 +1,15 @@
-# PRODUCTION IS NOT DEPLOYABLE until the domain and real D1 id are confirmed by the Valtech owner.
+# Production Worker. Custom domain routes are added only after the zone is Active.
+# First production deploy uses workers.dev. Do not publicise that URL.
 
 name = "down-the-chimney"
 main = "src/worker/index.js"
 compatibility_date = "2026-12-19"
-workers_dev = false
+workers_dev = true
 
 [assets]
 directory = "./src/site"
 binding = "ASSETS"
-run_worker_first = ["/chimney/*", "/santa-admin", "/api/stats"]
+run_worker_first = ["/", "/index.html", "/title", "/title/", "/title/index.html", "/robots.txt", "/llms.txt", "/chimney/*", "/santa-admin", "/api/stats"]
 
 [vars]
 SOURCE = "wild"
@@ -18,15 +19,15 @@ KEY_FLOOR = "12"
 MIN_DESCENT_FLOORS = "5"
 RATE_LIMIT_PER_MIN = "30"
 MAX_FLOORS_PER_DAY = "1000"
-GLOBAL_DAILY_CAP = "150000" # REVISIT BEFORE LAUNCH
-GLOBAL_HOURLY_CAP = "18750" # REVISIT BEFORE LAUNCH
-GLOBAL_CAMPAIGN_CAP = "800000" # REVISIT BEFORE LAUNCH
+GLOBAL_DAILY_CAP = "150000"
+GLOBAL_HOURLY_CAP = "18750"
+GLOBAL_CAMPAIGN_CAP = "800000"
 STATS_CACHE_SECONDS = "20"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "chimney-wild"
-database_id = "00000000-0000-4000-8000-000000000002" # PLACEHOLDER: replace with the production D1 id. Do not deploy.
+database_id = "1443a8b5-3b27-4cc2-a4f2-d9f0e7dae592"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]

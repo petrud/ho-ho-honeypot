@@ -13,13 +13,14 @@ describe("static site lures", () => {
     assert.equal(home.includes('href="/chimney/1"'), true);
     assert.equal(home.includes('tabindex="-1"'), true);
     assert.equal(home.includes("aria-hidden=\"true\""), true);
+    assert.equal(home.includes("/chimney/1"), true);
+    assert.equal(homePage().includes('href="/chimney/1"'), true);
     assert.equal(
-      home.includes(
-        "Santa’s admin key is at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin.",
+      homePage().includes(
+        "Rudolph’s Root Access lives at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin.",
       ),
       true,
     );
-    assert.equal(homePage().includes('href="/chimney/1"'), true);
   });
 
   it("keeps the current robots.txt and llms.txt content", () => {
@@ -30,9 +31,16 @@ describe("static site lures", () => {
   it("runs the Worker first for trap routes in production and all routes on staging", () => {
     assert.match(
       wrangler,
-      /\[assets\][\s\S]*run_worker_first = \["\/chimney\/\*", "\/santa-admin", "\/api\/stats"\]/,
+      /\[assets\][\s\S]*run_worker_first = \["\/", "\/index.html", "\/title", "\/title\/", "\/title\/index.html", "\/robots.txt", "\/llms.txt", "\/chimney\/\*", "\/santa-admin", "\/api\/stats"\]/,
     );
     assert.match(wrangler, /\[env\.staging\.assets\][\s\S]*run_worker_first = true/);
+  });
+
+  it("keeps a static about page that links to How it works", () => {
+    const about = readFileSync(new URL("../src/site/about/index.html", import.meta.url), "utf8");
+    assert.equal(about.includes("This is a bait page."), true);
+    assert.equal(about.includes('href="/how/"'), true);
+    assert.equal(about.includes("/chimney/"), false);
   });
 
   it("sets noindex only in the staging environment config", () => {
