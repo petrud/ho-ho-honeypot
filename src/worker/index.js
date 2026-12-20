@@ -5,7 +5,6 @@ import {
   badRequestPage,
   chimneyPage,
   closedPage,
-  homePage,
   limitedPage,
   llmsTxt,
   robotsTxt,
@@ -392,9 +391,7 @@ export default {
       const path = url.pathname;
       let response;
 
-      if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
-        response = html(homePage());
-      } else if (path === "/robots.txt") {
+      if (path === "/robots.txt") {
         response = text(robotsTxt(), "text/plain; charset=utf-8");
       } else if (path === "/llms.txt") {
         response = text(llmsTxt(), "text/plain; charset=utf-8");
