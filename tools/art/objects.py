@@ -100,6 +100,12 @@ for i, f in enumerate(frames): sheet[H - f.shape[0]:, i * W + (W - f.shape[1]) /
 sizes['flames'] = save('fx_flames', sheet, webp_q=86)
 manifest['flames'] = dict(file='art/fx_flames.webp', w=W * len(frames), h=H, frames=len(frames), frame_w=W, ready=True, note='3 frames side by side, base on the bottom line, flame points up')
 
+# depth-ruler hearth icon: the leftmost flame from the same sheet, cut out and trimmed, at 2x the 44 px display size
+gauge = trim(rgba_all[:, bounds[0]:bounds[1] + 1], 0.04)
+gs = 88 / max(gauge.shape[:2]); gauge = cv2.resize(gauge, (max(1, int(gauge.shape[1] * gs)), max(1, int(gauge.shape[0] * gs))), interpolation=cv2.INTER_AREA)
+sizes['ui_gauge_flame'] = save('ui_gauge_flame', gauge, webp_q=86)
+manifest['ui_gauge_flame'] = dict(file='art/ui_gauge_flame.webp', w=gauge.shape[1], h=gauge.shape[0], ready=True, note='leftmost flame from fx_flame_sheet, depth-ruler hearth icon')
+
 # doodles: arrows (with tail and head points) and loose marks, drawn in graphite with the drawing's own darkness as alpha
 rgb = load('bg_doodles.jpeg'); g = levels(flatten_light(rgb, 0.08), 90, 235); ink = np.clip(((1 - g / 255.) - 0.12) * 1.8, 0, 1)      # the faint paper stains of the scan fall below the cut
 m = cv2.dilate(((1 - g / 255.) > 0.18).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))

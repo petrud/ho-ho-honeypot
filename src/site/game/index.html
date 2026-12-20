@@ -104,7 +104,8 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #gauge .fill{position:absolute; left:63px; width:11px; top:0; height:0; background:rgba(226,67,75,.7); border-radius:3px 4px 2px 5px;}
 #gauge .mark{position:absolute; left:68.5px; top:0; width:0; height:0;}
 #gauge .mark img,#gauge .mark svg{position:absolute; left:-15px; bottom:-3px; width:30px; height:26px;}
-#gauge .hearth{position:absolute; left:50%; margin-left:-22px; bottom:6px; width:44px; height:36px;}
+#gauge .hearth,#gauge .hearth-art{position:absolute; left:50%; margin-left:-22px; bottom:6px; width:44px; height:36px; object-fit:contain; object-position:center bottom;}
+#gauge .hearth-art[hidden],#gauge .hearth[hidden]{display:none;}
 #gauge .best{position:absolute; left:0; right:0; height:0; display:none;}
 #gauge .best.on{display:block;}
 #gauge .best i{position:absolute; left:50px; width:30px; border-top:2px solid var(--redpencil); top:0; transform:rotate(-2deg);}
@@ -186,7 +187,8 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
     <div class="num" id="gnum">0<small> m</small></div>
     <div class="lvl" id="glvl">LEVEL 1</div>
     <div class="rl" id="grl"><svg id="gsvg"></svg><div class="fill" id="gfill"></div><div class="best" id="gbest"><i></i><b id="gbestT"></b></div><div class="mark" id="gmark"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M4 22 Q9 4 26 5 Q18 10 25 22 Z" fill="#e2434b" stroke="#3b3b40" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="19" width="26" height="7" rx="3.5" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/><circle cx="27" cy="5.5" r="3.8" fill="#fff" stroke="#3b3b40" stroke-width="1.6"/></svg></div></div>
-    <svg class="hearth" viewBox="0 0 44 36"><path d="M4 34 L4 14 Q4 3 22 3 Q40 3 40 14 L40 34" fill="none" stroke="#3b3b40" stroke-width="1.8" stroke-linecap="round"/><path d="M2 34 H42" stroke="#3b3b40" stroke-width="2" stroke-linecap="round"/><path d="M14 33 Q12 24 18 20 Q18 25 21 24 Q20 15 27 11 Q27 19 31 22 Q34 27 30 33 Z" fill="#e2434b" fill-opacity=".75" stroke="#3b3b40" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 33 Q19 28 23 25 Q25 29 25 33 Z" fill="#f7d84a" stroke="#3b3b40" stroke-width="1"/></svg>
+    <img class="hearth-art" id="gflame" src="art/ui_gauge_flame.webp" alt="" width="44" height="36">
+    <svg class="hearth" id="ghearth" hidden viewBox="0 0 44 36"><path d="M4 34 L4 14 Q4 3 22 3 Q40 3 40 14 L40 34" fill="none" stroke="#3b3b40" stroke-width="1.8" stroke-linecap="round"/><path d="M2 34 H42" stroke="#3b3b40" stroke-width="2" stroke-linecap="round"/><path d="M14 33 Q12 24 18 20 Q18 25 21 24 Q20 15 27 11 Q27 19 31 22 Q34 27 30 33 Z" fill="#e2434b" fill-opacity=".75" stroke="#3b3b40" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 33 Q19 28 23 25 Q25 29 25 33 Z" fill="#f7d84a" stroke="#3b3b40" stroke-width="1"/></svg>
   </div>
 
   <div id="toast" role="status"><b id="tkind"></b><span id="ttext"></span></div>
@@ -487,6 +489,7 @@ let bestLv=0; try{best=parseInt(localStorage.getItem('chimney-best')||'0',10)||0
 if(best>0&&bestLv<1)bestLv=Math.min(13,Math.floor(best/100)+1);   // depth saved by an older version: work the level out from it
 function bestText(){return best.toLocaleString('en-GB')+' m, level '+bestLv;}
 function saveBest(d,lv){ let n=false; if(d>best){best=d;n=true;} if(lv>bestLv){bestLv=lv;n=true;} if(n)try{localStorage.setItem('chimney-best',String(best));localStorage.setItem('chimney-best-level',String(bestLv));}catch(e){} paintBest(); return n; }
+(function(){ const im=$('gflame'), fb=$('ghearth'); if(!im||!fb)return; const fail=()=>{im.hidden=true; fb.hidden=false;}; im.addEventListener('error',fail); if(im.complete&&!im.naturalWidth)fail(); })();
 function paintBest(){
   const has=best>0, s=$('sBest'); s.hidden=!has; if(has)s.textContent='Your best: '+bestText();
   const g=$('gbest'); g.classList.toggle('on',has); if(has){ g.style.top=Math.min(1,best/TARGET_M)*100+'%'; $('gbestT').textContent='best: '+best.toLocaleString('en-GB')+' m'; }

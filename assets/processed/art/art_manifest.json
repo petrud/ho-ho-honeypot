@@ -958,6 +958,13 @@
   "ready": true,
   "note": "3 frames side by side, base on the bottom line, flame points up"
  },
+ "ui_gauge_flame": {
+  "file": "art/ui_gauge_flame.webp",
+  "w": 48,
+  "h": 87,
+  "ready": true,
+  "note": "leftmost flame from fx_flame_sheet, depth-ruler hearth icon"
+ },
  "doodle_arrow_c": {
   "file": "art/doodle_arrow_c.webp",
   "w": 211,
