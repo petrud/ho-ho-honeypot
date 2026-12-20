@@ -177,7 +177,7 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
       <ul class="how">
         <li><b>Steer</b> with your mouse, your finger or the arrow keys.</li>
         <li><b>Boost</b> by clicking, pressing space or tapping the boost button. It lights Santa’s rocket and lifts him up and away from danger, then needs a few seconds to recharge.</li>
-        <li><b>Three hats</b> are three lives. Every bump costs one, and a chill pill gives one back.</li>
+        <li><b>Three hats</b> are three lives. Every bump costs one, and a snowflake gives one back.</li>
         <li>It gets faster the deeper you go. Three bumps and he’s wrapped.</li>
       </ul>
       <p class="small" id="sBest" hidden></p>
@@ -264,23 +264,23 @@ const A=k=>art[k]||null;
 const FIT=new Map();
 function fitted(im,w,h){const pw=Math.round(w*DPR),ph=Math.round(h*DPR),e=FIT.get(im); if(e&&e.w===pw&&e.h===ph)return e.c;
   const c=document.createElement('canvas'); c.width=pw; c.height=ph; c.getContext('2d').drawImage(im,0,0,pw,ph); FIT.set(im,{w:pw,h:ph,c}); return c;}
-/* the chill pill pickup. Until the owner's art arrives it is drawn in code on a canvas and used like any other art file.
-   To swap in the real art: put assets/raw/pickup_pill_v1.png through tools/art (it becomes art/pickup_pill_v1.webp) and set PILL_FILE below. */
-const PILL_FILE=null;                       // e.g. 'art/pickup_pill_v1.webp'
-const PILL={file:null,w:300,h:200,ready:true,circles:(()=>{const a=-.42,c=Math.cos(a),s=Math.sin(a);return [-.26,-.13,0,.13,.26].map(x=>[x*c,x*s,.1+.04*(x===0)]);})()};
-ART.pill=PILL;
-function drawPillPlaceholder(){
-  const c=art.pill&&art.pill.getContext?art.pill:document.createElement('canvas'); c.width=PILL.w; c.height=PILL.h; const g=c.getContext('2d');
+/* the snowflake pickup. Until the owner's art arrives it is drawn in code on a canvas and used like any other art file.
+   To swap in the real art: put assets/raw/pickup_snow_v1.png through tools/art (it becomes art/pickup_snow_v1.webp) and set SNOW_FILE below. */
+const SNOW_FILE=null;                       // e.g. 'art/pickup_snow_v1.webp'
+const SNOW={file:null,w:300,h:200,ready:true,circles:(()=>{const a=-.42,c=Math.cos(a),s=Math.sin(a);return [-.26,-.13,0,.13,.26].map(x=>[x*c,x*s,.1+.04*(x===0)]);})()};
+ART.snow=SNOW;
+function drawSnowPlaceholder(){
+  const c=art.snow&&art.snow.getContext?art.snow:document.createElement('canvas'); c.width=SNOW.w; c.height=SNOW.h; const g=c.getContext('2d');
   g.translate(150,100); g.rotate(-.42); const L=105,R=44;
   const cap=()=>{g.beginPath(); g.moveTo(-L+R,-R); g.lineTo(L-R,-R); g.arc(L-R,0,R,-Math.PI/2,Math.PI/2); g.lineTo(-L+R,R); g.arc(-L+R,0,R,Math.PI/2,Math.PI*1.5); g.closePath();};
   g.save(); cap(); g.clip(); g.fillStyle='#e2434b'; g.fillRect(-L,-R,L,2*R); g.fillStyle='#fdf6e3'; g.fillRect(0,-R,L,2*R);
   g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(-L,-R+8,2*L,9); g.fillStyle='rgba(59,59,64,.12)'; g.fillRect(-L,R-14,2*L,14); g.restore();
   g.lineJoin='round'; g.lineWidth=5; g.strokeStyle='#3b3b40'; cap(); g.stroke(); g.lineWidth=3; g.beginPath(); g.moveTo(0,-R+2); g.lineTo(0,R-2); g.stroke();
   g.fillStyle='#3b3b40'; g.font='700 46px "Chimney Hand","Segoe Print","Comic Sans MS",cursive'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CHILL',54,4);
-  art.pill=c;
+  art.snow=c;
 }
-drawPillPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPillPlaceholder);
-if(PILL_FILE){const im=new Image(); im.onload=()=>{art.pill=im;}; im.src=PILL_FILE;}
+drawSnowPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawSnowPlaceholder);
+if(SNOW_FILE){const im=new Image(); im.onload=()=>{art.snow=im;}; im.src=SNOW_FILE;}
 
 /* ---------- Content ---------- */
 // short messages for the bots, shown as the toast every 150 m (the scam-proof tips now live on the game-over and win cards only)
@@ -296,7 +296,7 @@ const BOT_NOTES=[
   'beep boop. wrong turn.',
   'still reading? the next page is the same page.'
 ];
-const JOKES=['the bots fell further. don’t tell them.','that’s what the chill pill was for.','retake?','santa has seen worse. probably.','wrapped, tagged and ready to ship.','gravity 1, santa 0.','the chimney wins this round.','plot twist: it was a trap.','this one goes on the blooper reel.','even the bots would call that a fall.'];
+const JOKES=['the bots fell further. don’t tell them.','that’s what the snowflake was for.','retake?','santa has seen worse. probably.','wrapped, tagged and ready to ship.','gravity 1, santa 0.','the chimney wins this round.','plot twist: it was a trap.','this one goes on the blooper reel.','even the bots would call that a fall.'];
 let lastJoke='';
 const TIPS=[
   'A loved one’s voice asking for urgent money? Hang up and call them back on a number you already know.',
@@ -314,7 +314,7 @@ const ATTACH={
   phone:['unknown number!! don’t answer','“urgent!!” means scam','hang up, call back','this is not Santa calling'],
   reindeer:['reindeer: do not startle','that’s a lot of kick','rear view. sorry.'],
   stocking:['sock?? or trap??','hung with care (swings)','fluffy cuff. dangerous.'],
-  pickup:['chill pill: +1 hat','take a chill pill']
+  pickup:['snowflake: +1 hat','cool off with a snowflake']
 };
 const MARGIN=['more soot here?','Sc. 2: the long fall','AI bots enter here ↓','bots: this chimney has NO bottom','keep Santa floppy!!','brick ref, p. 12','1,225 m (12/25, get it?)','naughty bot list pinned below','retake if beard clips wall','hearth glow gets warmer ↓','legal: are elves contractors?','note to self: more pencils'];
 
@@ -544,12 +544,12 @@ function spawn(wy){
   else if(ty==='phone') o={t:'phone',u:.2+rand()*.6,y:wy,k:.9+rand()*.2,vu:(rand()-.5)*.3*(.3+pr),rot:(rand()-.5)*.3,art:'phone'};
   else o={t:'ginger',u:.15+rand()*.7,y:wy,s:48+rand()*14,rot:rand()*6,spin:(rand()<.5?-1:1)*(.6+rand()*1.4),vu:(rand()-.5)*.35*(.3+pr)};
   fitLane(o); o.seed=seedN++; obs.push(o);
-  // a chill pill (+1 hat, calm and slower for 3 s) sometimes appears between obstacles, but only when a hat has been lost
-  if(wy>=L1_END&&lives<3&&A('pill')&&rand()<.3&&!obs.some(p=>p.t==='pickup'&&p.y>wy-900)) obs.push({t:'pickup',u:.22+rand()*.56,y:wy+(130+rand()*50)*S,art:'pill',seed:seedN++});
+  // a snowflake (+1 hat, calm and slower for 3 s) sometimes appears between obstacles, but only when a hat has been lost
+  if(wy>=L1_END&&lives<3&&A('snow')&&rand()<.3&&!obs.some(p=>p.t==='pickup'&&p.y>wy-900)) obs.push({t:'pickup',u:.22+rand()*.56,y:wy+(130+rand()*50)*S,art:'snow',seed:seedN++});
   if(wy<L1_END){                                                         // level 1 teaches by notes: "dodge this" on the first two obstacles, "grab this" on the first pickup (no other notes here)
     const idx=Math.round((wy-1000)/L1_STEP), ou=(o.t==='cane'||o.t==='reindeer')?(o.side?.8:.2):o.u;
     if(idx<2)queueNote({y:wy-46,side:ou<.5?1:0,text:'dodge this',col:PENCIL_RED,rot:-.04,target:o,seed:seedN++});
-    if(idx===1){const pk={t:'pickup',u:.5,y:wy+400,art:'pill',seed:seedN++,tutor:true}; obs.push(pk); queueNote({y:pk.y-46,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:pk,seed:seedN++});}
+    if(idx===1){const pk={t:'pickup',u:.5,y:wy+400,art:'snow',seed:seedN++,tutor:true}; obs.push(pk); queueNote({y:pk.y-46,side:1,text:'grab this',col:PENCIL_RED,rot:.03,target:pk,seed:seedN++});}
     return;
   }
   if(rand()<.3){
@@ -900,7 +900,7 @@ function update(dt){
     if(boostT>0){boostT-=dt; flame(); if(!A('flames'))flame();}
     if(chillT>0)chillT-=dt;
     boostLift+=((boostT>0?150*S:0)-boostLift)*Math.min(1,dt*(boostT>0?9:5));      // rises about 150 px on screen while boosting, settles back afterwards
-    const goal=base*(boostT>0?.5:1)*(chillT>0?.8:1);          // the world scrolls at half speed while boosting          // chill pill: 20% slower
+    const goal=base*(boostT>0?.5:1)*(chillT>0?.8:1);          // the world scrolls at half speed while boosting          // snowflake: 20% slower
     speed+=(goal-speed)*Math.min(1,dt*(boostT>0?8:3));
     cam+=speed*dt; sfx.wind(speed,boostT>0);
     while(nextY<cam+H+220&&nextY<TARGET_PX+H*.15){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(pr,levelNo(nextY/PPM));}

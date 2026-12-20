@@ -136,10 +136,10 @@ async function run(){
       }
       ok('hits: the obstacle stays in the world after a hit and one obstacle costs exactly one life (all types)',res.every(x=>/:ok$/.test(x)),res.join(' '));
       startGame(); obs=[]; nextY=cam+H+6000; }
-    { // pill feedback: "+1 UP" (CHILL at 3 lives) in marker green, 1 s
-      const grab=l=>{startGame(); obs=[]; nextY=cam+H+6000; cam=150*PPM; lives=l; renderHats(); const p=pts[1]; obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'pill',seed:seedN++}); invuln=1e9; update(DT); const q=pops.slice(); for(let k=0;k<5;k++){update(DT);render();} return q;};
+    { // snowflake feedback: "+1 UP" (CHILL at 3 lives) in marker green, 1 s
+      const grab=l=>{startGame(); obs=[]; nextY=cam+H+6000; cam=150*PPM; lives=l; renderHats(); const p=pts[1]; obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'snow',seed:seedN++}); invuln=1e9; update(DT); const q=pops.slice(); for(let k=0;k<5;k++){update(DT);render();} return q;};
       const a=grab(2), b=grab(3), pA=a[0], pB=b[0]; const alive=pops.length; for(let k=0;k<Math.round(1.1/DT);k++){update(DT);} 
-      ok('pill feedback: "+1 UP" with 2 lives, "CHILL" at 3, hand font in marker green, gone after 1 s',a.length===1&&pA.text==='+1 UP'&&b.length===1&&pB.text==='CHILL'&&alive===1&&pops.length===0&&MGREEN==='#57a06f',(pA&&pA.text)+' / '+(pB&&pB.text)+' live '+alive+' after '+pops.length);
+      ok('snowflake feedback: "+1 UP" with 2 lives, "CHILL" at 3, hand font in marker green, gone after 1 s',a.length===1&&pA.text==='+1 UP'&&b.length===1&&pB.text==='CHILL'&&alive===1&&pops.length===0&&MGREEN==='#57a06f',(pA&&pA.text)+' / '+(pB&&pB.text)+' live '+alive+' after '+pops.length);
       startGame(); obs=[]; nextY=cam+H+6000; }
     { // boost: lifts Santa about 150 px up the screen, world at about half speed, 4 s cooldown, hint and card say so
       startGame(); obs=[]; nextY=cam+H+6000; cam=300*PPM; invuln=1e9; tx=W/2; ty=H*.4; boostCD=0; for(let k=0;k<90;k++)update(DT);
@@ -177,12 +177,12 @@ async function run(){
       startGame(); obs=[]; nextY=cam+H+6000; update(DT); const b0=bannerT>1.9&&bannerText==='LEVEL 1'; cam=2*100*PPM+10; update(DT); const b3=bannerText==='LEVEL 3'&&bannerT>1.9&&document.getElementById('glvl').textContent==='LEVEL 3';
       for(let k=0;k<Math.round(2.1/DT);k++){invuln=1e9;update(DT);} ok('levels: the banner shows LEVEL N for 2 s, the ruler label follows',b0&&b3&&bannerT<=0,bannerText+' '+bannerT.toFixed(2));
       startGame(); obs=[]; nextY=cam+H+6000; }
-    { // chill pill: +1 life, calm face, 20% slower for 3 s; placeholder art is drawn in code
+    { // snowflake: +1 life, calm face, 20% slower for 3 s; placeholder art is drawn in code
       startGame(); obs=[]; nextY=cam+H+6000; cam=150*PPM; lives=1; renderHats(); faceT=0; const p=pts[1];
-      obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'pill',seed:seedN++}); invuln=1e9; update(DT);
+      obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'snow',seed:seedN++}); invuln=1e9; update(DT);
       const got=lives===2&&chillT>2.9&&faceNow()===null; let sp=0; for(let k=0;k<150;k++){update(DT);} sp=speed; const base=fallSpeed(cam/PPM);
-      ok('pill: +1 life, calm face, and 3 s of speed 20% slower',got&&Math.abs(sp/(base*.8)-1)<.04&&A('pill')&&!!ART.pill.circles.length,'lives '+lives+' chill '+chillT.toFixed(2)+' speed '+sp.toFixed(0)+' vs '+(base*.8).toFixed(0));
-      for(let k=0;k<60;k++)update(DT); ok('pill: the effect ends after 3 s',chillT<=0&&faceNow()!=='panic');
+      ok('snowflake: +1 life, calm face, and 3 s of speed 20% slower',got&&Math.abs(sp/(base*.8)-1)<.04&&A('snow')&&!!ART.snow.circles.length,'lives '+lives+' chill '+chillT.toFixed(2)+' speed '+sp.toFixed(0)+' vs '+(base*.8).toFixed(0));
+      for(let k=0;k<60;k++)update(DT); ok('snowflake: the effect ends after 3 s',chillT<=0&&faceNow()!=='panic');
       startGame(); obs=[]; nextY=cam+H+6000; }
     { // tips every 150 m are messages for the bots; scam tips only on the game-over card
       const seenT=[]; startGame(); obs=[]; nextY=cam+H+6000; for(let m=1;m<=2;m++){cam=m*150*PPM+PPM; invuln=1e9; update(DT); seenT.push(document.getElementById('tkind').textContent+': '+document.getElementById('ttext').textContent);}

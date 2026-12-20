@@ -26,7 +26,7 @@ print('levels:', L)
 for k, v in S.items(): print(f"  {k:<26} peak {v['peak']:.3f}  rms {v['rms']:.4f}")
 mu = S['music_loop']; print(f"music loop: {mu['secs']:.1f} s of audio; scheduling it all in JS took {mu['scheduleMs']:.1f} ms; rendering it offline took {mu['renderMs']:.0f} ms ({mu['secs']*1000/mu['renderMs']:.1f}x faster than real time)")
 sch = mu['scheduleMs'] / mu['secs']; print(f'  = about {sch:.2f} ms of main-thread time per second of music (a 60 fps frame budget is 16.7 ms)')
-oofs = [S[k]['peak'] for k in S if k.startswith('oof_')]; fx = [S[k]['peak'] for k in ('boost', 'sleigh_bell', 'pill_chime', 'level', 'win')]; others = [v['peak'] for k, v in S.items() if k != 'music_loop']
+oofs = [S[k]['peak'] for k in S if k.startswith('oof_')]; fx = [S[k]['peak'] for k in ('boost', 'sleigh_bell', 'snow_chime', 'level', 'win')]; others = [v['peak'] for k, v in S.items() if k != 'music_loop']
 checks = [('master volume 0.32 or lower', L['master'] <= .32), ('music below effects, effects below the oof (design levels)', L['music'] < L['fx'] < L['oof']),
           ('every oof is louder than every other effect', min(oofs) > max(fx)), ('game over is at least as loud as an oof', S['gameover']['peak'] >= min(oofs) * .8),
           ('the bonk and the huh are as clear as an oof (at least half as loud)', min(S['bonk_cane']['peak'], S['huh_reindeer']['peak']) >= min(oofs) * .5), ('the soundtrack is quieter than every effect (peak below the quietest effect)', mu['peak'] < min(others)), ('the soundtrack is not silent', mu['peak'] > .01), ('nothing clips', all(v['peak'] <= 1 for v in S.values())), ('nothing is silent', all(v['peak'] > .01 for v in S.values()))]
