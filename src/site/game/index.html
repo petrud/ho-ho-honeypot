@@ -1068,17 +1068,20 @@ function drawNote(n){
   if(n.ul)sLine(ctx,-tw/2,fs*.28,tw/2,fs*.25,r,1.2,.7);
   ctx.restore();
 }
+/* the key at the hearth is about 4x its first size (84 px tall); capped so it never outgrows the shaft */
+const KG=300;
+function keyH(){ return Math.min(336*S, shaftW*.6); }   // drawn lying almost flat, so its height is its width on screen
 function drawKey(x,y,r){
   if(A('key')){
     ctx.save(); ctx.globalCompositeOperation='multiply';
-    const gl=ctx.createRadialGradient(x,y,4,x,y,110*S); gl.addColorStop(0,'rgba(243,154,76,.5)'); gl.addColorStop(1,'rgba(243,154,76,0)');
-    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y,110*S,0,Math.PI*2); ctx.fill(); ctx.restore();
-    const h=84*S, w=h*ART.key.w/ART.key.h; ctx.save(); ctx.translate(x,y); ctx.rotate(1.25+Math.sin(t*1.5)*.02); ctx.drawImage(A('key'),-w/2,-h/2,w,h); ctx.restore(); return;
+    const gl=ctx.createRadialGradient(x,y,8,x,y,KG*S); gl.addColorStop(0,'rgba(243,154,76,.5)'); gl.addColorStop(1,'rgba(243,154,76,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y,KG*S,0,Math.PI*2); ctx.fill(); ctx.restore();
+    const h=keyH(), w=h*ART.key.w/ART.key.h; ctx.save(); ctx.translate(x,y); ctx.rotate(1.25+Math.sin(t*1.5)*.02); ctx.drawImage(A('key'),-w/2,-h/2,w,h); ctx.restore(); return;
   }
   ctx.save(); ctx.globalCompositeOperation='multiply';
-  const gl=ctx.createRadialGradient(x,y,4,x,y,80*S); gl.addColorStop(0,'rgba(243,154,76,.45)'); gl.addColorStop(1,'rgba(243,154,76,0)');
-  ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y,80*S,0,Math.PI*2); ctx.fill(); ctx.restore();
-  ctx.save(); ctx.translate(x,y); ctx.rotate(-.15);
+  const gl=ctx.createRadialGradient(x,y,8,x,y,KG*.8*S); gl.addColorStop(0,'rgba(243,154,76,.45)'); gl.addColorStop(1,'rgba(243,154,76,0)');
+  ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y,KG*.8*S,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(x,y); ctx.rotate(-.15); ctx.scale(4,4);   // code-drawn fallback, also 4x
   ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.strokeStyle=MGOLD; ctx.lineWidth=7*S; ctx.lineCap='round';
   ctx.beginPath(); ctx.arc(-18*S,0,9*S,0,Math.PI*2); ctx.moveTo(-9*S,0); ctx.lineTo(22*S,0); ctx.moveTo(14*S,0); ctx.lineTo(14*S,8*S); ctx.moveTo(21*S,0); ctx.lineTo(21*S,6*S); ctx.stroke(); ctx.restore();
   ctx.strokeStyle=GRAPH; sEllipse(ctx,-18*S,0,12.5*S,12.5*S,r,1.5,.9); sEllipse(ctx,-18*S,0,5.5*S,5.5*S,r,1.2,.8);
@@ -1395,11 +1398,11 @@ function render(){
   if(hearthArt&&fy<H+1200)drawHearth(fy);
   if(fy<H+60){
     const r=mulberry(999+boilK);
-    const kx=W/2+shaftW*.22, ky=fy-12*S;
+    const kx=W/2+shaftW*.12, ky=fy-keyH()*.3;
     drawKey(kx,ky,r);
     ctx.save(); ctx.font=HAND(Math.max(18,23*S)); ctx.fillStyle=PENCIL_RED; ctx.strokeStyle=PENCIL_RED;
-    const txt='the key. bots never get here.', tw=ctx.measureText(txt).width, nx=Math.max(shaftL+14,kx-tw-80*S);
-    ctx.fillText(txt,nx,fy-70*S); if(!arrowSprite(nx+tw*.7,fy-62*S,kx-30*S,ky-8,3))sArrow(ctx,nx+tw*.7,fy-62*S,kx-30*S,ky-8,r,1.5,.85); ctx.restore();
+    const txt='the key. bots never get here.', tw=ctx.measureText(txt).width, nx=Math.max(shaftL+14,kx-tw-keyH()*.55);
+    ctx.fillText(txt,nx,fy-70*S-keyH()*.45); if(!arrowSprite(nx+tw*.7,fy-62*S-keyH()*.45,kx-keyH()*.4,ky-8,3))sArrow(ctx,nx+tw*.7,fy-62*S-keyH()*.45,kx-keyH()*.4,ky-8,r,1.5,.85); ctx.restore();
   }
 
   if(ART.top&&A('top')){ drawStack(rimY); }
