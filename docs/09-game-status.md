@@ -9,7 +9,7 @@ Numbering: `07-capacity-and-cost.md` keeps 07; this file replaces the old `07-ga
 | `content.js` | Win-card copy, counter-panel copy, scam stat line. All `TODO-COMMS`; the scam stat is `TODO-VERIFY` |
 | `stats.js` | Counter client: polls `GET /api/stats` every 30 s, "counting starts soon" if empty or unreachable |
 | `art/` | Webp: walls (`back_*`, `side_*`), `obj_*`, doodles, `hearth`, `top`, `ui_*_bg` (torn-paper backgrounds) |
-| `santa/`, `fonts/` | Santa puppet parts and faces; chimney-hand and Nunito Sans |
+| `santa/`, `fonts/`, `sound/` | Santa puppet parts and faces; chimney-hand and Nunito Sans; `damage.m4a` (owner's recording, played from 0.64 s for 0.4 s) |
 Also: `src/site/title/` (title page, see Open), `src/worker/` (trap and API, untouched by game work), `tools/art/` (art pipeline: `run_all.sh`, `snow.py`, `paper_bgs.py`, `check_tiles.py`), `docs/copy-review.md` (every content.js string with font and size).
 
 ## Run and test
@@ -33,7 +33,7 @@ sh tools/art/run_all.sh                         # whole art pipeline, raw to gam
 - Rough headline and note text (SVG displacement, static, off with reduced motion)
 - Owner's torn-paper backgrounds on gauge, lives, counter, music and sound buttons, all three cards, red buttons and the bot note popup. All are nine-slice (`border-image`), so edges keep their shape at any size
 - No dotted focus outline on red buttons: keyboard focus is a lift and a darker shadow
-- Damage recording removed (see below); code-made hit sounds play
+- Hit and game-over sound: the owner's own recording `sound/damage.m4a` (rights confirmed by the owner); code-made sounds are the fallback if it fails to load
 
 ## Open
 - **Tests:** `game_play.py` ends 82 pass, 2 fail. Both checks are out of date, not game bugs: "note jitter" reads `fillText`, but notes are now cached sprites; "torn edges" looks for clip-path masks, now `border-image`. Update both checks
@@ -41,7 +41,6 @@ sh tools/art/run_all.sh                         # whole art pipeline, raw to gam
 - **Counter page:** `/counter/` does not exist; the win-card link would 404. Confirm the URL
 - **"How it works" screen** not built; gingerbread has no art
 - **Copy:** all `TODO-COMMS`. FTC figure ($12.5 billion, 2024) was written from memory: verify
-- **Damage sound:** `sound/damage.m4a` (supplied recording, rights unconfirmed) was removed. It is still in git history. Re-add only with confirmed rights, set `DAMAGE_FILE`
 - Soundtrack mix not ear-checked against the hit sounds
 - Font rule: counter title (19 and 15 px) and "counting starts soon" on phones (16 px) use Hand below 20 px
 - Game-over and win cards use the older, narrower paper; check text near the edges
