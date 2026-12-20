@@ -93,6 +93,25 @@ export function createD1Binding(memory, hooks = {}) {
             meta: { rows_written: 0, rows_read: Object.keys(snap.uaStats).length },
           };
         }
+        if (sql.includes("FROM events")) {
+          const source = binds[0];
+          const rows = memory
+            .snapshot()
+            .events.filter((row) => !source || row.source === source)
+            .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
+            .slice(0, 20)
+            .map((row) => ({
+              timestamp: row.timestamp,
+              tier: row.tier,
+              ua_family: row.ua_family,
+              floor: row.floor,
+              source: row.source,
+            }));
+          return {
+            results: rows,
+            meta: { rows_written: 0, rows_read: rows.length },
+          };
+        }
         return { results: [], meta: { rows_written: 0, rows_read: 0 } };
       },
       async first() {

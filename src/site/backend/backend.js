@@ -353,10 +353,8 @@
       : ' ';
     const rows = data.events.map(FMT.safeEvent).filter(Boolean);
     els.eventList.replaceChildren();
-    if (!rows.length) {
-      els.feedEmpty.hidden = false;
-    } else {
-      els.feedEmpty.hidden = true;
+    els.feedEmpty.hidden = true;
+    if (rows.length) {
       rows.forEach((ev) => {
         const li = document.createElement('li');
         const t = document.createElement('span');

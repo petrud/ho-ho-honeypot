@@ -15,6 +15,7 @@ import {
   probeNotFoundPage,
   robotsTxt,
 } from "./html.js";
+import { publicRecentEvent } from "./counter.js";
 import { isProbePath } from "./probe.js";
 import { nextUtcDayIso, readCapDefaults, utcHour } from "./caps.js";
 import {
@@ -440,6 +441,7 @@ async function handleStats(env) {
       label: publicUaLabel(row.ua_family),
       floor: row.deepest_floor,
     })),
+    recent: (raw.recent || []).map(publicRecentEvent),
   };
   if (env.SOURCE !== "wild" && raw.write_stats) {
     body.lab_writes = raw.write_stats;

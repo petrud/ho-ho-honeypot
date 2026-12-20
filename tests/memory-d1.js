@@ -31,6 +31,9 @@ export function createMemoryD1() {
       target.events.push({
         id: binds[0],
         timestamp: binds[1],
+        tier: binds[2],
+        ua_family: binds[3],
+        floor: binds[4],
         source: binds[7],
       });
       return;

@@ -104,12 +104,13 @@
       tier: ev.tier,
       family: typeof ev.ua_family === 'string' ? ev.ua_family : '',
       floor,
-      ts: typeof ev.timestamp === 'string' ? ev.timestamp : '',
+      ts: typeof ev.time === 'string' ? ev.time : typeof ev.timestamp === 'string' ? ev.timestamp : '',
     };
   }
 
   function familyLabel(row) {
     if (row && typeof row.label === 'string' && row.label.indexOf('self-identified as ') === 0) return row.label;
+    if (row && typeof row.ua_family === 'string' && row.ua_family.indexOf('self-identified as ') === 0) return row.ua_family;
     if (row && typeof row.ua_family === 'string' && row.ua_family) return 'self-identified as ' + row.ua_family;
     if (row && typeof row.family === 'string' && row.family) return 'self-identified as ' + row.family;
     return 'self-identified as unknown';

@@ -115,6 +115,19 @@ export function publicTrapStatus(status) {
   return "closed";
 }
 
+export function publicRecentEvent(event) {
+  const family = event?.ua_family || "unknown";
+  const label = String(family).startsWith("self-identified as ")
+    ? String(family)
+    : `self-identified as ${family}`;
+  return {
+    time: event.timestamp || event.time,
+    tier: event.tier || null,
+    ua_family: label,
+    floor: event.floor ?? null,
+  };
+}
+
 export function publicStats(raw, source) {
   return {
     source,

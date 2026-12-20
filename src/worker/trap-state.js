@@ -696,7 +696,40 @@ export class TrapState extends DurableObject {
       reopens_at: status.reopens_at,
       counts_complete: status.ok,
       write_stats: this.writeStats(),
+      recent: await this.recentEvents(),
     };
+  }
+
+  async recentEvents() {
+    const expected = this.env?.SOURCE === "wild" ? "wild" : "lab";
+    const pending = this.sql(
+      "SELECT payload FROM pending_events ORDER BY seq DESC",
+    )
+      .map((row) => unpackPending(row.payload).event)
+      .filter((event) => event && event.source === expected);
+    let stored = [];
+    try {
+      const result = await this.env.DB.prepare(
+        `SELECT timestamp, tier, ua_family, floor, source
+         FROM events WHERE source = ?
+         ORDER BY timestamp DESC LIMIT 20`,
+      )
+        .bind(expected)
+        .all();
+      stored = result.results || [];
+    } catch {
+      stored = [];
+    }
+    const seen = new Set();
+    const merged = [];
+    for (const event of [...pending, ...stored]) {
+      const key = `${event.timestamp}|${event.tier}|${event.ua_family}|${event.floor}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(event);
+    }
+    merged.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+    return merged.slice(0, 20);
   }
 
   async purgeEvents(beforeIso) {
