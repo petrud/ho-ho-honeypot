@@ -15,6 +15,7 @@ function go(){
   startGame(); obs=[]; frames(120);                                   // warm-up
   startGame(); R.phases.m0=frames(600);
   startGame(); cam=600*PPM; nextY=cam+H+200; nextNoteY=cam+H+600; frames(60); R.phases.m600=frames(600);
+  startGame(); cam=1000*PPM; nextY=cam+H+200; nextNoteY=cam+H+600; frames(60); R.phases.m1000=frames(600);
   // 3 minutes of play: 10,800 frames, restarting when the bottom is reached; sample every 10 s
   startGame(); const live=()=>({parts:parts.length,notes:notes.length,obs:obs.length,doodles:doodles.length,motes:motes.length});
   for(let s=0;s<18;s++){const f=frames(600); R.series.push({t:(s+1)*10,heapMB:+mem().toFixed(1),avg:f.total.avg,worst:f.total.worst,depth:Math.floor(cam/PPM),...live(),extra:(typeof perfExtra==='function'?perfExtra():null)});}
