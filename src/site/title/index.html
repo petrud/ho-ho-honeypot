@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <base href="/title/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Ho Ho Honeypot</title>
 <script src="/name.js"></script>
 <script src="config.js"></script>
@@ -110,7 +113,7 @@ html.intro-seen #intro{display:none;}
 }
 @media (prefers-reduced-motion: reduce){ #intro.gone{transition:none;} }
 </style>
-<link rel="stylesheet" href="how.css?v=12">
+<link rel="stylesheet" href="how.css?v=13">
 </head>
 <body>
   <audio id="fireLoop" src="/title/sound/fireplace.m4a" loop preload="auto" autoplay playsinline></audio>
@@ -177,7 +180,7 @@ html.intro-seen #intro{display:none;}
 <noscript><p style="position:fixed;left:50%;bottom:48px;transform:translateX(-50%);font:700 22px/1 'Chimney Hand',cursive"><a href="/game">Play</a></p></noscript>
 <script src="layers.js"></script>
 <script src="how/layout.js?v=8"></script>
-<script src="how.js?v=11" defer></script>
+<script src="how.js?v=12" defer></script>
 <script src="counter.js" defer></script>
 <script>
 (() => {
@@ -272,7 +275,7 @@ function place(){
 logoCv.style.transformOrigin = '50% 0';
 
 /* ---------- flame showing through the logo paper. Letters stay solid. Off when LOGO_FIRE_THROUGH is false. ---------- */
-const logoMask = new Image(); logoMask.src = L.logo.mask;
+const logoMask = new Image(); logoMask.onerror = () => { if (!/\.png(?:$|\?)/.test(logoMask.src)) logoMask.src = 'art/logo_mask.png'; }; logoMask.src = L.logo.mask;
 let logoPix = null, maskPix = null;
 function paintLogoFire(){
   if (!fireThrough || !logoImg.naturalWidth) return;
@@ -426,7 +429,7 @@ layout(); requestAnimationFrame(frame);
   if (!cv) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const phoneMq = matchMedia('(max-width:700px)');
-  const RED = '#e2434b', RED_DARK = '#4a1418';
+  const LIGHT = '#ffffff', DARK = '#1a1a1a';
   const GLYPH = {
     ' ': ['00000','00000','00000','00000','00000','00000','00000'],
     A: ['01110','10001','10001','11111','10001','10001','10001'],
@@ -492,23 +495,30 @@ layout(); requestAnimationFrame(frame);
     ctx.fillRect(0, 0, w, h);
     const t = now / 1000;
     const still = reduce.matches;
+    const textX = Math.round((w - m.textW) / 2);
+    const textY = Math.round((h - m.textH) / 2);
+    const bandL = textX - 16;
+    const bandR = textX + m.textW + 16;
     cells.forEach((cell) => {
       const pulse = 0.5 + 0.5 * Math.sin(t * cell.speed + cell.phase);
       const travel = 0.5 + 0.5 * Math.sin(t * 1.4375 - cell.y * 0.045 + cell.x * 0.08);
       const wave = still ? 1 : Math.max(0, 0.18 + 1.025 * (0.55 * pulse + 0.45 * travel) - 0.205);
-      ctx.globalAlpha = cell.light ? wave : 0.28 + 0.69 * wave;
-      ctx.fillStyle = cell.light ? RED : RED_DARK;
+      let alpha = cell.light ? wave : 0.28 + 0.69 * wave;
+      const mid = cell.x + cell.cell / 2;
+      if (mid >= bandL && mid <= bandR) alpha *= 0.1;
+      else if (mid >= bandL - 20 && mid <= bandR + 20) alpha *= 0.4;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = cell.light ? LIGHT : DARK;
       ctx.fillRect(cell.x, cell.y, cell.cell, cell.cell);
     });
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#fff';
-    let x0 = Math.round((w - m.textW) / 2);
-    const y0 = Math.round((h - m.textH) / 2);
+    let x0 = textX;
     TEXT.split('').forEach((ch) => {
       const g = GLYPH[ch] || GLYPH[' '];
       for (let r = 0; r < 7; r++) {
         for (let c = 0; c < 5; c++) {
-          if (g[r][c] === '1') ctx.fillRect(x0 + c * m.pitch, y0 + r * m.pitch, m.dot, m.dot);
+          if (g[r][c] === '1') ctx.fillRect(x0 + c * m.pitch, textY + r * m.pitch, m.dot, m.dot);
         }
       }
       x0 += 5 * m.pitch - m.gap + m.letterGap;

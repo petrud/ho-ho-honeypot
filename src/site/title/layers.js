@@ -28,7 +28,7 @@ window.TITLE_LAYERS = {
  },
  "logo": {
   "src": "art/logo.webp",
-  "mask": "art/logo_mask.png",
+  "mask": "art/logo_mask.webp",
   "x": 101,
   "y": 148,
   "w": 3263,

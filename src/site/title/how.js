@@ -50,17 +50,15 @@
   const flameEls = fires.map((_, i) => {
     const el = root.querySelector('#howFire' + i);
     const imgs = [...el.querySelectorAll('img')];
-    imgs.forEach((im, n) => { im.src = fires[i].frames[n]; if (!n) im.className = 'on'; });
+    imgs.forEach((im, n) => { if (!n) im.className = 'on'; });
     return { el, imgs, cur: 0, spec: fires[i] };
   });
   const santa = root.querySelector('#howSanta');
   const card = root.querySelector('#howCard');
+  const cardBg = root.querySelector('#howCardBg');
   const text = root.querySelector('#howText');
   const scrollHint = root.querySelector('#howScroll');
   const closeBtn = root.querySelector('#howClose');
-
-  bg.src = L.bg.src;
-  santa.src = L.santa.src;
 
   const put = (el, o) => { el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; el.style.width = o.w + 'px'; el.style.height = o.h + 'px'; };
   put(bg, L.bg); put(santa, L.santa);
@@ -156,8 +154,28 @@
     return [...root.querySelectorAll('button, a[href]')].filter(el => !el.hidden && el.offsetParent !== null);
   }
 
+  function loadHowArt() {
+    if (bg.getAttribute('src') !== L.bg.src) bg.src = L.bg.src;
+    if (santa.getAttribute('src') !== L.santa.src) santa.src = L.santa.src;
+    flameEls.forEach(f => {
+      f.imgs.forEach((im, n) => {
+        const src = f.spec.frames[n];
+        if (im.getAttribute('src') !== src) im.src = src;
+      });
+    });
+    if (cardBg) cardBg.style.backgroundImage = 'url(how/card.webp)';
+  }
+
+  function releaseHowArt() {
+    const drop = (im) => { im.removeAttribute('src'); im.removeAttribute('srcset'); };
+    drop(bg); drop(santa);
+    flameEls.forEach(f => f.imgs.forEach(drop));
+    if (cardBg) cardBg.style.backgroundImage = 'none';
+  }
+
   function openHow() {
     if (open) return;
+    loadHowArt();
     open = true; root.classList.add('open'); document.body.classList.add('how-open');
     layout(); last = performance.now();
     text.scrollTop = 0;
@@ -169,6 +187,7 @@
   function closeHow() {
     if (!open) return;
     open = false; root.classList.remove('open'); document.body.classList.remove('how-open');
+    releaseHowArt();
     howBtn.focus();
   }
 

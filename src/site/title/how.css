@@ -9,7 +9,8 @@
 .howFlame img.on{visibility:visible;}
 #howSanta{z-index:2;}
 #howCard{position:fixed; z-index:4;}
-#howCardBg{position:absolute; inset:0; background:url(how/card.webp) center/100% 100% no-repeat; pointer-events:none;}
+#howCardBg{position:absolute; inset:0; background:center/100% 100% no-repeat; pointer-events:none;}
+#how.open #howCardBg{background-image:url(how/card.webp);}
 #howText{position:fixed; z-index:5; overflow:auto; color:var(--graphite); -webkit-overflow-scrolling:touch; padding:0 0 26px;}
 #howText h2{margin:0 0 .4em; font:700 1.9em/1.05 var(--hand); color:var(--graphite);}
 #howText h3{margin:.85em 0 .2em; font:700 1.25em/1.15 var(--hand); color:var(--redpencil);}
