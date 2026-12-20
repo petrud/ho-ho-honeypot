@@ -22,6 +22,8 @@ One origin. `npm run dev` serves the Worker, the start screen, the game, and the
 
 `assets/raw/` is not in the Worker asset directory.
 
+`.DS_Store` is in `.gitignore` and is not tracked. Finder can recreate it on disk. Wrangler uploads files from `src/site` even when git ignores them, so keep those files out of the site folder. The 20 Dec 2026 staging deploy no longer serves `/.DS_Store` or `/game/.DS_Store`.
+
 ## Run and test
 ```
 npm run dev                                         # http://127.0.0.1:8787/  start screen
@@ -56,6 +58,7 @@ Production still needs, before any deploy:
 - FTC line uses the docs/01 wording and is marked `TODO-VERIFY`
 - Torn-paper backgrounds use nine-slice `border-image`
 - Hit and game-over sound: `sound/damage.m4a`
+- `.DS_Store` files removed from the repo on disk; staging no longer serves them
 
 ## Open
 - **"How it works" screen** is a plain stand-in. The owner has not designed it yet
@@ -74,3 +77,4 @@ Production still needs, before any deploy:
 - Short phones: the game start card scrolls if taller than the screen
 - `wrangler.toml` holds a staging D1 id (an identifier, not a secret). Production id is a placeholder; do not deploy
 - `game_play.py` can flake under load on "play again after win" and art-load checks
+- If Finder writes `.DS_Store` back into `src/site`, the next staging deploy can upload it again. Delete those files before deploying
