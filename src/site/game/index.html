@@ -31,6 +31,11 @@ body{height:100%; background:var(--paper); overflow:hidden; font-family:"Nunito 
 #game{position:relative; width:100%; height:100%; overflow:hidden;}
 /* depth glow: one layer over the canvas; only its opacity changes (compositor only, no filters). The tint is painted once. */
 #glow{position:absolute; inset:0; pointer-events:none; visibility:hidden; opacity:0; background:radial-gradient(ellipse 75% 70% at 50% 60%,rgba(243,154,76,.35) 0%,rgba(236,110,60,.6) 55%,rgba(210,50,50,.9) 100%);}
+/* rough handwriting: a static SVG displacement filter on headlines and notes (rasterised once, never animated); off with reduced motion */
+@media (prefers-reduced-motion:no-preference){
+  .card h1,.card h2{filter:url(#rough-lg);}
+  .scene,.tip-label,.card .note,.card .joke,#toast b,#stats .st{filter:url(#rough-sm);}
+}
 canvas{display:block; width:100%; height:100%; touch-action:none;}
 .hand{font-family:var(--hand);}
 
@@ -152,6 +157,10 @@ button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
 <div id="game">
   <canvas id="cv" aria-label="Santa falling down a pencil-drawn chimney"></canvas>
   <div id="glow" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <filter id="rough-lg" x="-3%" y="-12%" width="106%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="rough-sm" x="-3%" y="-25%" width="106%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs></svg>
 
   <div id="hats" aria-label="Lives"><i class="tape"></i><div id="hatrow"></div></div>
 
@@ -1095,6 +1104,26 @@ function arrowSprite(x1,y1,x2,y2,seed){
   ctx.save(); ctx.translate(x1,y1); ctx.rotate(Math.atan2(y2-y1,x2-x1)); ctx.scale(sc,sc*flip); ctx.rotate(-Math.atan2(vy,vx));
   ctx.globalAlpha*=.8; ctx.drawImage(im,-tw,-tH,d.w,d.h); ctx.restore(); return true;
 }
+/* rough text on the canvas: the same displacement filter, applied ONCE per text to a cached sprite (never per frame).
+   Where the browser has no canvas filter support (Safari) or with reduced motion, plain text is drawn instead. */
+const ROUGH_OK=(()=>{try{if(reduce)return false;const g=document.createElement('canvas').getContext('2d');g.filter='url(#rough-sm)';return /rough-sm/.test(g.filter);}catch(e){return false;}})();
+const roughCache=new Map();
+function fillRough(text,font,color,x,y,align,base,big){
+  const ok=ROUGH_OK&&font.indexOf('Chimney Hand')>=0&&document.fonts&&document.fonts.check(font.replace(/^700 /,'700 ').split(',')[0]);
+  if(!ok){ctx.fillText(text,x,y);return;}
+  const key=text+'|'+font+'|'+color+'|'+align+base+'|'+DPR+(big?'L':'S');
+  let sp=roughCache.get(key);
+  if(!sp){
+    if(roughCache.size>80)roughCache.clear();
+    ctx.save(); ctx.font=font; const tw=ctx.measureText(text).width; ctx.restore();
+    const px=parseFloat(font.match(/(\d+(?:\.\d+)?)px/)[1]), pad=Math.ceil(px*.25+6), w=Math.ceil(tw+2*pad), h=Math.ceil(px*1.7+2*pad);
+    const c=document.createElement('canvas'); c.width=Math.ceil(w*DPR); c.height=Math.ceil(h*DPR); const g=c.getContext('2d'); g.scale(DPR,DPR);
+    g.font=font; g.fillStyle=color; g.textAlign=align; g.textBaseline=base; g.filter=big?'url(#rough-lg)':'url(#rough-sm)';
+    const ax=align==='center'?w/2:pad, ay=base==='middle'?h/2:h*.62; g.fillText(text,ax,ay);
+    sp={c,w,h,ax,ay}; roughCache.set(key,sp);
+  }
+  ctx.drawImage(sp.c,x-sp.ax,y-sp.ay,sp.w,sp.h);
+}
 function drawNote(n){
   const ny=n.y-cam; if(ny<-80||ny>H+60)return;
   const r=mulberry(n.seed*17+boilK), fs=n.fs||noteFs();
@@ -1109,7 +1138,7 @@ function drawNote(n){
   }
   const jr=reduce?null:mulberry(n.seed*7+Math.floor(t*4)), jx=jr?(jr()-.5):0, jy=jr?(jr()-.5):0;   // ±0.5 px, 4 times a second: a transform only, never layout
   ctx.translate(x+tw/2+jx,ny+jy); ctx.rotate(n.rot); ctx.globalAlpha=.9;
-  ctx.fillText(n.text,-tw/2,0);
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic'; fillRough(n.text,NOTE_FONT(fs),n.col,-tw/2,0,'left','alphabetic',false);
   if(n.ul)sLine(ctx,-tw/2,fs*.28,tw/2,fs*.25,r,1.2,.7);
   ctx.restore();
 }
@@ -1438,7 +1467,7 @@ function render(){
   if(bannerT>0&&state==='play'){      // LEVEL N written large across the wall for 2 s
     const k=Math.min(1,(2-bannerT)/.3,bannerT/.5), fs0=100; ctx.save(); ctx.font=HAND(fs0); const mw=ctx.measureText(bannerText).width; ctx.restore(); const bx1=W<=900?Math.min(shaftR,W-112):shaftR, bw=bx1-shaftL, fs=Math.min(130*S,fs0*bw*.9/mw);   // on a phone the depth strip covers the right edge, so the banner sits left of it
     ctx.save(); ctx.globalAlpha=.82*Math.max(0,k); ctx.translate((shaftL+bx1)/2,H*.3); ctx.rotate(-.04); if(!reduce){const z=1+.08*(1-Math.min(1,(2-bannerT)/.3)); ctx.scale(z,z);}
-    ctx.font=HAND(fs); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=PENCIL_RED; ctx.fillText(bannerText,0,0); ctx.restore();
+    ctx.font=HAND(fs); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=PENCIL_RED; fillRough(bannerText,HAND(fs),PENCIL_RED,0,0,'center','middle',true); ctx.restore();
   }
   for(const n of notes)drawNote(n);
   for(const o of obs){const ag=o.art?artGeo(o):null; if(ag){drawArt(o,ag);continue;} if(o.t==='cane')drawCane(o);else if(o.t==='gift')drawGift(o);else if(o.t==='tree')drawTree(o);else if(o.t==='ginger')drawGinger(o);else drawBall(o);}
@@ -1457,7 +1486,7 @@ function render(){
     drawKey(kx,ky,r);
     ctx.save(); ctx.font=HAND(Math.max(18,23*S)); ctx.fillStyle=PENCIL_RED; ctx.strokeStyle=PENCIL_RED;
     const txt='the key. bots never get here.', tw=ctx.measureText(txt).width, nx=Math.max(shaftL+14,kx-tw-keyH()*.55);
-    ctx.fillText(txt,nx,fy-70*S-keyH()*.45); if(!arrowSprite(nx+tw*.7,fy-62*S-keyH()*.45,kx-keyH()*.4,ky-8,3))sArrow(ctx,nx+tw*.7,fy-62*S-keyH()*.45,kx-keyH()*.4,ky-8,r,1.5,.85); ctx.restore();
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic'; fillRough(txt,HAND(Math.max(18,23*S)),PENCIL_RED,nx,fy-70*S-keyH()*.45,'left','alphabetic',false); if(!arrowSprite(nx+tw*.7,fy-62*S-keyH()*.45,kx-keyH()*.4,ky-8,3))sArrow(ctx,nx+tw*.7,fy-62*S-keyH()*.45,kx-keyH()*.4,ky-8,r,1.5,.85); ctx.restore();
   }
 
   if(ART.top&&A('top')){ drawStack(rimY); }
