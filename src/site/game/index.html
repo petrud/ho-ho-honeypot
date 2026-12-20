@@ -661,10 +661,11 @@ const sfx=(()=>{
     return true;
   }
   let noiseBuf=null, live=0, windAt=0, force=false;
-  /* the hit and game-over sound is a recorded file supplied by the product owner (sound/damage.m4a); the code-made sounds below are the fallback until it has loaded, or if it can't */
+  /* the hit and game-over sound can be a recorded file (DAMAGE_FILE below, none shipped); the code-made sounds below play when there is no file */
   const DMG_SKIP=.64, DMG_LEN=.4;   // the file has 0.66 s of silence before the sound and silence after about 0.98 s: skip the first, play only the sound
   let dmgBuf=null, dmgSrc=null, dmgG=null, dmgAt=-9;
-  function loadDamage(){ try{ fetch('sound/damage.m4a').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{dmgBuf=buf;}).catch(()=>{}); }catch(e){} }
+  const DAMAGE_FILE=null;   // 'sound/damage.m4a' was removed from the repo until its rights are confirmed; with no file, the code-made hit sounds below play (no request, no 404)
+  function loadDamage(){ if(!DAMAGE_FILE)return; try{ fetch(DAMAGE_FILE).then(r=>{if(!r.ok)throw 0; return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{dmgBuf=buf;}).catch(()=>{}); }catch(e){} }
   function playDamage(){ if(!dmgBuf||!can())return false; const t=now();
     if(t-dmgAt<.25)return true;                                   // a second hit in the same instant doesn't restart it
     if(dmgSrc){ try{ dmgG.gain.cancelScheduledValues(t); dmgG.gain.setTargetAtTime(0,t,.015); dmgSrc.stop(t+.08); }catch(e){} }   // a newer hit cuts the older one short
