@@ -122,9 +122,9 @@ async function run(){
         const st=localStorage.getItem('chimney-best')==='450'&&localStorage.getItem('chimney-best-level')==='5';
         const ov=$('oBest').textContent, sb=$('sBest').textContent, gb=$('gbestT').textContent, on=$('gbest').classList.contains('on');
         startGame(); obs=[]; nextY=1e9; cam=120*PPM; endGame();   // a worse run must not lower the best
-        const kept=best===450&&bestLv===5&&/Your best: 450 m, level 5/.test($('oBest').textContent);
+        const kept=best===450&&bestLv===5&&/^your best: 450 m$/.test($('oBest').textContent);
         ok('best: hidden until there is a score, then stored with its level',hid&&st,'stored '+localStorage.getItem('chimney-best')+'/'+localStorage.getItem('chimney-best-level'));
-        ok('best: shown on the game-over card, start card and ruler',/New best: 450 m, level 5/.test(ov)&&/450 m, level 5/.test(sb)&&on&&/450/.test(gb),ov+' | '+sb+' | '+gb);
+        ok('best: shown on the game-over card, start card and ruler',/^your best: 450 m$/.test(ov)&&/^your best: 450 m$/.test(sb)&&on&&/450/.test(gb)&&/best is saved on this device/.test($('oBestSaved').textContent),ov+' | '+sb+' | '+gb);
         ok('best: a worse run does not lower it',kept);
       }catch(x){e=x.message;ok('best: ran without errors',false,e);}
       for(const [k,v] of [['chimney-best',keep[0]],['chimney-best-level',keep[1]]]){ if(v===null)localStorage.removeItem(k); else localStorage.setItem(k,v); }

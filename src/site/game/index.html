@@ -218,7 +218,8 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
       <h2>Santa got wrapped</h2>
       <p class="stat" id="oDepth">0 m</p>
       <p class="joke" id="oJoke"></p>
-      <p class="small" id="oBest">Your best: 0 m</p>
+      <p class="small" id="oBest">your best: 0 m</p>
+      <p class="small" id="oBestSaved">best is saved on this device</p>
       <div class="tip-label">Scam-proof tip:</div>
       <p class="tip" id="oTip"></p>
       <p class="small" id="oStat" hidden></p>
@@ -487,11 +488,12 @@ const keys={};
 const DOODLES=['doodle_star','doodle_ring','doodle_spiral','doodle_cross','doodle_snowflake','doodle_dash_a','doodle_dash_b','doodle_scribble_circle'];
 let bestLv=0; try{best=parseInt(localStorage.getItem('chimney-best')||'0',10)||0; bestLv=parseInt(localStorage.getItem('chimney-best-level')||'0',10)||0;}catch(e){best=0;}
 if(best>0&&bestLv<1)bestLv=Math.min(13,Math.floor(best/100)+1);   // depth saved by an older version: work the level out from it
-function bestText(){return best.toLocaleString('en-GB')+' m, level '+bestLv;}
+function bestText(){return best.toLocaleString('en-GB')+' m';}
+function bestLine(){return ((window.BEST_COPY&&window.BEST_COPY.line)||'your best: ')+bestText();}
 function saveBest(d,lv){ let n=false; if(d>best){best=d;n=true;} if(lv>bestLv){bestLv=lv;n=true;} if(n)try{localStorage.setItem('chimney-best',String(best));localStorage.setItem('chimney-best-level',String(bestLv));}catch(e){} paintBest(); return n; }
 (function(){ const im=$('gflame'), fb=$('ghearth'); if(!im||!fb)return; const fail=()=>{im.hidden=true; fb.hidden=false;}; im.addEventListener('error',fail); if(im.complete&&!im.naturalWidth)fail(); })();
 function paintBest(){
-  const has=best>0, s=$('sBest'); s.hidden=!has; if(has)s.textContent='Your best: '+bestText();
+  const has=best>0, s=$('sBest'); s.hidden=!has; if(has)s.textContent=bestLine();
   const g=$('gbest'); g.classList.toggle('on',has); if(has){ g.style.top=Math.min(1,best/TARGET_M)*100+'%'; $('gbestT').textContent='best: '+best.toLocaleString('en-GB')+' m'; }
 }
 
@@ -797,7 +799,8 @@ function endGame(){
   const d=Math.floor(cam/PPM);
   const fresh=saveBest(d,levelNo(d));
   $('oDepth').textContent=d.toLocaleString('en-GB')+' m';
-  $('oBest').textContent=(fresh&&d>0?'New best: ':'Your best: ')+bestText();
+  $('oBest').textContent=bestLine();
+  { const n=$('oBestSaved'), v=(window.BEST_COPY&&window.BEST_COPY.saved)||'best is saved on this device'; if(n)n.textContent=v; }
   $('oTip').textContent=pick(TIPS); scamStat('oStat');
   { let j; do{j=pick(JOKES);}while(j===lastJoke); lastJoke=j; $('oJoke').textContent=j; }
   setTimeout(()=>{if(state==='over')show('over');},700);
@@ -805,7 +808,7 @@ function endGame(){
 function winGame(){state='won';sfx.win();syncMusic();cv.style.cursor='';$('boost').classList.remove('on');saveBest(TARGET_M,levelNo(TARGET_M));
   const C=window.WIN_COPY||{}; const st=(id,v)=>{if(v)$(id).textContent=v;};
   st('wTitle',C.title); st('wLine',C.line); st('wTimeLabel',C.timeLabel); st('bWin',C.again);
-  $('wBest').textContent='Your best: '+bestText(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); scamStat('wStat'); show('win');}
+  $('wBest').textContent=bestLine(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); scamStat('wStat'); show('win');}
 function scamStat(id){ const e=$(id), v=window.SCAM_STAT; e.hidden=!v; if(v)e.textContent=v; }   // game-over and win cards only
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
 /* floating words: "+1 UP" (or "Power up!" at full lives) pops in at Santa, rises and fades over 1 s */

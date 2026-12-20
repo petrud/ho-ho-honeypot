@@ -24,3 +24,9 @@ window.SCAM_STAT='People 60+ reported over $3 billion in fraud losses in 2025 (F
 window.SNOW_COPY={
   full:'Power up!'                                            // TODO-COMMS
 };
+
+/* Personal best, stored on this device only. TODO-COMMS */
+window.BEST_COPY={
+  line:'your best: ',                                         // TODO-COMMS: followed by the depth, e.g. "your best: 450 m"
+  saved:'best is saved on this device'                        // TODO-COMMS: game-over card only
+};

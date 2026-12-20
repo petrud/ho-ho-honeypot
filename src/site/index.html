@@ -46,6 +46,7 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 
 #strip{position:absolute; left:50%; bottom:10px; width:min(640px,calc(100% - 24px)); height:22px; margin-left:calc(min(640px,calc(100% - 24px))/-2); text-align:center; pointer-events:none; transition:opacity .3s;}
 #tag{margin:0; height:22px; font:700 14px/22px var(--hand); color:var(--graphite); white-space:nowrap; text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 10px #fff;}
+#best{margin:2px 0 0; font:400 14px/1.2 var(--small); color:var(--graphite); text-shadow:0 0 6px #fff,0 0 3px #fff;}
 #bHow{appearance:none; position:absolute; z-index:3; width:260px; height:74px; min-width:48px; min-height:48px; margin:0; padding:0 22px 2px; border:0; cursor:pointer;
   background:url(art/btn_how.webp) center/100% 100% no-repeat; font:700 22px/1 var(--hand); color:#fff; white-space:nowrap; transform:translate(-50%,-50%);
   transition:opacity .3s;}
@@ -58,7 +59,7 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 #statsNum.soon{font-size:20px; font-weight:600;}
 #statsNote{margin:4px 0 0; font:500 11px/1 var(--small); letter-spacing:.05em; text-transform:uppercase; color:var(--redpencil);}
 @media (max-width:700px){
-  #strip{bottom:8px; height:36px;}
+  #strip{bottom:8px; height:52px;}
   #tag{height:36px; font-size:13px; line-height:18px; white-space:normal;}
   #stats{top:48px; left:12px; right:auto; text-align:left; max-width:180px;}
   #statsTitle{font-size:20px;}
@@ -89,6 +90,7 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
   <button id="bHow" type="button">How it works</button>
   <div id="strip">
     <p id="tag">AI bots fall down a chimney with no bottom.</p>
+    <p id="best" hidden></p>
   </div>
   <div id="placeholder">game goes here</div>
 </div>
@@ -291,6 +293,12 @@ if (window.GAME_NAME) {
   document.title = window.GAME_NAME;
   logoImg.alt = window.GAME_NAME;
 }
+(() => {
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('chimney-best') || '0', 10) || 0; } catch (e) { best = 0; }
+  const el = $('best');
+  if (best > 0) { el.hidden = false; el.textContent = 'your best: ' + best.toLocaleString('en-GB') + ' m'; }
+})();
 
 layout(); requestAnimationFrame(frame);
 })();
