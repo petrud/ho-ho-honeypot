@@ -27,7 +27,39 @@
   const root = $('title'), btn = $('bStart'), howBtn = $('bHow'), backBtn = $('bBack');
   const cv = $('sceneCv');
   if (!root || !cv) return;
-  const ctx = cv.getContext('2d', { alpha: false });
+
+  function showStaticFallback() {
+    cv.hidden = true;
+    const stack = document.createElement('div');
+    stack.id = 'staticFallback';
+    stack.setAttribute('aria-hidden', 'true');
+    stack.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:#f6f5f1;';
+    [['bg', L.bg], ['logo', L.logo], ['head', L.head]].forEach(([id, o]) => {
+      const im = document.createElement('img');
+      im.src = o.src; im.alt = '';
+      im.style.cssText = 'position:absolute;left:50%;bottom:8%;transform:translateX(-50%);max-width:92%;max-height:70%;object-fit:contain;';
+      if (id === 'bg') im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
+      stack.appendChild(im);
+    });
+    root.insertBefore(stack, root.firstChild);
+  }
+
+  let ctx = null;
+  try {
+    ctx = cv.getContext('2d', { alpha: false });
+  } catch (e) {
+    ctx = null;
+  }
+  if (!ctx) { showStaticFallback(); return; }
+  window.setupTitleWebGL = function setupTitleWebGL() {
+    try {
+      return null; // rubber-face WebGL is not built; keep the canvas composite
+    } catch (e) {
+      showStaticFallback();
+      return null;
+    }
+  };
+  window.setupTitleWebGL();
 
   const phoneCap = () => innerWidth < 700 || coarse;
   const dprNow = () => Math.min(devicePixelRatio || 1, phoneCap() ? 1.5 : 2);
@@ -56,23 +88,27 @@
 
   function paintLogoFire() {
     if (!fireThrough || !logoImg.naturalWidth || !logoMask.naturalWidth) return;
-    const w = logoImg.naturalWidth, h = logoImg.naturalHeight;
-    const srcC = document.createElement('canvas'); srcC.width = w; srcC.height = h;
-    const sc = srcC.getContext('2d'); sc.drawImage(logoImg, 0, 0);
-    const src = sc.getImageData(0, 0, w, h);
-    const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
-    const mx = mc.getContext('2d'); mx.drawImage(logoMask, 0, 0, w, h);
-    const maskPix = mx.getImageData(0, 0, w, h).data;
-    const amount = CONFIG.LOGO_FIRE_STRENGTH;
-    const dst = src.data;
-    for (let i = 0; i < dst.length; i += 4) {
-      const letter = maskPix[i] / 255;
-      const edge = maskPix[i+1] / 255;
-      const keep = letter > .35 ? 1 : 1 - amount * (.2 + .8*edge);
-      dst[i+3] = dst[i+3] * keep;
+    try {
+      const w = logoImg.naturalWidth, h = logoImg.naturalHeight;
+      const srcC = document.createElement('canvas'); srcC.width = w; srcC.height = h;
+      const sc = srcC.getContext('2d'); sc.drawImage(logoImg, 0, 0);
+      const src = sc.getImageData(0, 0, w, h);
+      const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+      const mx = mc.getContext('2d'); mx.drawImage(logoMask, 0, 0, w, h);
+      const maskPix = mx.getImageData(0, 0, w, h).data;
+      const amount = CONFIG.LOGO_FIRE_STRENGTH;
+      const dst = src.data;
+      for (let i = 0; i < dst.length; i += 4) {
+        const letter = maskPix[i] / 255;
+        const edge = maskPix[i+1] / 255;
+        const keep = letter > .35 ? 1 : 1 - amount * (.2 + .8*edge);
+        dst[i+3] = dst[i+3] * keep;
+      }
+      sc.putImageData(src, 0, 0);
+      logoReady = srcC;
+    } catch (e) {
+      logoReady = null;
     }
-    sc.putImageData(src, 0, 0);
-    logoReady = srcC;
   }
   function readyLogoFire() {
     if (logoImg.complete && logoMask.complete) paintLogoFire();
