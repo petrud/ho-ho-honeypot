@@ -5,12 +5,13 @@
 <base href="/title/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ho Ho Honeypot</title>
+<script src="/name.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#f6f5f1; --graphite:#3b3b40; --soft:#6a6a70; --redpencil:#b8323a; --marker:#e2434b; --hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --small:"Nunito Sans",system-ui,sans-serif;}
-@font-face{font-family:"Chimney Hand";src:url(fonts/chimney-hand.woff2) format("woff2"),url(fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:block}
+@font-face{font-family:"Chimney Hand";src:url(/fonts/chimney-hand.woff2) format("woff2"),url(/fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:block}
 *,*::before,*::after{box-sizing:border-box;}
 html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color:var(--graphite); font-family:var(--small);}
 #title{position:fixed; inset:0; overflow:hidden; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none;}
@@ -52,9 +53,18 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 #bHow:focus-visible{outline:3px dashed var(--graphite); outline-offset:3px;}
 #placeholder{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:700 34px var(--hand); color:var(--soft); background:var(--paper); opacity:0; pointer-events:none; transition:opacity .4s;}
 #placeholder.show{opacity:1;}
+#stats{position:absolute; top:16px; right:16px; z-index:3; max-width:min(240px,calc(100% - 32px)); text-align:right; pointer-events:none;}
+#statsTitle{margin:0; font:700 20px/1.15 var(--hand); color:var(--redpencil); text-shadow:0 0 6px var(--paper),0 0 3px var(--paper);}
+#statsNum{margin:4px 0 0; font:700 28px/1.1 var(--hand); color:var(--graphite); text-shadow:0 0 6px var(--paper),0 0 3px var(--paper);}
+#statsNum.soon{font-size:20px; font-weight:600;}
+#statsNote{margin:4px 0 0; font:800 11px/1 var(--small); letter-spacing:.05em; text-transform:uppercase; color:var(--redpencil);}
 @media (max-width:700px){
   #strip{bottom:8px; height:36px;}
   #tag{height:36px; font-size:13px; line-height:18px; white-space:normal;}
+  #stats{top:48px; left:12px; right:auto; text-align:left; max-width:180px;}
+  #statsTitle{font-size:20px;}
+  #statsNum{font-size:24px;}
+  #statsNum.soon{font-size:20px;}
 }
 @media (prefers-reduced-motion: reduce){ #cam,#logo,#head,.flame{transition:opacity .4s !important;} #title.gone #head,#title.gone #logo{transform:none; opacity:0;} #title.gone #cam{transform:none;} }
 </style>
@@ -71,6 +81,11 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
     <div class="grp" id="head"><img id="headImg" alt="A glossy latex Santa head, screaming"></div>
   </div>
   <div id="scene">Sc. 1: title card</div>
+  <aside id="stats" aria-label="Live bot counter">
+    <p id="statsTitle">AI bots trapped in the chimney</p>
+    <p id="statsNum" class="soon" aria-live="polite">counting starts soon</p>
+    <p id="statsNote" hidden>test data</p>
+  </aside>
   <button id="bStart" type="button">Play</button>
   <button id="bHow" type="button">How it works</button>
   <div id="strip">
@@ -78,7 +93,9 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
   </div>
   <div id="placeholder">game goes here</div>
 </div>
+<noscript><p style="position:fixed;left:50%;bottom:48px;transform:translateX(-50%);font:700 22px/1 'Chimney Hand',cursive"><a href="/game">Play</a></p></noscript>
 <script src="layers.js"></script>
+<script src="/stats.js" defer></script>
 <script>
 (() => {
 /* ---------- things to tweak ---------- */
@@ -265,12 +282,16 @@ root.addEventListener('click', e => {
   flare = 1.35; scream = 1; for (let i = 0; i < 24; i++) spawn(true);
 });
 let started = false;
-howBtn.addEventListener('click', () => { location.href = '/'; });
+howBtn.addEventListener('click', () => { location.href = '/how/'; });
 btn.addEventListener('click', () => {
   if (started) return; started = true; root.classList.add('gone');
   flamesEl.style.transformOrigin = `${W/2}px ${H}px`;
-  setTimeout(() => { running = false; $('placeholder').classList.add('show'); window.dispatchEvent(new CustomEvent('title:start')); }, reduce ? 450 : 1000);
+  setTimeout(() => { running = false; location.href = '/game'; window.dispatchEvent(new CustomEvent('title:start')); }, reduce ? 450 : 1000);
 });
+if (window.GAME_NAME) {
+  document.title = window.GAME_NAME;
+  logoImg.alt = window.GAME_NAME;
+}
 
 layout(); requestAnimationFrame(frame);
 })();

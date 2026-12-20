@@ -12,6 +12,9 @@ while args:
 scenes = scenes or ['title', 'mid', 'over', 'win']
 os.makedirs(out, exist_ok=True)
 tmp = tempfile.mkdtemp(prefix='chimney-shot-'); shutil.copytree(ROOT + '/src/site/game', tmp + '/g')
+shutil.copytree(ROOT + '/src/site/fonts', tmp + '/fonts')
+shutil.copy(ROOT + '/src/site/name.js', tmp + '/name.js')
+shutil.copy(ROOT + '/src/site/stats.js', tmp + '/stats.js')
 p = tmp + '/g/index.html'; s = open(p).read(); h = open(ROOT + '/tests/shot_harness.js').read()
 i = s.rindex('})();\n</script>'); open(p, 'w').write(s[:i] + h + '\n' + s[i:])
 vw, vh = (int(v) for v in size.split(','))

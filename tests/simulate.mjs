@@ -78,7 +78,7 @@ async function main() {
     llmsMatch ? "exact match" : "content mismatch",
   );
   const game = await hit("/game/", { ua: agents.human });
-  const font = await hit("/game/fonts/chimney-hand.woff2", { ua: agents.human });
+  const font = await hit("/fonts/chimney-hand.woff2", { ua: agents.human });
   const image = await hit("/game/art/paper.webp", { ua: agents.human });
   check("game page", game.status === 200 && game.text.includes("Down the Chimney"), `status ${game.status}`);
   check("chimney-hand font", font.status === 200, `status ${font.status}`);

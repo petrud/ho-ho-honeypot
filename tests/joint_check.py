@@ -3,6 +3,9 @@ import re, shutil, subprocess, sys, tempfile, json, html, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 tmp = tempfile.mkdtemp(prefix='chimney-joint-'); shutil.copytree(ROOT + '/src/site/game', tmp + '/g')
+shutil.copytree(ROOT + '/src/site/fonts', tmp + '/fonts')
+shutil.copy(ROOT + '/src/site/name.js', tmp + '/name.js')
+shutil.copy(ROOT + '/src/site/stats.js', tmp + '/stats.js')
 p = tmp + '/g/index.html'; s = open(p).read(); h = open(ROOT + '/tests/joint_harness.js').read()
 i = s.rindex('})();\n</script>'); open(p, 'w').write(s[:i] + h + '\n' + s[i:])
 out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--window-size=1100,900', '--virtual-time-budget=60000', '--dump-dom', 'file://' + p], capture_output=True, text=True, timeout=200).stdout

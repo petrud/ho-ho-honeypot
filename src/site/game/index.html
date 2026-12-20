@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Down the Chimney</title>
+<title>Ho Ho Honeypot</title>
+<script src="../name.js"></script>
 <meta name="claude:search" content="A browser game where you steer a falling, floppy ragdoll Santa down a chimney drawn in pencil on white paper, dodging marker-coloured presents, baubles and candy canes on the way to the hearth. Looks like a hand-sketched animation storyboard with handwritten production notes and arrows. Mouse, touch or keyboard controls, a pencil-ruler depth gauge, and scam-safety tips between floors.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +23,7 @@
 :root[data-theme="dark"]{ --card:#efede7; --paper:#ecebe5; color-scheme:dark; }
 html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px); background:var(--paper);}
 html,body{margin:0;}
-@font-face{font-family:"Chimney Hand";src:url(fonts/chimney-hand.woff2) format("woff2"),url(fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Chimney Hand";src:url(../fonts/chimney-hand.woff2) format("woff2"),url(../fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:swap}
 /* handwriting: one fixed font file everywhere (no font swapping, so text never changes size, position or line breaks while it is shown).
    The only life in the notes is a ±0.5 px transform jitter four times a second on the canvas notes, which never touches layout. */
 :root{--hand:"Chimney Hand","Segoe Print","Comic Sans MS",cursive; --hand-still:var(--hand); --small:"Nunito Sans",system-ui,sans-serif;}
@@ -179,7 +180,7 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
 
   <div id="hats" aria-label="Lives"><i class="tape"></i><div id="hatrow"></div></div>
 
-  <aside id="stats" aria-label="Live bot counter"><i class="tape"></i><div class="st" id="statsTitle">bots trapped in the chimney</div><div class="sn soon" id="statsNum">counting starts soon</div><div class="sh" id="statsHum" hidden></div><div class="sx" id="statsNote" hidden></div></aside>
+  <aside id="stats" aria-label="Live bot counter"><i class="tape"></i><div class="st" id="statsTitle">bots trapped in the chimney</div><div class="sn soon" id="statsNum" aria-live="polite">counting starts soon</div><div class="sh" id="statsHum" hidden></div><div class="sx" id="statsNote" hidden></div></aside>
 
   <div id="gauge" aria-hidden="true">
     <i class="tape"></i>
@@ -196,7 +197,7 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
   <div class="overlay" id="start">
     <div class="card">
       <div class="scene">Sc. 1: title card</div>
-      <h1>Down the chimney</h1>
+      <h1 id="gameTitle">Ho Ho Honeypot</h1>
       <p>Santa’s lost his grip. Steer him past presents, trees, reindeer and candy canes, all the way to the hearth 1,225 metres down.</p>
       <ul class="how">
         <li><b>Steer</b> with your mouse, your finger or the arrow keys.</li>
@@ -256,7 +257,14 @@ button.go:focus-visible{outline:none; transform:scale(1.05); filter:drop-shadow(
 </div>
 
 <script src="content.js"></script>
-<script src="stats.js" defer></script>
+<script src="../stats.js" defer></script>
+<script>
+if (window.GAME_NAME) {
+  document.title = window.GAME_NAME;
+  const gameTitle = document.getElementById('gameTitle');
+  if (gameTitle) gameTitle.textContent = window.GAME_NAME;
+}
+</script>
 <script>
 (() => {
 const cv=document.getElementById('cv');

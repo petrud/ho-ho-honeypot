@@ -8,7 +8,11 @@ a = sys.argv[1:]; dpr = a[a.index('--dpr') + 1] if '--dpr' in a else '1'; rev = 
 tmp = tempfile.mkdtemp(prefix='chimney-perf-'); g = tmp + '/g'
 if rev:
     subprocess.run(f'git -C {ROOT} archive {rev} src/site/game | tar -x -C {tmp}', shell=True, check=True); shutil.move(tmp + '/src/site/game', g)
-else: shutil.copytree(ROOT + '/src/site/game', g)
+else:
+    shutil.copytree(ROOT + '/src/site/game', g)
+    shutil.copytree(ROOT + '/src/site/fonts', tmp + '/fonts')
+    shutil.copy(ROOT + '/src/site/name.js', tmp + '/name.js')
+    shutil.copy(ROOT + '/src/site/stats.js', tmp + '/stats.js')
 p = g + '/index.html'; s = open(p).read(); brk = '--break' in a; h = open(ROOT + ('/tests/perf_break.js' if brk else '/tests/perf_harness.js')).read()
 i = s.rindex('})();\n</script>'); s = s[:i] + h + '\n' + s[i:]; open(p, 'w').write(s)
 out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--enable-precise-memory-info', '--window-size=1280,800', f'--force-device-scale-factor={dpr}', '--dump-dom', 'file://' + p], capture_output=True, text=True, timeout=1500).stdout

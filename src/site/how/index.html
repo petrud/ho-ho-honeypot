@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Chimney Hand";src:url(/fonts/chimney-hand.woff2) format("woff2"),url(/fonts/chimney-hand.woff) format("woff");font-weight:100 900;font-display:swap}
+body{margin:0;background:#f6f5f1;color:#3b3b40;font:18px/1.45 "Nunito Sans",system-ui,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:2.5rem 1.25rem}
+h1,h2{font:700 32px/1.15 "Chimney Hand","Segoe Print",cursive;margin:0 0 12px}
+h2{font-size:26px;margin-top:28px}
+a{color:#b8323a}
+.note{color:#6a6a70}
+</style>
+</head>
+<body>
+<main>
+  <p class="note"><a href="/">Back to the start</a></p>
+  <h1 id="howTitle">How it works</h1>
+  <p class="note">TODO-COMMS: this page is a plain stand-in until the designed “How it works” screen is ready.</p>
+
+  <h2>Two chimneys</h2>
+  <p>Humans play a game with a bottom: steer Santa down to the hearth. Bots that ignore the site’s rules crawl a separate chimney of pages. That chimney has no bottom. Bots never play the game.</p>
+
+  <h2>The game</h2>
+  <p>Santa’s lost his grip. Steer him past presents, trees, reindeer and candy canes, all the way to the hearth 1,225 metres down.</p>
+  <ul>
+    <li><b>Steer</b> with your mouse, your finger or the arrow keys.</li>
+    <li><b>Boost</b> by clicking, pressing space or tapping the boost button.</li>
+    <li><b>Three hats</b> are three lives. Every bump costs one, and a snowflake gives one back.</li>
+  </ul>
+  <p><a href="/game">Play the game</a></p>
+
+  <h2>The counter</h2>
+  <p>The live counter says how many bots are trapped in the chimney. If the numbers are not ready yet, it says “counting starts soon”.</p>
+</main>
+<script src="/name.js"></script>
+<script>
+  document.title = 'How it works · ' + window.GAME_NAME;
+  document.getElementById('howTitle').textContent = 'How ' + window.GAME_NAME + ' works';
+</script>
+</body>
+</html>

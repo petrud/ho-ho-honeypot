@@ -4,7 +4,11 @@ usage: python3 tests/sound_check.py"""
 import os, sys, json, shutil, subprocess, tempfile, threading, http.server
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-tmp = tempfile.mkdtemp(prefix='chimney-sound-'); shutil.copytree(ROOT + '/src/site/game', tmp + '/g'); p = tmp + '/g/index.html'
+tmp = tempfile.mkdtemp(prefix='chimney-sound-'); shutil.copytree(ROOT + '/src/site/game', tmp + '/g')
+shutil.copytree(ROOT + '/src/site/fonts', tmp + '/fonts')
+shutil.copy(ROOT + '/src/site/name.js', tmp + '/name.js')
+shutil.copy(ROOT + '/src/site/stats.js', tmp + '/stats.js')
+p = tmp + '/g/index.html'
 got = {}
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
