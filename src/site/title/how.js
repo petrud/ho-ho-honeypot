@@ -209,7 +209,8 @@
     else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
   });
   text.addEventListener('scroll', syncScrollHint, { passive: true });
-  addEventListener('resize', () => { if (open) layout(); });
+  let howResize = 0;
+  addEventListener('resize', () => { if (!open) return; clearTimeout(howResize); howResize = setTimeout(layout, 120); });
   document.addEventListener('visibilitychange', () => {
     if (open && !document.hidden && !looping) { last = performance.now(); requestAnimationFrame(frame); }
   });
