@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Bot’s-eye view · Ho Ho Honeypot</title>
-<link rel="stylesheet" href="backend.css">
+<link rel="stylesheet" href="backend.css?v=review3">
 </head>
 <body>
 <div class="page wait" id="page">
@@ -22,52 +22,76 @@
       <section class="col code" aria-labelledby="codeHead">
         <canvas class="pix" id="codeHead" role="img" aria-label="THE_TRAP.SRC"></canvas>
         <div class="tabs" role="tablist" aria-label="Trap excerpts">
-          <button type="button" role="tab" id="tab-robots" aria-selected="true" aria-controls="codePanel">robots.txt</button>
+          <button type="button" role="tab" id="tab-html" aria-selected="true" aria-controls="codePanel">what a bot sees</button>
+          <button type="button" role="tab" id="tab-robots" aria-selected="false" aria-controls="codePanel">robots.txt</button>
+          <button type="button" role="tab" id="tab-llms" aria-selected="false" aria-controls="codePanel">llms.txt</button>
           <button type="button" role="tab" id="tab-floor" aria-selected="false" aria-controls="codePanel">chimney floor handler</button>
           <button type="button" role="tab" id="tab-key" aria-selected="false" aria-controls="codePanel">fake-key check</button>
-          <button type="button" role="tab" id="tab-html" aria-selected="false" aria-controls="codePanel">what a bot sees</button>
         </div>
-        <div class="block" id="codePanel" role="tabpanel" aria-labelledby="tab-robots">
+        <p class="excerptmeta" id="excerptMeta"></p>
+        <div class="block" id="codePanel" role="tabpanel" aria-labelledby="tab-html">
           <div class="toolbar"><button class="copy" type="button" id="copyBtn">Copy</button></div>
-          <pre id="codeBlock"></pre>
+          <div class="codegrid">
+            <pre id="codeBlock"></pre>
+            <ol class="notes" id="codeNotes"></ol>
+          </div>
         </div>
-        <p class="footL"><a class="src" id="repoLink" href="#">Source code</a></p>
+        <p class="footL" id="repoWrap" hidden><a class="src" id="repoLink" href="#">Source code</a></p>
       </section>
       <section class="col dash" aria-labelledby="feedHead">
         <div class="livehead">
           <canvas class="pix" id="feedHead" role="img" aria-label="LIVE_FEED"></canvas>
-          <p class="ago"><span class="cursor" aria-hidden="true"></span><span id="agoText">updated —</span></p>
+          <p class="ago" id="agoLine"><span class="cursor" aria-hidden="true"></span><span id="agoText">updated —</span></p>
         </div>
-        <div class="toggle" role="group" aria-label="Data source">
+        <div class="cred" id="credBlock">
+          <p id="sinceLine">Counting since not in the stats feed</p>
+          <p>Only bots that self-identify are named. Names can be faked.</p>
+          <p>This slows bots down and raises alarms. It does not stop scammers.</p>
+        </div>
+        <p class="readmore"><a href="/how/">How to read this page</a></p>
+        <p class="built" id="builtOn">Built on:
+          <a href="https://agentic.tracebit.com/agents-play-games/" target="_blank" rel="noopener noreferrer">Tracebit, "Agents Play Games" (Dec 2026)</a>
+          · <a href="https://arxiv.org/abs/2411.02391" target="_blank" rel="noopener noreferrer">Zhang, Yu &amp; Yang, "Attacking Vision-Language Computer Agents via Pop-ups", ACL 2025 (arXiv 2411.02391)</a>
+          · <a href="https://www.microsoft.com/en-us/research/blog/magentic-marketplace-an-open-source-simulation-environment-for-studying-agentic-markets/" target="_blank" rel="noopener noreferrer">Microsoft Research, Magentic Marketplace (Nov 2025)</a>
+          · <a href="https://blog.cloudflare.com/ai-labyrinth/" target="_blank" rel="noopener noreferrer">Cloudflare, AI Labyrinth (Mar 2025)</a>
+        </p>
+        <div class="toggle" id="labToggle" role="group" aria-label="Data source" hidden>
           <button type="button" id="btnWild" aria-pressed="true">Wild</button>
           <button type="button" id="btnLab" aria-pressed="false">Lab</button>
         </div>
         <p class="labtag" id="labTag">LAB</p>
         <div class="waitbox" id="waitBox">
           <p class="waitmsg">Waiting for the first bot</p>
-          <p class="waitnote">The counter stays blank until the stats service returns a real count.</p>
+          <p class="waitnote">The counter stays blank until the stats service returns a real wild count.</p>
         </div>
         <div class="live" id="liveBox">
           <div class="metric">
-            <p class="mlab"><span>Bots fell in</span><span id="srcFell">wild</span></p>
+            <p class="mlab">Bots fell in</p>
             <p class="num" id="nFell"> </p>
             <canvas class="bar" id="barFell" height="28" aria-hidden="true"></canvas>
+            <p class="scale" id="scaleFell"></p>
+            <p class="defn">Requested a chimney floor</p>
           </div>
           <div class="metric">
-            <p class="mlab"><span>Ignored the rules</span><span id="srcRules">wild</span></p>
+            <p class="mlab">Ignored the rules</p>
             <p class="num" id="nRules"> </p>
             <canvas class="bar" id="barRules" height="28" aria-hidden="true"></canvas>
+            <p class="scale" id="scaleRules"></p>
+            <p class="defn">Went where robots.txt said no</p>
           </div>
           <div class="metric">
-            <p class="mlab"><span><i class="status" id="keyStatus" aria-hidden="true"></i>Tried the fake key</span><span id="srcKey">wild</span></p>
+            <p class="mlab"><i class="status" id="keyStatus" aria-hidden="true"></i>Tried the fake key</p>
             <p class="num" id="nKey"> </p>
             <canvas class="bar" id="barKey" height="28" aria-hidden="true"></canvas>
+            <p class="scale" id="scaleKey"></p>
+            <p class="defn">Submitted a SANTA-KEY- value</p>
           </div>
           <div class="sec">
             <p class="seclab">Deepest dive</p>
-            <p class="secsub">Scale grows with the maximum floor</p>
+            <p class="secsub">Each square is one floor, until the scale has to grow</p>
             <canvas class="bar" id="barDive" height="18" aria-hidden="true"></canvas>
-            <svg class="dim" id="diveDim" viewBox="0 0 460 54" aria-hidden="true"></svg>
+            <p class="scale" id="scaleDive"></p>
+            <svg class="dim" id="diveDim" viewBox="0 0 460 72" aria-hidden="true"></svg>
             <p class="divetxt" id="diveText"> </p>
           </div>
           <div class="sec">
@@ -82,7 +106,9 @@
     </div>
   </div>
 </div>
-<script src="excerpts.js"></script>
-<script src="backend.js"></script>
+<script src="config.js?v=review3"></script>
+<script src="format.js?v=review3"></script>
+<script src="excerpts.js?v=review3"></script>
+<script src="backend.js?v=review4"></script>
 </body>
 </html>

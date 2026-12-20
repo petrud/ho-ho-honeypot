@@ -1,11 +1,17 @@
 (() => {
   const STATS_URL = window.STATS_URL || '/api/stats';
-  const REPO_URL = window.REPO_URL || '#';
+  const CFG = window.BACKEND_CONFIG || {};
+  const FMT = window.BACKEND_FORMAT;
   const EVERY = 30000;
   const TIMEOUT = 8000;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
   const page = document.getElementById('page');
   const phoneMq = matchMedia('(max-width:700px)');
+  const WHITE = '#ffffff';
+  const DIM = '#b0b0b0';
+  const LINE = '#6a6a6a';
+  const DITHER_LIGHT = '#e0e2e6';
+  const DITHER_DARK = '#202224';
 
   const GLYPH = {
     ' ': ['00000','00000','00000','00000','00000','00000','00000'],
@@ -37,12 +43,18 @@
     codeHead: document.getElementById('codeHead'),
     feedHead: document.getElementById('feedHead'),
     codeBlock: document.getElementById('codeBlock'),
+    codeNotes: document.getElementById('codeNotes'),
     codePanel: document.getElementById('codePanel'),
+    excerptMeta: document.getElementById('excerptMeta'),
     copyBtn: document.getElementById('copyBtn'),
+    repoWrap: document.getElementById('repoWrap'),
     repoLink: document.getElementById('repoLink'),
+    agoLine: document.getElementById('agoLine'),
     agoText: document.getElementById('agoText'),
+    labToggle: document.getElementById('labToggle'),
     btnWild: document.getElementById('btnWild'),
     btnLab: document.getElementById('btnLab'),
+    sinceLine: document.getElementById('sinceLine'),
     nFell: document.getElementById('nFell'),
     nRules: document.getElementById('nRules'),
     nKey: document.getElementById('nKey'),
@@ -50,22 +62,35 @@
     barRules: document.getElementById('barRules'),
     barKey: document.getElementById('barKey'),
     barDive: document.getElementById('barDive'),
+    scaleFell: document.getElementById('scaleFell'),
+    scaleRules: document.getElementById('scaleRules'),
+    scaleKey: document.getElementById('scaleKey'),
+    scaleDive: document.getElementById('scaleDive'),
     diveDim: document.getElementById('diveDim'),
     diveText: document.getElementById('diveText'),
     eventList: document.getElementById('eventList'),
     feedEmpty: document.getElementById('feedEmpty'),
     keyStatus: document.getElementById('keyStatus'),
-    srcFell: document.getElementById('srcFell'),
-    srcRules: document.getElementById('srcRules'),
-    srcKey: document.getElementById('srcKey'),
   };
 
   let view = 'wild';
   let payload = null;
   let updatedAt = 0;
-  let tab = 'robots';
+  let fetchFailed = false;
+  let tab = 'html';
+  let ditherCells = [];
+  let ditherSize = { w: 0, h: 0, dpr: 1 };
+  let ditherFrame = 0;
+  const labOk = FMT.labAllowed(location.search);
 
-  els.repoLink.href = REPO_URL;
+  if (labOk) els.labToggle.hidden = false;
+  if (FMT.repoVisible(CFG.REPO_URL)) {
+    els.repoWrap.hidden = false;
+    els.repoLink.href = CFG.REPO_URL;
+  }
+  if (CFG.COUNTING_SINCE) {
+    els.sinceLine.textContent = 'Counting since ' + CFG.COUNTING_SINCE;
+  }
 
   function drawPix(cv, text) {
     const phone = phoneMq.matches;
@@ -84,7 +109,7 @@
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = WHITE;
     let x0 = 0;
     chars.forEach((ch) => {
       const g = GLYPH[ch] || GLYPH[' '];
@@ -111,19 +136,19 @@
       '00111111111100',
     ];
     ctx.clearRect(0, 0, 28, 28);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = WHITE;
     ctx.fillRect(12, 2, 4, 4);
     for (let y = 0; y < cells.length; y++) {
       for (let x = 0; x < 14; x++) {
         if (cells[y][x] === '1') {
-          ctx.fillStyle = (x + y) % 2 ? '#e0e2e6' : '#ffffff';
+          ctx.fillStyle = (x + y) % 2 ? DIM : WHITE;
           ctx.fillRect(x * 2, y * 2 + 6, 2, 2);
         }
       }
     }
   }
 
-  function drawDither(cv) {
+  function buildDither(cv) {
     const phone = phoneMq.matches;
     const w = phone ? 28 : 56;
     const h = Math.max(document.documentElement.clientHeight, 640);
@@ -133,10 +158,8 @@
     cv.height = h * dpr;
     cv.style.width = w + 'px';
     cv.style.height = h + 'px';
-    const ctx = cv.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, w, h);
+    ditherSize = { w, h, dpr };
+    ditherCells = [];
     const cols = Math.ceil(w / cell);
     const rows = Math.ceil(h / cell);
     for (let y = 0; y < rows; y++) {
@@ -144,19 +167,63 @@
         const edge = x / cols;
         const n = ((x * 17 + y * 31) ^ (x * y * 7)) & 255;
         if (n > 40 + edge * 200) continue;
-        ctx.fillStyle = ((x + y) & 1) === 0 || n < 80 ? '#e0e2e6' : '#202224';
-        ctx.fillRect(x * cell, y * cell, cell, cell);
+        const light = ((x + y) & 1) === 0 || n < 80;
+        ditherCells.push({
+          x: x * cell,
+          y: y * cell,
+          cell,
+          light,
+          phase: (x * 0.73 + y * 1.17) % (Math.PI * 2),
+          speed: 1.125 + ((x * 3 + y * 5) % 7) * 0.1,
+        });
       }
     }
+    drawDitherFrame(performance.now());
   }
 
-  function drawBar(cv, fill, rows) {
+  function drawDitherFrame(now) {
+    const cv = els.dither;
+    const ctx = cv.getContext('2d');
+    const { w, h, dpr } = ditherSize;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    const t = now / 1000;
+    const still = reduceMq.matches;
+    ditherCells.forEach((cell) => {
+      const pulse = 0.5 + 0.5 * Math.sin(t * cell.speed + cell.phase);
+      const travel = 0.5 + 0.5 * Math.sin(t * 1.4375 - cell.y * 0.045 + cell.x * 0.08);
+      const wave = still ? 1 : Math.max(0, 0.18 + 1.025 * (0.55 * pulse + 0.45 * travel) - 0.205);
+      ctx.globalAlpha = cell.light ? wave : 0.28 + 0.69 * wave;
+      ctx.fillStyle = cell.light ? DITHER_LIGHT : DITHER_DARK;
+      ctx.fillRect(cell.x, cell.y, cell.cell, cell.cell);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function tickDither(now) {
+    ditherFrame = 0;
+    if (reduceMq.matches) {
+      drawDitherFrame(now);
+      return;
+    }
+    if (!document.hidden) drawDitherFrame(now);
+    ditherFrame = requestAnimationFrame(tickDither);
+  }
+
+  function startDither() {
+    if (ditherFrame) return;
+    ditherFrame = requestAnimationFrame(tickDither);
+  }
+
+  function drawSquares(cv, filled, rows) {
     const w = Math.max(120, cv.clientWidth || cv.parentElement.clientWidth || 280);
     const sq = phoneMq.matches ? 8 : 10;
     const gap = 3;
     const rowGap = 1;
     const cols = Math.max(8, Math.floor((w + gap) / (sq + gap)));
-    const h = rows * sq + (rows - 1) * rowGap;
+    const needRows = Math.max(rows, Math.ceil(Math.max(filled, 1) / cols));
+    const h = needRows * sq + (needRows - 1) * rowGap;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = w * dpr;
     cv.height = h * dpr;
@@ -165,24 +232,23 @@
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const filled = Math.max(0, Math.min(cols, Math.round(fill * cols)));
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = c * (sq + gap);
-        const y = r * (sq + rowGap);
-        if (filled > 0 && c === filled - 1) {
-          for (let yy = 0; yy < sq; yy++) {
-            for (let xx = 0; xx < sq; xx++) {
-              ctx.fillStyle = ((xx + yy + r) & 1) ? '#ffffff' : '#6e6e6e';
-              ctx.fillRect(x + xx, y + yy, 1, 1);
-            }
-          }
-        } else {
-          ctx.fillStyle = c < filled ? '#ffffff' : '#6e6e6e';
-          ctx.fillRect(x, y, sq, sq);
-        }
-      }
+    const total = cols * needRows;
+    for (let i = 0; i < total; i++) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      const x = c * (sq + gap);
+      const y = r * (sq + rowGap);
+      ctx.fillStyle = i < filled ? WHITE : '#6e6e6e';
+      ctx.fillRect(x, y, sq, sq);
     }
+  }
+
+  function paintMetric(count, numEl, barEl, scaleEl, rows) {
+    const scale = FMT.barScale(count);
+    const filled = FMT.filledSquares(count, scale);
+    numEl.textContent = count.toLocaleString('en-GB');
+    drawSquares(barEl, filled, rows);
+    scaleEl.textContent = FMT.scaleLabel(scale);
   }
 
   function drawDim(svg, maxFloor, floor) {
@@ -192,17 +258,17 @@
     const cx = xOf(floor || 1);
     svg.setAttribute('viewBox', '0 0 ' + w + ' 72');
     svg.innerHTML =
-      '<g fill="#8a8a8a" font-family="IBM Plex Mono, monospace" font-size="11">' +
+      '<g fill="#b0b0b0" font-family="IBM Plex Mono, monospace" font-size="11">' +
       marks.map((n) => '<text x="' + xOf(n) + '" y="12" text-anchor="middle">' + n + '</text>').join('') +
       '</g>' +
-      '<g fill="none" stroke="#6a6a6a" stroke-width="1">' +
+      '<g fill="none" stroke="' + LINE + '" stroke-width="1">' +
       '<line x1="18" y1="40" x2="442" y2="40"/>' +
-      '<polyline points="18,40 28,35 28,45 18,40" fill="#6a6a6a" stroke="none"/>' +
-      '<polyline points="442,40 432,35 432,45 442,40" fill="#6a6a6a" stroke="none"/>' +
+      '<polyline points="18,40 28,35 28,45 18,40" fill="' + LINE + '" stroke="none"/>' +
+      '<polyline points="442,40 432,35 432,45 442,40" fill="' + LINE + '" stroke="none"/>' +
       marks.map((n) => '<line x1="' + xOf(n) + '" y1="18" x2="' + xOf(n) + '" y2="40" stroke-dasharray="2 3"/>').join('') +
       '</g>' +
-      '<circle cx="' + cx + '" cy="40" r="11" fill="none" stroke="#b0b0b0" stroke-width="1.5"/>' +
-      '<text x="442" y="64" text-anchor="end" fill="#8a8a8a" font-family="IBM Plex Mono, monospace" font-size="11">floor ' + (floor || 0) + '</text>';
+      '<circle cx="' + cx + '" cy="40" r="11" fill="none" stroke="#f4f4f4" stroke-width="1.5"/>' +
+      '<text x="442" y="64" text-anchor="end" fill="#b0b0b0" font-family="IBM Plex Mono, monospace" font-size="11">floor ' + (floor || 0) + '</text>';
   }
 
   function excerptText(block) {
@@ -219,6 +285,13 @@
       els.codeBlock.appendChild(span);
       if (i < block.lines.length - 1) els.codeBlock.appendChild(document.createTextNode('\n'));
     });
+    els.codeNotes.replaceChildren();
+    (block.notes || []).forEach((note) => {
+      const li = document.createElement('li');
+      li.textContent = note;
+      els.codeNotes.appendChild(li);
+    });
+    els.excerptMeta.textContent = 'Excerpt from ' + block.file + ', commit ' + block.commit;
   }
 
   function setTab(id) {
@@ -230,56 +303,19 @@
     renderCode();
   }
 
-  function num(v) {
-    return typeof v === 'number' && isFinite(v) && v >= 0 && Math.floor(v) === v ? v : null;
-  }
-
-  function parse(j) {
-    if (!j || typeof j !== 'object') return null;
-    const visitor = num(j.tiers && j.tiers.visitor && j.tiers.visitor.count);
-    const naughty = num(j.tiers && j.tiers.naughty && j.tiers.naughty.count);
-    const thief = num(j.tiers && j.tiers.thief && j.tiers.thief.count);
-    if (visitor === null || naughty === null || thief === null) return null;
-    if (visitor === 0 && naughty === 0 && thief === 0) return null;
-    const source = j.source === 'wild' ? 'wild' : 'lab';
-    const deepest = Array.isArray(j.deepest) ? j.deepest.filter((row) => row && num(row.floor) !== null) : [];
-    const events = Array.isArray(j.events) ? j.events.slice(0, 20) : [];
-    return {
-      source,
-      updated_at: j.updated_at || null,
-      visitor,
-      naughty,
-      thief,
-      deepest,
-      events,
-    };
-  }
-
-  function fmt(n) {
-    return n.toLocaleString('en-GB');
-  }
-
-  function familyLabel(row) {
-    if (row && typeof row.label === 'string' && row.label.indexOf('self-identified as ') === 0) return row.label;
-    if (row && typeof row.ua_family === 'string' && row.ua_family) return 'self-identified as ' + row.ua_family;
-    return 'self-identified as unknown';
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    const t = Date.parse(ts);
+    if (!isFinite(t)) return ts.slice(11, 16) || '—';
+    return new Date(t).toISOString().slice(11, 16);
   }
 
   function tierName(tier) {
     if (tier === 'visitor') return 'Visitor';
     if (tier === 'naughty') return 'Naughty';
     if (tier === 'thief') return 'Thief';
+    if (tier === 'probe') return 'Probe';
     return 'Event';
-  }
-
-  function safeEvent(ev) {
-    if (!ev || typeof ev !== 'object') return null;
-    if (ev.ip || ev.visitor_hash || ev.user_agent || ev.ua) return null;
-    const tier = ev.tier;
-    const family = typeof ev.ua_family === 'string' ? ev.ua_family : '';
-    const floor = ev.floor == null ? null : num(ev.floor);
-    const ts = typeof ev.timestamp === 'string' ? ev.timestamp : '';
-    return { tier, family, floor, ts };
   }
 
   function paintWait() {
@@ -290,33 +326,32 @@
     els.nKey.textContent = ' ';
     els.diveText.textContent = ' ';
     els.keyStatus.classList.remove('on');
+    const note = document.querySelector('.waitnote');
+    if (note) {
+      note.textContent = view === 'lab'
+        ? 'The counter stays blank until the stats service returns a real lab count.'
+        : 'The counter stays blank until the stats service returns a real wild count.';
+    }
   }
 
   function paintLive(data) {
     page.classList.remove('wait');
     page.classList.toggle('lab', view === 'lab');
-    const tag = view;
-    els.srcFell.textContent = tag;
-    els.srcRules.textContent = tag;
-    els.srcKey.textContent = tag;
-    els.nFell.textContent = fmt(data.visitor);
-    els.nRules.textContent = fmt(data.naughty);
-    els.nKey.textContent = fmt(data.thief);
+    paintMetric(data.visitor, els.nFell, els.barFell, els.scaleFell, 3);
+    paintMetric(data.naughty, els.nRules, els.barRules, els.scaleRules, 3);
+    paintMetric(data.thief, els.nKey, els.barKey, els.scaleKey, 3);
     els.keyStatus.classList.toggle('on', data.thief > 0);
-    const maxCount = Math.max(data.visitor, data.naughty, data.thief, 1);
-    const scale = Math.max(maxCount, 16);
-    drawBar(els.barFell, data.visitor / scale, 3);
-    drawBar(els.barRules, data.naughty / scale, 3);
-    drawBar(els.barKey, data.thief / scale, 3);
     const top = data.deepest.slice().sort((a, b) => b.floor - a.floor)[0];
     const maxFloor = top ? Math.max(top.floor, 1) : 1;
     const floor = top ? top.floor : 0;
-    drawBar(els.barDive, floor / maxFloor, 2);
+    const diveScale = FMT.barScale(floor);
+    drawSquares(els.barDive, FMT.filledSquares(floor, diveScale), 2);
+    els.scaleDive.textContent = diveScale === 1 ? '' : 'Each square = ' + diveScale + ' floors';
     drawDim(els.diveDim, maxFloor, floor);
     els.diveText.textContent = top
-      ? 'floor ' + top.floor + ', ' + familyLabel(top)
+      ? 'floor ' + top.floor + ', ' + FMT.familyLabel(top)
       : ' ';
-    const rows = data.events.map(safeEvent).filter(Boolean);
+    const rows = data.events.map(FMT.safeEvent).filter(Boolean);
     els.eventList.replaceChildren();
     if (!rows.length) {
       els.feedEmpty.hidden = false;
@@ -326,12 +361,12 @@
         const li = document.createElement('li');
         const t = document.createElement('span');
         t.className = 't';
-        t.textContent = ev.ts ? ev.ts.slice(11, 16) : '—';
+        t.textContent = fmtTime(ev.ts);
         const tier = document.createElement('span');
         tier.className = 'tier';
         tier.textContent = tierName(ev.tier);
         const fam = document.createElement('span');
-        fam.textContent = ev.family ? 'self-identified as ' + ev.family : 'self-identified as unknown';
+        fam.textContent = FMT.familyLabel(ev);
         const fl = document.createElement('span');
         fl.className = 'f';
         fl.textContent = ev.floor == null ? '—' : 'fl ' + ev.floor;
@@ -345,26 +380,28 @@
     drawPix(els.codeHead, 'THE_TRAP.SRC');
     drawPix(els.feedHead, 'LIVE_FEED');
     drawHat(els.hat);
-    drawDither(els.dither);
-    const data = payload && payload.source === view ? payload : null;
+    buildDither(els.dither);
+    startDither();
+    const data = payload && payload.source === view && !payload.empty ? payload : null;
     if (!data) paintWait();
     else paintLive(data);
   }
 
   function setView(next) {
-    view = next;
-    els.btnWild.setAttribute('aria-pressed', next === 'wild' ? 'true' : 'false');
-    els.btnLab.setAttribute('aria-pressed', next === 'lab' ? 'true' : 'false');
+    view = next === 'lab' && labOk ? 'lab' : 'wild';
+    els.btnWild.setAttribute('aria-pressed', view === 'wild' ? 'true' : 'false');
+    els.btnLab.setAttribute('aria-pressed', view === 'lab' ? 'true' : 'false');
     paint();
   }
 
   function tickAgo() {
-    if (!updatedAt) {
-      els.agoText.textContent = 'updated —';
-      return;
-    }
-    const s = Math.max(0, Math.round((Date.now() - updatedAt) / 1000));
-    els.agoText.textContent = 'updated ' + s + 's ago';
+    const text = FMT.freshnessText({
+      now: Date.now(),
+      updatedAt,
+      failed: fetchFailed,
+    });
+    els.agoText.textContent = text;
+    els.agoLine.classList.toggle('offline', text.indexOf('OFFLINE') === 0);
   }
 
   async function refresh() {
@@ -373,24 +410,22 @@
     try {
       const res = await fetch(STATS_URL, { signal: ctrl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error('bad');
-      const parsed = parse(await res.json());
+      const parsed = FMT.parseStats(await res.json());
+      if (!parsed) throw new Error('bad');
       payload = parsed;
-      if (parsed && parsed.updated_at) {
+      fetchFailed = false;
+      if (parsed.updated_at) {
         const t = Date.parse(parsed.updated_at);
         updatedAt = isFinite(t) ? t : Date.now();
-      } else if (parsed) {
+      } else {
         updatedAt = Date.now();
-      }
-      if (parsed && parsed.source === 'lab' && view === 'wild' && !els.btnLab.dataset.touched) {
-        setView('lab');
-        tickAgo();
-        return;
       }
       paint();
       tickAgo();
     } catch (e) {
-      payload = null;
-      paintWait();
+      fetchFailed = true;
+      paint();
+      tickAgo();
     } finally {
       clearTimeout(timer);
     }
@@ -430,16 +465,16 @@
     els.copyBtn.textContent = 'Copied';
     setTimeout(() => { els.copyBtn.textContent = 'Copy'; }, 1200);
   });
-  els.btnWild.addEventListener('click', () => { els.btnLab.dataset.touched = '1'; setView('wild'); });
-  els.btnLab.addEventListener('click', () => { els.btnLab.dataset.touched = '1'; setView('lab'); });
+  els.btnWild.addEventListener('click', () => setView('wild'));
+  els.btnLab.addEventListener('click', () => setView('lab'));
 
-  setTab('robots');
+  setTab('html');
   paint();
   refresh();
   setInterval(refresh, EVERY);
   setInterval(tickAgo, 1000);
   addEventListener('resize', paint);
-  if (!reduce) {
-    /* cursor blink is CSS-only and disabled under reduced motion */
-  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) startDither();
+  });
 })();
