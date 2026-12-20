@@ -17,8 +17,11 @@ sizes['paper'] = save('paper', np.clip(p, 0, 255).astype(np.uint8), webp_q=80)
 def wall(name, src, out_w, lo, hi, gamma, amp, crop_f=0.03, flat_sigma=0.06, ink_keep=None, lift=0):
     g = flatten_light(crop(load(src), crop_f), sigma_frac=flat_sigma)
     g = levels(g, lo, hi, gamma)
-    g = resize_w(g, out_w)
-    g = seamless_v(g, 0.15)
+    # exact in both directions (a plain 3x3 tiling shows no seam). The repeat is a bit smaller than the picture, so the picture is first
+    # made that much bigger: bricks keep their size, and the final resize wraps around so it stays exact.
+    g0 = g; r = periodic(periodic(resize_w(g0, out_w), 0), 1).shape[1] / out_w
+    g = periodic(periodic(resize_w(g0, int(round(out_w / r))), 0), 1)
+    g = resize_wrap(g, out_w, int(round(g.shape[0] * out_w / g.shape[1])))
     if ink_keep:      # lift the levels so that only `ink_keep` of the grey remains (paper shows between the bricks); `lift` first clears the faint grey
         ink = 255 - g; before = ink.mean(); ink = np.maximum(ink - lift, 0); ink *= ink_keep * before / ink.mean(); g = 255 - np.clip(ink, 0, 255)
         print(name, 'mean grey ink', round(float(before), 1), '->', round(float((255 - g).mean()), 1))

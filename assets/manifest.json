@@ -1343,42 +1343,42 @@
   "back_1": {
    "file": "art/back_1.webp",
    "w": 1120,
-   "h": 715,
+   "h": 935,
    "ready": true,
    "fallback": "code-drawn"
   },
   "back_2": {
    "file": "art/back_2.webp",
    "w": 1120,
-   "h": 715,
+   "h": 935,
    "ready": true,
    "fallback": "code-drawn"
   },
   "back_3": {
    "file": "art/back_3.webp",
    "w": 1120,
-   "h": 715,
+   "h": 935,
    "ready": true,
    "fallback": "code-drawn"
   },
   "side_1": {
    "file": "art/side_1.webp",
    "w": 1200,
-   "h": 766,
+   "h": 1094,
    "ready": true,
    "fallback": "code-drawn"
   },
   "side_2": {
    "file": "art/side_2.webp",
    "w": 1200,
-   "h": 766,
+   "h": 1094,
    "ready": true,
    "fallback": "code-drawn"
   },
   "side_3": {
    "file": "art/side_3.webp",
    "w": 1200,
-   "h": 766,
+   "h": 1094,
    "ready": true,
    "fallback": "code-drawn"
   },
