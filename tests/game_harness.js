@@ -89,6 +89,19 @@ async function run(){
       ok('sound: all eight sounds build without errors (Web Audio)',!err&&sfx.on,err||'context '+(sfx.ctx&&sfx.ctx.state));
       localStorage.removeItem('chimney-mute'); mb.click(); const m1=sfx.muted&&localStorage.getItem('chimney-mute')==='1'&&mb.getAttribute('aria-pressed')==='true'; mb.click();
       ok('sound: mute button toggles and the choice is remembered',m1&&!sfx.muted&&localStorage.getItem('chimney-mute')==='0'); }
+    { // soundtrack: its own toggle beside mute, off by default, remembered, and it plays only during a run
+      const mu=document.getElementById('music'), mb=document.getElementById('mute'), r=mu.getBoundingClientRect(), r2=mb.getBoundingClientRect();
+      ok('music: toggle sits next to mute, at least 44 px, labelled',r.width>=44&&r.height>=44&&r.right<=r2.left+1&&r2.left-r.right<40&&!!mu.getAttribute('aria-label')&&mu.getAttribute('aria-pressed')!==null,Math.round(r.right)+' vs '+Math.round(r2.left));
+            sfx.force(true); localStorage.removeItem('chimney-music'); sfx.setMusicPref(false); syncMusic(); const off0=!sfx.musicOn;
+      mu.click(); const on1=sfx.musicPref&&sfx.musicOn&&localStorage.getItem('chimney-music')==='1'&&mu.getAttribute('aria-pressed')==='true';
+      ok('music: toggle turns it on and the choice is remembered',off0&&on1,'off0 '+off0+' on '+sfx.musicOn);
+      setPaused(true); const pz=!sfx.musicOn; setPaused(false); const rs=sfx.musicOn;
+      mb.click(); const mm=!sfx.musicOn; mb.click(); const um=sfx.musicOn;
+      ok('music: stops on pause and on mute, resumes after',pz&&rs&&mm&&um,[pz,rs,mm,um].join());
+      state='over'; syncMusic(); const ov=!sfx.musicOn; state='play'; syncMusic();
+      ok('music: stops on the game-over card',ov);
+      mu.click(); const off2=!sfx.musicOn&&localStorage.getItem('chimney-music')==='0'; ok('music: toggle turns it off again',off2);
+      sfx.setMusicPref(false); syncMusic(); }
     { // spacing: first 100 m hold 3-4 obstacles; every spawned obstacle leaves a lane of 2.5x Santa's width
       startGame(); obs=[]; nextY=1000; cam=0; lastType=null; for(let k=0;k<40000&&nextY<100*PPM+800;k++){ cam+=H; while(nextY<cam+H+220&&nextY<100*PPM+800){spawn(nextY);nextY=nextY<L1_END?nextY+L1_STEP:nextY+rowGap(0);} if(nextY>=100*PPM+800)break; }
       { const l1=notes.filter(n=>n.y<L1_END), tx_=l1.map(n=>n.text), pk=obs.filter(o=>o.t==='pickup'), tg=l1.filter(n=>n.target); ok('onboarding: level 1 has two "dodge this" notes and one "grab this" note, each with an arrow target, and nothing else',tx_.filter(x=>x==='dodge this').length===2&&tx_.filter(x=>x==='grab this').length===1&&l1.length===3&&tg.length===3&&pk.length===1,tx_.join(' | ')); }
