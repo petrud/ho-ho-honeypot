@@ -60,15 +60,18 @@
   const scrollHint = root.querySelector('#howScroll');
   const closeBtn = root.querySelector('#howClose');
 
-  const put = (el, o) => { el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; el.style.width = o.w + 'px'; el.style.height = o.h + 'px'; };
-  put(bg, L.bg); put(santa, L.santa);
   const FIRE_SCALE = 1.4;   // 40% bigger than the laid-out fireplace flames
-  flameEls.forEach(f => {
-    const o = f.spec, w = o.w * FIRE_SCALE, h = o.h * FIRE_SCALE;
-    put(f.el, { x: o.x - (w - o.w) / 2, y: o.y - (h - o.h), w, h });
-  });
-  stage.style.width = L.canvas.w + 'px';
-  stage.style.height = L.canvas.h + 'px';
+  const put = (el, o, k) => { el.style.left = (o.x * k) + 'px'; el.style.top = (o.y * k) + 'px'; el.style.width = (o.w * k) + 'px'; el.style.height = (o.h * k) + 'px'; };
+  function placeCabin(k) {
+    put(bg, L.bg, k); put(santa, L.santa, k);
+    flameEls.forEach(f => {
+      const o = f.spec, w = o.w * FIRE_SCALE, h = o.h * FIRE_SCALE;
+      put(f.el, { x: o.x - (w - o.w) / 2, y: o.y - (h - o.h), w, h }, k);
+    });
+    stage.style.width = (L.canvas.w * k) + 'px';
+    stage.style.height = (L.canvas.h * k) + 'px';
+  }
+  placeCabin(1);
 
   let open = false, looping = false, last = 0, tFire = 0;
   let W = 0, H = 0, scale = 1, ox = 0, oy = 0;
@@ -93,7 +96,8 @@
       scale = W / L.canvas.w;
       ox = 0;
       oy = 8;
-      stage.style.transform = `translate(${ox}px,${oy}px) scale(${scale})`;
+      placeCabin(scale);
+      stage.style.transform = `translate(${ox}px,${oy}px)`;
       const cabinBottom = oy + L.canvas.h * scale;
       const cardTop = cabinBottom + 6;
       const cardH = Math.max(220, H - cardTop - 72);
@@ -113,7 +117,8 @@
     scale = Math.min(W / L.canvas.w, (H - reserve) / L.canvas.h);
     ox = (W - L.canvas.w * scale) / 2;
     oy = Math.max(8, (H - reserve - L.canvas.h * scale) / 2);
-    stage.style.transform = `translate(${ox}px,${oy}px) scale(${scale})`;
+    placeCabin(scale);
+    stage.style.transform = `translate(${ox}px,${oy}px)`;
     card.style.left = (ox + L.card.x * scale) + 'px';
     card.style.top = (oy + L.card.y * scale) + 'px';
     card.style.width = (L.card.w * scale) + 'px';

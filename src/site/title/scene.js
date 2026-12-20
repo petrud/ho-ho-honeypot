@@ -22,6 +22,8 @@
   const rand = Math.random, rr = (a,b) => a + rand()*(b-a);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
+  const lite = !!(window.TITLE_LITE || /[?&]lite(?:&|$)/.test(location.search) || coarse || innerWidth < 600);
+  if (lite) CONFIG.FLAME_FPS = 6;
   const root = $('title'), btn = $('bStart'), howBtn = $('bHow'), backBtn = $('bBack');
   const cv = $('sceneCv');
   if (!root || !cv) return;
@@ -378,7 +380,7 @@
     if (CONFIG.LOGO_IN_FRONT_OF_HEAD) { drawFlames(); drawHead(); drawLogo(); }
     else { drawFlames(); drawLogo(); drawHead(); }
     ctx.restore();
-    paintEmbers();
+    if (!lite) paintEmbers();
     drawBack(now);
   }
 
@@ -393,11 +395,11 @@
     const step = 1/CONFIG.FLAME_FPS;
     tL += dt; if (tL >= step) { tL %= step; swapSide('left'); }
     tR += dt; if (tR >= step) { tR %= step; swapSide('right'); }
-    tP += dt; if (tP >= 1/CONFIG.PENCIL_SWAPS) { tP = 0; bgJit = [Math.round(rr(-1,1)), Math.round(rr(-1,1))]; }
+    if (!lite) { tP += dt; if (tP >= 1/CONFIG.PENCIL_SWAPS) { tP = 0; bgJit = [Math.round(rr(-1,1)), Math.round(rr(-1,1))]; } }
     par.x += (tpar.x - par.x)*Math.min(1, dt*6); par.y += (tpar.y - par.y)*Math.min(1, dt*6);
     if (flare > 1) flare = Math.max(1, flare - dt*.35);
     T += dt; if (!aiming) scream = Math.max(0, scream - dt);
-    updateEmbers(dt);
+    if (!lite) updateEmbers(dt);
     draw(now);
   }
 
@@ -428,7 +430,7 @@
   btn.addEventListener('blur', aimOff);
   root.addEventListener('click', e => {
     if (e.target.closest('#bStart,#bHow,#bBack') || started || reduce) return;
-    flare = 1.35; scream = 1; for (let i = 0; i < 24; i++) spawn(true);
+    flare = 1.35; scream = 1; if (!lite) for (let i = 0; i < 24; i++) spawn(true);
   });
   const GAME_URL = (window.TITLE_CONFIG && window.TITLE_CONFIG.GAME_URL) || '../game/';
   howBtn.addEventListener('click', () => { window.dispatchEvent(new CustomEvent('title:how')); });
