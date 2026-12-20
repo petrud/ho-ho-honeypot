@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ho Ho Honeypot</title>
 <script src="../name.js"></script>
+<script>
+if (/[?&]lite(?:&|$)/.test(location.search) || matchMedia('(pointer: coarse)').matches || innerWidth < 600)
+  document.documentElement.classList.add('lite');
+</script>
 <meta name="claude:search" content="A browser game where you steer a falling, floppy ragdoll Santa down a chimney drawn in pencil on white paper, dodging marker-coloured presents, baubles and candy canes on the way to the hearth. Looks like a hand-sketched animation storyboard with handwritten production notes and arrows. Mouse, touch or keyboard controls, a pencil-ruler depth gauge, and scam-safety tips between floors.">
 <style>
 :root{
@@ -36,6 +40,7 @@ body{height:100%; background:var(--paper); overflow:hidden; font-family:"Roboto"
   .card h1,.card h2{filter:url(#rough-lg);}
   .scene,.tip-label,.card .note,.card .joke,#toast b,#stats .st{filter:url(#rough-sm);}
 }
+html.lite .card h1,html.lite .card h2,html.lite .scene,html.lite .tip-label,html.lite .card .note,html.lite .card .joke,html.lite #toast b,html.lite #stats .st{filter:none;}
 canvas{display:block; width:100%; height:100%; touch-action:none;}
 .hand{font-family:var(--hand);}
 
@@ -451,9 +456,11 @@ function drawTiled(tile,tw,th,x0,x1,offY,alphaComp){
 }
 
 /* ---------- Layout ---------- */
+const LITE=/[?&]lite(?:&|$)/.test(location.search)||matchMedia('(pointer: coarse)').matches||innerWidth<600;
 const DPR_BY_QUALITY=[1.5,1.25,1,1];                       // never above 1.5 (a 2x screen costs 78% more pixels for little gain); the game steps down on its own when frames run slow
 function applyDpr(){
-  DPR=Math.min(DPR_BY_QUALITY[qual],window.devicePixelRatio||1); lowFx=qual>=3;
+  const cap= (innerWidth<700||matchMedia('(pointer: coarse)').matches||LITE)?1.5:1.5;
+  DPR=Math.min(cap,DPR_BY_QUALITY[qual],window.devicePixelRatio||1); lowFx=qual>=3||LITE;
   cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
 }
 function resize(){
@@ -864,7 +871,8 @@ $('flash').addEventListener('animationend',()=>$('flash').classList.remove('on')
 function setPaused(on){
   if(on===paused||(on&&state!=='play'))return; paused=on; $('paused').hidden=!on; cv.style.cursor=on?'':(state==='play'?'none':'');
   const c=sfx.ctx; if(c){ if(on)c.suspend(); else if(!document.hidden)c.resume(); } syncMusic();
-  if(on)$('paused').focus({preventScroll:true}); else if(document.activeElement===$('paused'))$('paused').blur();
+  if(on){ if(raf) cancelAnimationFrame(raf); raf=0; $('paused').focus({preventScroll:true}); }
+  else { if(document.activeElement===$('paused'))$('paused').blur(); startLoop(); }
 }
 $('paused').addEventListener('click',()=>setPaused(false));
 /* first-time hint: when Santa gets within 120 px of an obstacle in level 1, "boost!" shows once next to the button */
@@ -890,7 +898,8 @@ cv.addEventListener('pointermove',pointer);
 cv.addEventListener('pointerdown',e=>{pointer(e);if(e.pointerType==='mouse')boost();});
 addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='p'||e.key==='P')&&!e.repeat&&(state==='play'||paused)){e.preventDefault();setPaused(!paused);return;}keys[e.key]=true;if(e.key===' '&&state==='play'){e.preventDefault();boost();}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){usingKeys=true;if(state==='play')e.preventDefault();}});
 addEventListener('keyup',e=>{keys[e.key]=false;});
-addEventListener('resize',()=>{resize();initMotes();gaugeBuilt=false;lastDepthShown=-1;});
+let resizeTimer=0;
+addEventListener('resize',()=>{clearTimeout(resizeTimer); resizeTimer=setTimeout(()=>{resize();initMotes();gaugeBuilt=false;lastDepthShown=-1;},120);});
 
 /* ---------- Physics ---------- */
 function physics(dt){
@@ -943,7 +952,7 @@ const fallSpeed=m=>m<200?200+130*(m/200):330+370*Math.pow(Math.min(1,(m-200)/102
 function update(dt){
   if(confetti.length)updateConfetti(dt);
   updateEmbers(dt);
-  t+=dt; boilK=reduce?0:Math.floor(t*4)%3; if(faceT>0)faceT-=dt;   // background boil: 4 swaps per second
+  t+=dt; boilK=(reduce||LITE)?0:Math.floor(t*4)%3; if(faceT>0)faceT-=dt;   // background boil: 4 swaps per second
   if(state==='menu'){cam+=40*dt;tx=W/2+Math.sin(t*.9)*shaftW*.18;ty=H*.32+Math.sin(t*1.3)*14;}
   if(state==='play'){
     if(usingKeys){const sp=560*dt;if(keys.ArrowLeft)tx-=sp;if(keys.ArrowRight)tx+=sp;if(keys.ArrowUp)ty-=sp;if(keys.ArrowDown)ty+=sp;}
@@ -1223,7 +1232,7 @@ const puppet={ready:false,img:{},face:{}};
   const jobs=[...Object.entries(SANTA.parts).map(([k,v])=>[puppet.img,k,v.src]),...Object.entries(SANTA.faces||{}).map(([k,v])=>[puppet.face,k,v.src])];
   let left=jobs.length,bad=false;
   if(!left)return;
-  for(const [bag,k,src] of jobs){const im=new Image();im.onload=()=>{bag[k]=im;if(--left===0&&!bad)puppet.ready=true;};im.onerror=()=>{bad=true;};im.src=src;}
+  for(const [bag,k,src] of jobs){const im=new Image(); const webp=src.replace(/\.png$/i,'.webp'); im.onload=()=>{bag[k]=im;if(--left===0&&!bad)puppet.ready=true;}; im.onerror=()=>{ if(im.src.indexOf('.webp')>=0){ im.onerror=()=>{bad=true;}; im.src=src; } else bad=true; }; im.src=webp;}
 })();
 const PC=document.createElement('canvas'),PS=document.createElement('canvas'),PR=document.createElement('canvas'),PF=document.createElement('canvas');
 let pbox=0;
@@ -1469,7 +1478,7 @@ const glowEl=document.getElementById('glow'); let glowOp=-1;
 let embers=[];
 function updateEmbers(dt){
   const m=cam/PPM, p=Math.max(0,Math.min(1,(m-250)/(TARGET_M-250)));
-  const want=(reduce||state==='menu'||state==='over')?0:Math.round(p*10);       // at most 10 on screen
+  const want=(reduce||LITE||state==='menu'||state==='over')?0:Math.round(p*10);       // at most 10 on screen
   if(embers.length<want&&Math.random()<dt*(1+p*5))embers.push({x:shaftL+(.08+Math.random()*.84)*shaftW,y:H+8,vy:-(38+Math.random()*50)*S,ph:Math.random()*6.28,r:(1.1+Math.random()*1.6)*S,life:0,max:4+Math.random()*3});
   for(const e of embers){ e.life+=dt; e.y+=e.vy*dt; e.x+=Math.sin(e.life*1.6+e.ph)*14*S*dt; }
   embers=embers.filter(e=>e.life<e.max&&e.y>-10);
@@ -1625,33 +1634,45 @@ function render(){
 }
 
 /* ---------- Loop ---------- */
-let last=performance.now(),acc=0,slowMs=0,lastAdapt=0;
+let last=performance.now(),acc=0,slowMs=0,lastAdapt=0, raf=0;
 const DEBUG=/[?&]debug\b/.test(location.search), dbg={ft:[],work:[],el:null,t0:0};
+function imageMemoryMB(){
+  let bytes=cv.width*cv.height*4;
+  const add=im=>{if(im&&im.naturalWidth)bytes+=im.naturalWidth*im.naturalHeight*4;};
+  Object.values(art).forEach(add);
+  Object.values(puppet.img).forEach(add);
+  Object.values(puppet.face).forEach(add);
+  FIT.forEach(e=>{if(e&&e.c)bytes+=e.c.width*e.c.height*4;});
+  return bytes/1048576;
+}
 function adaptQuality(dtMs,now){                   // if frames run slower than ~45 fps for about 2 s while playing, step the canvas resolution down (never back up)
   if(state!=='play'||qual>=DPR_BY_QUALITY.length-1){slowMs=0;return;}
   slowMs=dtMs>22?slowMs+dtMs:Math.max(0,slowMs-dtMs*2);
   if(slowMs>2000&&now-lastAdapt>3000){qual++; lastAdapt=now; slowMs=0; applyDpr();}
 }
 function frame(now){
+  raf=0;
   const dtMs=now-last;
-  if(paused||document.hidden){last=now; requestAnimationFrame(frame); return;}          // hidden tab or paused: no updates, no drawing
+  if(paused||document.hidden){last=now; return;}          // hidden tab or paused: stop the loop until visible again
   acc+=Math.min(.05,dtMs/1000); last=now;
   const w0=performance.now();
   while(acc>=DT){update(DT);acc-=DT;}
   render();
   if(DEBUG)debugTick(dtMs,performance.now()-w0,now);
   adaptQuality(dtMs,now);
-  requestAnimationFrame(frame);
+  raf=requestAnimationFrame(frame);
 }
+function startLoop(){ if(!raf&&!paused&&!document.hidden){ last=performance.now(); raf=requestAnimationFrame(frame);} }
 function debugTick(dtMs,work,now){
   if(!dbg.el){dbg.el=document.createElement('pre'); dbg.el.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:6px 8px;background:rgba(0,0,0,.72);color:#9f9;font:12px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;border-radius:4px;'; document.body.appendChild(dbg.el);}
   dbg.ft.push(dtMs); dbg.work.push(work); if(dbg.ft.length>180){dbg.ft.shift();dbg.work.shift();}
   if(now-dbg.t0<250)return; dbg.t0=now;
   const avg=a=>a.reduce((x,y)=>x+y,0)/a.length, mx=a=>Math.max(...a), mem=performance.memory?(performance.memory.usedJSHeapSize/1048576).toFixed(1)+' MB':'n/a';
-  dbg.el.textContent='frame '+avg(dbg.ft).toFixed(1)+' ms ('+(1000/avg(dbg.ft)).toFixed(0)+' fps), worst '+mx(dbg.ft).toFixed(1)+'\nwork  '+avg(dbg.work).toFixed(1)+' ms, worst '+mx(dbg.work).toFixed(1)+'\ncanvas '+cv.width+'x'+cv.height+'  dpr '+DPR+'  quality '+qual+(lowFx?' (low fx)':'')+'\nparts '+parts.length+'  notes '+notes.length+'  obs '+obs.length+'  heap '+mem+'\naudio nodes live '+sfx.live;
+  dbg.el.textContent='frame '+avg(dbg.ft).toFixed(1)+' ms ('+(1000/avg(dbg.ft)).toFixed(0)+' fps), worst '+mx(dbg.ft).toFixed(1)+'\nwork  '+avg(dbg.work).toFixed(1)+' ms, worst '+mx(dbg.work).toFixed(1)+'\ncanvas '+cv.width+'x'+cv.height+'  dpr '+DPR+'  quality '+qual+(lowFx?' (low fx)':'')+(LITE?' lite':'')+'\nimage+canvas '+imageMemoryMB().toFixed(1)+' MB\nparts '+parts.length+'  notes '+notes.length+'  obs '+obs.length+'  heap '+mem+'\naudio nodes live '+sfx.live;
 }
 resize(); initMotes(); reset(); renderHats(); show('start');
-requestAnimationFrame(frame);
+startLoop();
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(raf) cancelAnimationFrame(raf); raf=0; } else startLoop(); });
 if(document.fonts)Promise.all([document.fonts.load('700 24px "Chimney Hand"')]).then(()=>{lastDepthShown=-1;});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{lastDepthShown=-1;});
 })();
