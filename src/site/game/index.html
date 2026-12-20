@@ -611,9 +611,17 @@ const sfx=(()=>{
     noiseBuf=nb;
     const src=ac.createBufferSource(); src.buffer=nb; src.loop=true; windF=ac.createBiquadFilter(); windF.type='lowpass'; windF.frequency.value=300; windF.Q.value=.7;
     windG=ac.createGain(); windG.gain.value=0; src.connect(windF); windF.connect(windG); windG.connect(master); src.start();
+    loadDamage();
     return true;
   }
   let noiseBuf=null, live=0, windAt=0, force=false;
+  /* the hit and game-over sound is a recorded file supplied by the product owner (sound/damage.m4a); the code-made sounds below are the fallback until it has loaded, or if it can't */
+  let dmgBuf=null, dmgSrc=null, dmgG=null, dmgAt=-9;
+  function loadDamage(){ try{ fetch('sound/damage.m4a').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{dmgBuf=buf;}).catch(()=>{}); }catch(e){} }
+  function playDamage(){ if(!dmgBuf||!can())return false; const t=now();
+    if(t-dmgAt<.25)return true;                                   // a second hit in the same instant doesn't restart it
+    if(dmgSrc){ try{ dmgG.gain.cancelScheduledValues(t); dmgG.gain.setTargetAtTime(0,t,.015); dmgSrc.stop(t+.08); }catch(e){} }   // a newer hit cuts the older one short
+    const src=ac.createBufferSource(), g=ac.createGain(); src.buffer=dmgBuf; g.gain.value=.9; src.connect(g); g.connect(master); done(src,g); src.start(t); dmgSrc=src; dmgG=g; dmgAt=t; return true; }
   const done=(src,...nodes)=>{ live++; src.onended=()=>{ live--; for(const n of nodes){try{n.disconnect();}catch(e){}} try{src.disconnect();}catch(e){} }; };   // every one-shot node is disconnected when it ends, so nothing piles up
   const now=()=>ac.currentTime, can=()=>!!ac&&(force||ac.state==='running');   // no one-shot sounds while the context is suspended (hidden tab, blocked autoplay): nothing to hear and nothing to pile up
   function tone(type,f0,f1,t0,dur,vl,o){ o=o||{}; vl=Math.min(vl*FXG,G.fx);
@@ -685,14 +693,14 @@ const sfx=(()=>{
     get musicPref(){return mPref;}, get musicOn(){return mOn;}, setMusicPref(v){ mPref=!!v; try{localStorage.setItem('chimney-music',mPref?'1':'0');}catch(e){} }, musicRun,
     musicSample(steps){ const B=makeBus(); for(let i=0;i<steps;i++)stepAt(i,i*STEP,B); },   // schedules a stretch of the soundtrack from time 0 (used by tests/sound_check.py with an offline context)
     musicTick(){ mTick(); }, force(v){force=!!v;},
-    async measure(fn,secs){ if(!ac)return null; const sr=44100, oc=new OfflineAudioContext(1,Math.round(sr*(secs||2.2)),sr), sv=[ac,master,force]; ac=oc; master=oc.createGain(); master.gain.value=vol; master.connect(oc.destination); force=true;
+    async measure(fn,secs){ if(!ac)return null; const sr=44100, oc=new OfflineAudioContext(1,Math.round(sr*(secs||2.2)),sr), sv=[ac,master,force]; ac=oc; dmgAt=-9; dmgSrc=null; master=oc.createGain(); master.gain.value=vol; master.connect(oc.destination); force=true;
       const s0=performance.now(); try{fn();}finally{[ac,master,force]=sv;} const s1=performance.now(); const d=(await oc.startRendering()).getChannelData(0), s2=performance.now(); let pk=0,sq=0; for(let i=0;i<d.length;i++){const a=Math.abs(d[i]); if(a>pk)pk=a; sq+=d[i]*d[i];} return {peak:pk,rms:Math.sqrt(sq/d.length),scheduleMs:s1-s0,renderMs:s2-s1,secs:d.length/sr}; }, get live(){return live;}, get muted(){return muted;}, get ctx(){return ac;},
     setMuted(m){ muted=!!m; try{localStorage.setItem('chimney-mute',muted?'1':'0');}catch(e){} if(master){const t=now(); master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(muted?0:vol,t,.03);} },
     wind(spd,boosting){ if(!ac)return; const tn=performance.now(); if(spd>0&&tn-windAt<100)return; windAt=tn;   // at most 10 updates a second: automation events never pile up
       const k=Math.max(0,Math.min(1,(spd-250)/700)), t=now();
       windG.gain.setTargetAtTime(spd>0?(.05+.16*k+(boosting?.05:0))*quiet:0,t,.15); windF.frequency.setTargetAtTime(220+spd*1.9+(boosting?500:0),t,.2); },
     boost(){ if(!can())return; const t=now(); noise(t,1.0,.5,500,3200,1.2); const o=tone('sawtooth',110,520,t,.9,.09,{lp:1800,atk:.05}); },
-    hit(type,final){ if(!can())return; const t=now();
+    hit(type,final){ if(!can())return; if(playDamage())return; const t=now();
       if(type==='cane'){ bonk(t); }
       else if(type==='reindeer'){ voice(t,380,640,.07,G.oof*.8,{vowel:'a',bend:1,atk:.006,hold:.5}); voice(t+.07,640,430,.09,G.oof*.8,{vowel:'a',atk:.006,hold:.3}); noise(t,.05,.2,1800,1200,1.5); }   // a short "huh!" squeak
       else { if(type==='tree'){ noise(t,.42,.28,3500,6500,.8,'highpass'); noise(t+.12,.3,.2,2800,5200,.8,'highpass'); } oof(t+(type==='tree'?.06:0),type); }
@@ -707,7 +715,7 @@ const sfx=(()=>{
       lp.connect(horn); horn.connect(master);
       bell(t+.3,2093,.05,.6); bell(t+.3,1568,.035,.7); },
     bell(){ if(!can())return; const t=now(); bell(t,2300,.07,.5); bell(t+.09,3100,.05,.4); bell(t+.17,2700,.04,.4); },
-    over(){ if(!can())return; const t=now();
+    over(){ if(!can())return; if(dmgBuf){ if(now()-dmgAt>1.2)playDamage(); return; } const t=now();   // the last hit already played the recording; only play it here if it has finished
       voice(t,330,88,1.5,G.oof,{vowel:'o',vowelTo:'u',bend:1,vib:9,vibHz:5.5,hold:.55,atk:.03});               // a long, sad "oooooof" sliding down
       noise(t+1.35,.2,.2,2200,5000,1.2,'highpass');
       const t2=t+.55; const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(); o.type='sawtooth';                      // a trombone slide on top
