@@ -11,10 +11,10 @@ One origin. `npm run dev` serves the Worker, the start screen, the game, and the
 | `src/site/title/` | Title art, `layers.js`, button images. `/title/` redirects to `/` |
 | `src/site/how/index.html` | Plain How it works page. Copy is `TODO-COMMS`. No link into `/chimney/*` |
 | `src/site/game/index.html` | The game: CSS, markup, one IIFE script |
-| `src/site/game/content.js` | Win-card copy, counter-panel copy, scam stat line. All `TODO-COMMS`; the scam stat is `TODO-VERIFY` |
+| `src/site/game/content.js` | Win-card copy, counter-panel copy, scam stat line, snowflake "Power up!", personal-best lines. All `TODO-COMMS`; the scam stat is `TODO-VERIFY` |
 | `src/site/stats.js` | Shared counter client for the start page and the game. Polls `GET /api/stats` every 30 s. Uses only `tiers.visitor.count`. Empty, zero, or unreachable shows "counting starts soon" |
 | `src/site/name.js` | `GAME_NAME`, currently "Ho Ho Honeypot". `TODO-COMMS`: not approved yet |
-| `src/site/fonts/` | Shared Chimney Hand files |
+| `src/site/fonts/` | Shared Chimney Hand files, plus self-hosted Roboto 400 and 500 for body copy |
 | `src/site/game/art/`, `santa/`, `sound/` | Game art, Santa puppet, `damage.m4a` |
 | `src/worker/` | Trap and API. Staging runs the Worker first, then falls through to static assets for `/`, `/game`, and `/how/` |
 | `tools/art/`, `tools/title/` | Art pipelines |
@@ -32,6 +32,7 @@ npm run dev                                         # http://127.0.0.1:8787/  st
                                                     # /api/stats, /chimney/*, /santa-admin  trap and API
 npm test                                            # Worker unit tests
 python3 tests/game_play.py                          # game play-through (headless Chrome)
+python3 tests/jump_hearth.py <dir> hearth over      # test-only jump to the hearth or game-over card
 python3 tests/perf.py --dpr 1.5                     # frame time at 0, 600 and 1,000 m
 python3 tests/wall_check.py                         # side wall darkness
 python3 tools/art/check_tiles.py                    # 3x3 seam check on the six wall tiles
@@ -59,17 +60,25 @@ Production still needs, before any deploy:
 - Torn-paper backgrounds use nine-slice `border-image`
 - Hit and game-over sound: `sound/damage.m4a`
 - `.DS_Store` files removed from the repo on disk; staging no longer serves them
+- Body copy is self-hosted Roboto 400 and 500. Chimney Hand stays for headings, notes and buttons. No Google Fonts request on `/`, `/game/` or `/how/`
+- Full-lives snowflake pickup pops "Power up!"
+- Soundtrack is on by default and starts on Start falling. A manual off is remembered in `localStorage`
+- Depth-ruler hearth icon is a flame cut from `fx_flame_sheet`. The old code-drawn icon stays as fallback
+- Personal best shows on the start screen and both end cards as "your best: X m", stored on this device only
 
 ## Open
 - **"How it works" screen** is a plain stand-in. The owner has not designed it yet
 - Gingerbread has no art
 - **Copy:** all `TODO-COMMS`. `GAME_NAME` is not approved yet
 - FTC figure still needs a check against the primary source
-- Soundtrack mix not ear-checked against the hit sounds
+- Soundtrack mix not ear-checked against the hit sounds. Music gain is 0.1, below the effects gain of 0.3
 - Font rule: some counter strings still use Hand below 20 px
 - Game-over and win cards use the older, narrower paper; check text near the edges
 - Title fire-through, mouth Play button, and the two title button images still need an owner review
 - `llms.txt` still starts with "Down the chimney" because that lure text was left unchanged
+- Trap pages in `src/worker/html.js` still name Nunito Sans. Those pages were left unchanged
+- docs/02 still names Nunito Sans for body copy. The site now uses Roboto
+- Safari soundtrack unlock on Start falling was not checked: Safari remote automation is off
 
 ## Known issues and risks
 - Frame time (headless, software render, DPR 1.5, worst of 600 frames): 0 m 22 ms, 600 m 23 ms, 1,000 m 28 ms. Do not add more per-frame effects. Check a real device

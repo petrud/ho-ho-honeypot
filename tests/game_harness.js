@@ -43,7 +43,7 @@ async function run(){
        `font ${fs}px, h ${sc.offsetHeight}, label ${Math.round(sr.left)}-${Math.round(sr.right)} x ${Math.round(sr.top)}-${Math.round(sr.bottom)}, card top ${Math.round(cr.top)}, viewport ${innerWidth}`);
     const bg=getComputedStyle(ov).backgroundColor; ok(id+' card: light paper-coloured veil behind it',/rgba\(24\d, 24\d, 24\d, 0\.[5-9]/.test(bg),bg);
     if(tip){const t=document.getElementById(tip),l=t.previousElementSibling,cs=getComputedStyle(t);
-      ok(id+' card: scam tip in Roboto 16 px under a handwritten label',cs.fontSize==='16px'&&cs.fontFamily.startsWith('"Roboto"')&&/Scam-proof tip:/.test(l.textContent)&&getComputedStyle(l).fontFamily.includes('Chimney Hand')&&t.textContent.length>20&&t.textContent[0]===t.textContent[0].toUpperCase(),cs.fontSize+' '+cs.fontFamily.slice(0,20)+' | '+t.textContent.slice(0,30));}
+      ok(id+' card: scam tip in Roboto 16 px under a handwritten label',cs.fontSize==='16px'&&/Roboto/.test(cs.fontFamily)&&/Scam-proof tip:/.test(l.textContent)&&getComputedStyle(l).fontFamily.includes('Chimney Hand')&&t.textContent.length>20&&t.textContent[0]===t.textContent[0].toUpperCase(),cs.fontSize+' '+cs.fontFamily.slice(0,20)+' | '+t.textContent.slice(0,30));}
   };
   cardCheck('start');
   document.getElementById('bStart').click(); await sleep(300);
