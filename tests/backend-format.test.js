@@ -21,6 +21,17 @@ describe("Bot’s-eye view freshness", () => {
     );
   });
 
+  it("keeps scanner probes out of the empty wild check", () => {
+    const parsed = F.parseStats({
+      source: "wild",
+      tiers: { visitor: { count: 2 }, naughty: { count: 0 }, thief: { count: 0 } },
+      probes: 9,
+    });
+    assert.equal(parsed.probes, 9);
+    assert.equal(parsed.visitor, 2);
+    assert.equal(parsed.empty, false);
+  });
+
   it("keeps OFFLINE for a failed fetch", () => {
     assert.equal(
       F.freshnessText({ now: 200000, updatedAt: 20000, failed: true, closed: true }),

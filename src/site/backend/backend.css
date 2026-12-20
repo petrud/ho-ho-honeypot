@@ -82,6 +82,7 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;f
 .bar{display:block;width:100%;margin-top:8px;image-rendering:pixelated}
 .scale{margin:6px 0 0;min-height:1.2em;color:var(--mute);font-size:11px;letter-spacing:.12em;font-variant:small-caps}
 .defn{margin:4px 0 0;color:var(--mute);font-size:11px;letter-spacing:.12em;font-variant:small-caps}
+.probes{margin:-12px 0 28px;color:var(--mute);font-size:11px;letter-spacing:.12em;font-variant:small-caps}
 
 .waitbox{display:none;padding:18px 0 8px}
 .page.wait .live{display:none}

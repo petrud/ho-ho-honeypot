@@ -58,6 +58,7 @@
     nFell: document.getElementById('nFell'),
     nRules: document.getElementById('nRules'),
     nKey: document.getElementById('nKey'),
+    probeLine: document.getElementById('probeLine'),
     barFell: document.getElementById('barFell'),
     barRules: document.getElementById('barRules'),
     barKey: document.getElementById('barKey'),
@@ -341,6 +342,9 @@
     paintMetric(data.naughty, els.nRules, els.barRules, els.scaleRules, 3);
     paintMetric(data.thief, els.nKey, els.barKey, els.scaleKey, 3);
     els.keyStatus.classList.toggle('on', data.thief > 0);
+    if (els.probeLine) {
+      els.probeLine.textContent = 'Scanner probes: ' + data.probes.toLocaleString('en-GB') + ' (not bots in the chimney)';
+    }
     const top = data.deepest.slice().sort((a, b) => b.floor - a.floor)[0];
     const maxFloor = top ? Math.max(top.floor, 1) : 1;
     const floor = top ? top.floor : 0;
