@@ -23,6 +23,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
   const lite = !!(window.TITLE_LITE || /[?&]lite(?:&|$)/.test(location.search) || coarse || innerWidth < 600);
+  const DEBUG = /[?&]debug(?:&|$)/.test(location.search);
+  const dbg = { ft: [], el: null, t0: 0 };
   if (lite) CONFIG.FLAME_FPS = 6;
   const root = $('title'), btn = $('bStart'), howBtn = $('bHow'), backBtn = $('bBack');
   const cv = $('sceneCv');
@@ -437,6 +439,20 @@
     T += dt; if (!aiming) scream = Math.max(0, scream - dt);
     if (!lite) updateEmbers(dt);
     draw(now);
+    if (DEBUG) debugTick(now, dt);
+  }
+
+  function debugTick(now, dt) {
+    if (!dbg.el) {
+      dbg.el = document.createElement('pre');
+      dbg.el.style.cssText = 'position:fixed;left:6px;bottom:48px;z-index:99;margin:0;padding:6px 8px;background:rgba(0,0,0,.72);color:#9f9;font:12px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;border-radius:4px;';
+      document.body.appendChild(dbg.el);
+    }
+    dbg.ft.push(dt * 1000); if (dbg.ft.length > 120) dbg.ft.shift();
+    if (now - dbg.t0 < 250) return; dbg.t0 = now;
+    const avg = dbg.ft.reduce((a,b)=>a+b,0) / dbg.ft.length;
+    const mem = window.TITLE_SCENE ? TITLE_SCENE.imageMemoryMB().toFixed(1) : 'n/a';
+    dbg.el.textContent = 'lite ' + (lite ? 'on' : 'off') + '\nframe ' + avg.toFixed(1) + ' ms\nimage+canvas ' + mem + ' MB\ncanvas ' + cv.width + 'x' + cv.height + '  dpr ' + DPR;
   }
 
   function startLoop() {
