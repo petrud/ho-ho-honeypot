@@ -616,12 +616,13 @@ const sfx=(()=>{
   }
   let noiseBuf=null, live=0, windAt=0, force=false;
   /* the hit and game-over sound is a recorded file supplied by the product owner (sound/damage.m4a); the code-made sounds below are the fallback until it has loaded, or if it can't */
+  const DMG_SKIP=.64, DMG_LEN=.4;   // the file has 0.66 s of silence before the sound and silence after about 0.98 s: skip the first, play only the sound
   let dmgBuf=null, dmgSrc=null, dmgG=null, dmgAt=-9;
   function loadDamage(){ try{ fetch('sound/damage.m4a').then(r=>{if(!r.ok)throw 0; return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{dmgBuf=buf;}).catch(()=>{}); }catch(e){} }
   function playDamage(){ if(!dmgBuf||!can())return false; const t=now();
     if(t-dmgAt<.25)return true;                                   // a second hit in the same instant doesn't restart it
     if(dmgSrc){ try{ dmgG.gain.cancelScheduledValues(t); dmgG.gain.setTargetAtTime(0,t,.015); dmgSrc.stop(t+.08); }catch(e){} }   // a newer hit cuts the older one short
-    const src=ac.createBufferSource(), g=ac.createGain(); src.buffer=dmgBuf; g.gain.value=.9; src.connect(g); g.connect(master); done(src,g); src.start(t); dmgSrc=src; dmgG=g; dmgAt=t; return true; }
+    const src=ac.createBufferSource(), g=ac.createGain(); src.buffer=dmgBuf; g.gain.value=.9; src.connect(g); g.connect(master); done(src,g); src.start(t,DMG_SKIP,DMG_LEN); dmgSrc=src; dmgG=g; dmgAt=t; return true; }
   const done=(src,...nodes)=>{ live++; src.onended=()=>{ live--; for(const n of nodes){try{n.disconnect();}catch(e){}} try{src.disconnect();}catch(e){} }; };   // every one-shot node is disconnected when it ends, so nothing piles up
   const now=()=>ac.currentTime, can=()=>!!ac&&(force||ac.state==='running');   // no one-shot sounds while the context is suspended (hidden tab, blocked autoplay): nothing to hear and nothing to pile up
   function tone(type,f0,f1,t0,dur,vl,o){ o=o||{}; vl=Math.min(vl*FXG,G.fx);
