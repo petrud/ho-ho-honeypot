@@ -112,6 +112,7 @@
     if (row && typeof row.label === 'string' && row.label.indexOf('self-identified as ') === 0) return row.label;
     if (row && typeof row.ua_family === 'string' && row.ua_family.indexOf('self-identified as ') === 0) return row.ua_family;
     if (row && typeof row.ua_family === 'string' && row.ua_family) return 'self-identified as ' + row.ua_family;
+    if (row && typeof row.family === 'string' && row.family.indexOf('self-identified as ') === 0) return row.family;
     if (row && typeof row.family === 'string' && row.family) return 'self-identified as ' + row.family;
     return 'self-identified as unknown';
   }

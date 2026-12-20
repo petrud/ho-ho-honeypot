@@ -44,4 +44,14 @@ describe("Bot’s-eye view freshness", () => {
       "OFFLINE, LAST UPDATE 3 MIN AGO",
     );
   });
+
+  it("does not double the self-identified prefix on recent event labels", () => {
+    const row = F.safeEvent({
+      time: "2026-12-20T18:06:51.549Z",
+      tier: "naughty",
+      ua_family: "self-identified as GPTBot",
+      floor: 26,
+    });
+    assert.equal(F.familyLabel(row), "self-identified as GPTBot");
+  });
 });
