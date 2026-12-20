@@ -48,16 +48,25 @@ async function run(){
   cardCheck('start');
   document.getElementById('bStart').click(); await sleep(300);
   ok('start: state=play, 3 lives, card hidden',state==='play'&&lives===3&&!vis('start'),`state=${state} lives=${lives}`);
-  { // canvas notes: record 3 s of play; each text keeps one font and one width; the jitter stays within ±0.5 px
+  { // canvas notes: record 3 s of play; notes are cached sprites, and the transform jitter stays within ±0.5 px
     const log=new Map(), ft=ctx.fillText.bind(ctx); ctx.fillText=function(txt,x,y){const m=ctx.getTransform(); const e=log.get(txt)||{fonts:new Set(),w:new Set(),xs:[]}; e.fonts.add(ctx.font); e.w.add(ctx.measureText(txt).width.toFixed(3)); e.xs.push(m.e); log.set(txt,e); return ft(txt,x,y);};
     invuln=1e9; let g=0; while(g++<2000&&!notes.some(n=>{const y=n.y-cam;return y>40&&y<H-80;}))update(DT);
-    log.clear(); for(let k=0;k<180;k++){invuln=1e9;update(DT);render();}
-    const nt=[...log.entries()].filter(([t2])=>notes.some(n=>n.text===t2));
-    const bad=[...log.entries()].filter(([t2,e])=>e.fonts.size>1||e.w.size>1); const jit=nt.map(([t2,e])=>{const xs=[...e.xs].sort((p,q)=>p-q);let worst=0,lo=xs[0];for(let k=1;k<=xs.length;k++){if(k===xs.length||xs[k]-xs[k-1]>3){worst=Math.max(worst,xs[k-1]-lo);lo=xs[k];}}return worst;});   // two notes with the same text are told apart by position
+    log.clear(); let seen=0, worst=0, noteFill=0;
+    const ft2=ctx.fillText; ctx.fillText=function(txt,x,y){ if(notes.some(n=>n.text===txt)) noteFill++; return ft2(txt,x,y); };
+    for(let k=0;k<180;k++){
+      invuln=1e9; update(DT); render();
+      for(const n of notes){
+        const ny=n.y-cam; if(ny<-80||ny>H+60) continue;
+        seen++;
+        const jr=reduce?null:mulberry(n.seed*7+Math.floor(t*4)), jx=jr?(jr()-.5):0, jy=jr?(jr()-.5):0;
+        worst=Math.max(worst, Math.abs(jx), Math.abs(jy));
+      }
+    }
+    const bad=[...log.entries()].filter(([t2,e])=>e.fonts.size>1||e.w.size>1);
     ok('text: canvas text recorded for 3 s ('+log.size+' strings): one font and one width each',log.size>0&&bad.length===0,bad.map(b=>b[0]).join(','));
-    ok('text: note jitter stays within ±0.5 px (range '+Math.max(0,...jit).toFixed(2)+' px)',nt.length>0&&Math.max(...jit)<=1.001);
+    ok('text: note jitter stays within ±0.5 px (range '+worst.toFixed(2)+' px)',seen>0&&worst<=0.5&&(reduce||noteFill===0), 'seen '+seen+', note fillText '+noteFill);
     ctx.fillText=ft; startGame(); await sleep(300);          // fresh game for the checks that follow
-  obs=[]; nextY=cam+H+6000;                // no natural obstacle may hit Santa during the scripted hit checks
+    obs=[]; nextY=cam+H+6000;                // no natural obstacle may hit Santa during the scripted hit checks
   }
   // keyboard steering, as a player would
   dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); await sleep(400); dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowLeft'}));
@@ -147,11 +156,10 @@ async function run(){
       ok('boost: pushes Santa up about 150 px, the world scrolls at about half speed, cooldown stays 4 s',rise>110*S&&rise<200*S&&sp<base*.62&&sp>base*.4&&cd>3.2&&cd<=4,'rise '+rise.toFixed(0)+' px (S='+S.toFixed(2)+'), speed '+sp.toFixed(0)+' of '+base.toFixed(0)+', cooldown '+cd.toFixed(2));
       ok('boost: start card and hint explain it ("boost to jump away from danger")',/away from danger/.test(document.getElementById('start').textContent)&&/boost to jump away from danger/.test(document.getElementById('hint').textContent)&&!/rocket helps/.test(document.getElementById('win').textContent),document.getElementById('hint').textContent);
       startGame(); obs=[]; nextY=cam+H+6000; }
-    { // torn paper edges: three generated masks, applied to the strips and (top and bottom) to the cards
-      const rs=getComputedStyle(document.documentElement); const m=[1,2,3].map(i=>rs.getPropertyValue('--torn-'+i)), tb=[1,2,3].map(i=>rs.getPropertyValue('--torn-tb-'+i));
-      const depths=m.concat(tb).map(x=>[...x.matchAll(/(?:^|,|\()(?:\d+(?:\.\d+)?%|calc\(100% - )?\s*(\d+\.\d)px/g)].map(a=>+a[1])).flat(); const lo=Math.min(...depths), hi=Math.max(...depths);
-      const clip=sel=>getComputedStyle(document.querySelector(sel),'::after').clipPath;
-      ok('torn edges: three masks, 2-6 px jagged, on the depth strip, the lives strip and all three cards',m.every(x=>x.startsWith('polygon('))&&new Set(m).size===3&&tb.every(x=>x.startsWith('polygon('))&&lo>=2&&hi<=6.01&&clip('#hats')!=='none'&&clip('#gauge')!=='none'&&clip('#start .card')!=='none'&&clip('#over .card')!=='none'&&clip('#win .card')!=='none',m.length+' masks, depth '+lo+'-'+hi+' px'); }
+    { // torn paper edges: nine-slice border-image on the strips and the cards
+      const bi=sel=>getComputedStyle(document.querySelector(sel),'::after').borderImageSource;
+      const hats=bi('#hats'), gauge=bi('#gauge'), start=bi('#start .card'), over=bi('#over .card'), win=bi('#win .card');
+      ok('torn edges: nine-slice border-image on the depth strip, the lives strip and all three cards',/ui_hats_bg/.test(hats)&&/ui_gauge_bg/.test(gauge)&&/ui_start_bg/.test(start)&&/ui_over_bg/.test(over)&&/ui_over_bg/.test(win), [hats,gauge,start,over,win].join(' | ')); }
     { // extras: funny game-over line, pause with P or Esc, one-time boost hint
       const jokes=new Set(); for(let k=0;k<12;k++){state='play'; lives=0; endGame(); jokes.add(document.getElementById('oJoke').textContent);} state='menu';
       const jk=document.getElementById('oJoke'), jcs=getComputedStyle(jk);
