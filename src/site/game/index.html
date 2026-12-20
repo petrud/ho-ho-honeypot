@@ -306,7 +306,7 @@ function drawSnowPlaceholder(){
   g.save(); cap(); g.clip(); g.fillStyle='#e2434b'; g.fillRect(-L,-R,L,2*R); g.fillStyle='#fdf6e3'; g.fillRect(0,-R,L,2*R);
   g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(-L,-R+8,2*L,9); g.fillStyle='rgba(59,59,64,.12)'; g.fillRect(-L,R-14,2*L,14); g.restore();
   g.lineJoin='round'; g.lineWidth=5; g.strokeStyle='#3b3b40'; cap(); g.stroke(); g.lineWidth=3; g.beginPath(); g.moveTo(0,-R+2); g.lineTo(0,R-2); g.stroke();
-  g.fillStyle='#3b3b40'; g.font='700 46px "Chimney Hand","Segoe Print","Comic Sans MS",cursive'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CHILL',54,4);
+  g.fillStyle='#3b3b40'; g.font='700 46px "Chimney Hand","Segoe Print","Comic Sans MS",cursive'; g.textAlign='center'; g.textBaseline='middle'; g.fillText((window.SNOW_COPY&&window.SNOW_COPY.full)||'Power up!',54,4);
   art.snow=c;
 }
 drawSnowPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawSnowPlaceholder);
@@ -805,7 +805,7 @@ function winGame(){state='won';sfx.win();syncMusic();cv.style.cursor='';$('boost
   $('wBest').textContent='Your best: '+bestText(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); scamStat('wStat'); show('win');}
 function scamStat(id){ const e=$(id), v=window.SCAM_STAT; e.hidden=!v; if(v)e.textContent=v; }   // game-over and win cards only
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
-/* floating words: "+1 UP" (or "CHILL" at full lives) pops in at Santa, rises and fades over 1 s */
+/* floating words: "+1 UP" (or "Power up!" at full lives) pops in at Santa, rises and fades over 1 s */
 let pops=[];
 const POP_LIFE=1;
 function popText(text){ const c=pts[1]; pops.push({text,x:c.x,y:c.y+cam-50*S*SK,t:0}); if(pops.length>6)pops.shift(); }
@@ -951,7 +951,7 @@ function update(dt){
     doodles=doodles.filter(d=>d.y-cam>-160);
     for(const o of obs){
       if(o.t!=='pickup'||o.dead)continue; const ag=artGeo(o); if(!ag||ag.cy>H+200||ag.cy<-200)continue;
-      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();chillT=3;const full=lives>=3;if(!full){lives++;renderHats();}burst(ag.cx,ag.cy,[MGREEN,MYELLOW,MRED,MBLUE,'#ffffff']);popText(full?'CHILL':'+1 UP');break;}}
+      for(const [i,r] of HIT){const p=pts[i]; if(hitArt(p.x,p.y,r*S*SK*HITK,ag)){o.dead=true;sfx.cookie();chillT=3;const full=lives>=3;if(!full){lives++;renderHats();}burst(ag.cx,ag.cy,[MGREEN,MYELLOW,MRED,MBLUE,'#ffffff']);popText(full?((window.SNOW_COPY&&window.SNOW_COPY.full)||'Power up!'):'+1 UP');break;}}
     }
     if(invuln>0)invuln-=dt;
     else{

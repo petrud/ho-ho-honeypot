@@ -145,10 +145,10 @@ async function run(){
       }
       ok('hits: the obstacle stays in the world after a hit and one obstacle costs exactly one life (all types)',res.every(x=>/:ok$/.test(x)),res.join(' '));
       startGame(); obs=[]; nextY=cam+H+6000; }
-    { // snowflake feedback: "+1 UP" (CHILL at 3 lives) in marker green, 1 s
+    { // snowflake feedback: "+1 UP" (Power up! at 3 lives) in marker green, 1 s
       const grab=l=>{startGame(); obs=[]; nextY=cam+H+6000; cam=150*PPM; lives=l; renderHats(); const p=pts[1]; obs.push({t:'pickup',u:Math.min(.9,Math.max(.1,(p.x-shaftL)/shaftW)),y:cam+p.y,art:'snow',seed:seedN++}); invuln=1e9; update(DT); const q=pops.slice(); for(let k=0;k<5;k++){update(DT);render();} return q;};
       const a=grab(2), b=grab(3), pA=a[0], pB=b[0]; const alive=pops.length; for(let k=0;k<Math.round(1.1/DT);k++){update(DT);} 
-      ok('snowflake feedback: "+1 UP" with 2 lives, "CHILL" at 3, hand font in marker green, gone after 1 s',a.length===1&&pA.text==='+1 UP'&&b.length===1&&pB.text==='CHILL'&&alive===1&&pops.length===0&&MGREEN==='#57a06f',(pA&&pA.text)+' / '+(pB&&pB.text)+' live '+alive+' after '+pops.length);
+      ok('snowflake feedback: "+1 UP" with 2 lives, "Power up!" at 3, hand font in marker green, gone after 1 s',a.length===1&&pA.text==='+1 UP'&&b.length===1&&pB.text==='Power up!'&&alive===1&&pops.length===0&&MGREEN==='#57a06f',(pA&&pA.text)+' / '+(pB&&pB.text)+' live '+alive+' after '+pops.length);
       startGame(); obs=[]; nextY=cam+H+6000; }
     { // boost: lifts Santa about 150 px up the screen, world at about half speed, 4 s cooldown, hint and card say so
       startGame(); obs=[]; nextY=cam+H+6000; cam=300*PPM; invuln=1e9; tx=W/2; ty=H*.4; boostCD=0; for(let k=0;k<90;k++)update(DT);

@@ -19,3 +19,8 @@ window.STATS_COPY={
    ("People 60+ reported over $3 billion in fraud losses in 2025", US FTC, Protecting Older Consumers 2025–2026).
    Check the primary FTC source before launch. */
 window.SCAM_STAT='People 60+ reported over $3 billion in fraud losses in 2025 (FTC).';   // TODO-VERIFY, TODO-COMMS
+
+/* Snowflake pickup, first grab at full lives. Same pop style and 1 s timing as "+1 UP". TODO-COMMS */
+window.SNOW_COPY={
+  full:'Power up!'                                            // TODO-COMMS
+};
