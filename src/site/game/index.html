@@ -43,7 +43,7 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #hats,#gauge{position:absolute; pointer-events:none; isolation:isolate;}
 /* the paper strips: a hard shadow layer and a paper layer sit behind the content, both torn at the edges with the same mask; the tape is a real element on top */
 /* the strips are the owner's torn-paper scans (art/ui_*_bg.webp, stretched to the element) with a hard drop shadow */
-#hats::after,#gauge::after,#stats::after{content:""; position:absolute; inset:0; z-index:-1; background:#f3f0e7 0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22));}
+#hats::after,#gauge::after,#stats::after{content:""; position:absolute; inset:0; z-index:-1; background:0 0/100% 100% no-repeat; filter:drop-shadow(2px 3px 0 rgba(59,59,64,.22));}   /* no fill colour: only the torn paper shows */
 #hats::after{background-image:url(art/ui_hats_bg.webp);} #gauge::after{background-image:url(art/ui_gauge_bg.webp);} #stats::after{background-image:url(art/ui_stats_bg.webp);}
 /* live counter: a taped paper note on the left, under the lives */
 #stats{position:absolute; left:16px; top:92px; width:182px; padding:24px 14px 20px; pointer-events:none; isolation:isolate; transform:rotate(1deg); text-align:center;}
@@ -149,9 +149,11 @@ ul.how li::before{content:"•"; position:absolute; left:2px; color:var(--redpen
 .card .note{font-family:var(--hand); font-size:22px; line-height:1.15; color:var(--redpencil); margin-top:16px; transform:rotate(-1deg);}
 .card .joke{font-family:var(--hand-still); font-weight:700; font-size:22px; line-height:1.1; color:var(--redpencil); margin:6px 0 10px; transform:rotate(-1deg);}
 .card .stat{font-family:var(--hand-still); font-weight:700; font-size:44px; margin:0; line-height:1;}
-button.go{appearance:none; border:2.5px solid var(--graphite); border-radius:22px 8px 20px 9px; background:var(--marker); color:var(--btn-ink); font:700 27px var(--hand-still); padding:8px 26px 10px; margin-top:6px; cursor:pointer; box-shadow:3px 4px 0 var(--graphite);}
-button.go:active{transform:translate(2px,3px); box-shadow:1px 1px 0 var(--graphite);}
-button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px;}
+/* the card buttons are the owner's red marker on torn paper (art/ui_btn_bg.webp); no fill colour, so only the paper shows */
+button.go{appearance:none; border:0; background:url(art/ui_btn_bg.webp) 0 0/100% 100% no-repeat; color:var(--btn-ink); font:700 27px var(--hand-still); padding:20px 46px 22px; margin-top:6px; cursor:pointer; filter:drop-shadow(3px 4px 0 rgba(59,59,64,.35));}
+button.go:active{transform:translate(2px,3px); filter:drop-shadow(1px 1px 0 rgba(59,59,64,.35));}
+button.go:focus-visible{outline:3px dashed var(--graphite); outline-offset:4px; border-radius:20px;}
+#over .card button.go,#win .card button.go{display:block; margin:10px auto 0;}   /* centred on the paper */
 </style>
 </head>
 <body>
