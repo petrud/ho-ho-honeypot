@@ -1,54 +1,76 @@
-# 09 Game status (handoff, tag `game-v1`)
+# 09 Game status
 
 Numbering: `07-capacity-and-cost.md` keeps 07; this file replaces the old `07-game-status.md` (deleted). Values here are in code; docs/03 is the original spec.
 
-## Structure (`src/site/game`)
+## Structure
+One origin. `npm run dev` serves the Worker, the start screen, the game, and the trap together.
+
 | Path | What |
 |---|---|
-| `index.html` | The game: CSS, markup, one IIFE script (state, input, physics, spawn, render, `sfx` audio, cards, gauge, glow, embers, confetti) |
-| `content.js` | Win-card copy, counter-panel copy, scam stat line. All `TODO-COMMS`; the scam stat is `TODO-VERIFY` |
-| `stats.js` | Counter client: polls `GET /api/stats` every 30 s, "counting starts soon" if empty or unreachable |
-| `art/` | Webp: walls (`back_*`, `side_*`), `obj_*`, doodles, `hearth`, `top`, `ui_*_bg` (torn-paper backgrounds) |
-| `santa/`, `fonts/`, `sound/` | Santa puppet parts and faces; chimney-hand and Nunito Sans; `damage.m4a` (owner's recording, played from 0.64 s for 0.4 s) |
-Also: `src/site/title/` (title page, see Open), `src/worker/` (trap and API, untouched by game work), `tools/art/` (art pipeline: `run_all.sh`, `snow.py`, `paper_bgs.py`, `check_tiles.py`), `docs/copy-review.md` (every content.js string with font and size).
+| `src/site/index.html` | Start screen at `/`. Play goes to `/game`. How it works goes to `/how/`. Hidden `/chimney/1` lure and HTML comment stay on this page |
+| `src/site/title/` | Title art, `layers.js`, button images. `/title/` redirects to `/` |
+| `src/site/how/index.html` | Plain How it works page. Copy is `TODO-COMMS`. No link into `/chimney/*` |
+| `src/site/game/index.html` | The game: CSS, markup, one IIFE script |
+| `src/site/game/content.js` | Win-card copy, counter-panel copy, scam stat line. All `TODO-COMMS`; the scam stat is `TODO-VERIFY` |
+| `src/site/stats.js` | Shared counter client for the start page and the game. Polls `GET /api/stats` every 30 s. Uses only `tiers.visitor.count`. Empty, zero, or unreachable shows "counting starts soon" |
+| `src/site/name.js` | `GAME_NAME`, currently "Ho Ho Honeypot". `TODO-COMMS`: not approved yet |
+| `src/site/fonts/` | Shared Chimney Hand files |
+| `src/site/game/art/`, `santa/`, `sound/` | Game art, Santa puppet, `damage.m4a` |
+| `src/worker/` | Trap and API. Staging runs the Worker first, then falls through to static assets for `/`, `/game`, and `/how/` |
+| `tools/art/`, `tools/title/` | Art pipelines |
+| `docs/copy-review.md` | Every `content.js` string with font and size |
+
+`assets/raw/` is not in the Worker asset directory.
 
 ## Run and test
 ```
-cd src/site && python3 -m http.server 8000      # open /game/ (add ?debug for the overlay)
-python3 tests/game_play.py                      # 84 checks, about 4 min (headless Chrome)
-python3 tests/perf.py --dpr 1.5                 # frame time at 0, 600 and 1,000 m
-python3 tests/wall_check.py                     # side wall darkness
-python3 tools/art/check_tiles.py                # 3x3 seam check on the six wall tiles
+npm run dev                                         # http://127.0.0.1:8787/  start screen
+                                                    # /game  game (assets redirect /game to /game/)
+                                                    # /how/  how it works
+                                                    # /api/stats, /chimney/*, /santa-admin  trap and API
+npm test                                            # Worker unit tests
+python3 tests/game_play.py                          # game play-through (headless Chrome)
+python3 tests/perf.py --dpr 1.5                     # frame time at 0, 600 and 1,000 m
+python3 tests/wall_check.py                         # side wall darkness
+python3 tools/art/check_tiles.py                    # 3x3 seam check on the six wall tiles
 python3 tests/shots.py <dir> title over level3 [--size 390x844]
-sh tools/art/run_all.sh                         # whole art pipeline, raw to game
+sh tools/art/run_all.sh                             # whole art pipeline, raw to game
 ```
 
+Local D1 needs `schema.sql` applied once: `npm run db:local`. `HASH_SALT` stays in `.dev.vars` or a platform secret, never in the repo.
+
+## Production
+Do not deploy production. Production route config was left unchanged: the Worker still runs first only for `/chimney/*`, `/santa-admin`, and `/api/stats`. Because `/` is already a static asset in production, a future production deploy would serve `src/site/index.html` as the start screen without a Worker `/` handler.
+
+Production still needs, before any deploy:
+- the Valtech owner to confirm the domain
+- the real production D1 id in place of the placeholder
+- `HASH_SALT` as a production secret
+- a dry run, then a staging deploy, then production
+
 ## Done
-- Game, ragdoll Santa (arms raised, hands wobble), obstacles, snowflake pickup (owner's art, 25% bigger), lives, boost, pause, soundtrack toggle
-- Local best score on start, game-over, win cards and the depth ruler
-- Win card: confetti (off with reduced motion), copy from `content.js`, counter link, FTC line
-- Live counter panel on the left (bots trapped, optional curious humans, flags "at least" and "test data")
-- Depth glow from 40 m, soft flicker at the hearth, a few embers from about 250 m
-- Walls tile exactly in both directions (min-error join, wrapping warps), checked 3x3
-- Rough headline and note text (SVG displacement, static, off with reduced motion)
-- Owner's torn-paper backgrounds on gauge, lives, counter, music and sound buttons, all three cards, red buttons and the bot note popup. All are nine-slice (`border-image`), so edges keep their shape at any size
-- No dotted focus outline on red buttons: keyboard focus is a lift and a darker shadow
-- Hit and game-over sound: the owner's own recording `sound/damage.m4a` (rights confirmed by the owner); code-made sounds are the fallback if it fails to load
+- Game, ragdoll Santa, obstacles, snowflake pickup, lives, boost, pause, soundtrack toggle
+- Start screen at `/`, game at `/game`, shared fonts, shared counter client
+- Live counter on the start screen and the game left panel
+- Win card: confetti, copy from `content.js`, no `/counter/` link
+- FTC line uses the docs/01 wording and is marked `TODO-VERIFY`
+- Torn-paper backgrounds use nine-slice `border-image`
+- Hit and game-over sound: `sound/damage.m4a`
 
 ## Open
-- **Tests:** `game_play.py` ends 82 pass, 2 fail. Both checks are out of date, not game bugs: "note jitter" reads `fillText`, but notes are now cached sprites; "torn edges" looks for clip-path masks, now `border-image`. Update both checks
-- **Title page:** `src/site/title/index.html` has uncommitted-before-handoff edits from another thread (fire and logo canvas) plus `btn_how.webp`, `btn_play.webp`. Committed as found, not reviewed or tested here
-- **Counter page:** `/counter/` does not exist; the win-card link would 404. Confirm the URL
-- **"How it works" screen** not built; gingerbread has no art
-- **Copy:** all `TODO-COMMS`. FTC figure ($12.5 billion, 2024) was written from memory: verify
+- **"How it works" screen** is a plain stand-in. The owner has not designed it yet
+- Gingerbread has no art
+- **Copy:** all `TODO-COMMS`. `GAME_NAME` is not approved yet
+- FTC figure still needs a check against the primary source
 - Soundtrack mix not ear-checked against the hit sounds
-- Font rule: counter title (19 and 15 px) and "counting starts soon" on phones (16 px) use Hand below 20 px
+- Font rule: some counter strings still use Hand below 20 px
 - Game-over and win cards use the older, narrower paper; check text near the edges
+- Title fire-through, mouth Play button, and the two title button images still need an owner review
+- `llms.txt` still starts with "Down the chimney" because that lure text was left unchanged
 
 ## Known issues and risks
-- Frame time (headless, software render, DPR 1.5, worst of 600 frames): 0 m 22 ms, 600 m 23 ms, 1,000 m 28 ms (2 frames over 25). Compositing of the glow layer is not measured. Check a real device
-- Safari, Firefox and real phones not tested by hand (headless Chrome only). Safari has no canvas filter, so on-wall notes stay plain there
-- Counter assumes `/api/stats` on the same origin; otherwise set `window.STATS_URL` (and the Worker needs CORS)
-- Short phones: the start card scrolls if taller than the screen
+- Frame time (headless, software render, DPR 1.5, worst of 600 frames): 0 m 22 ms, 600 m 23 ms, 1,000 m 28 ms. Do not add more per-frame effects. Check a real device
+- Safari, Firefox and real phones not tested by hand
+- Short phones: the game start card scrolls if taller than the screen
 - `wrangler.toml` holds a staging D1 id (an identifier, not a secret). Production id is a placeholder; do not deploy
 - `game_play.py` can flake under load on "play again after win" and art-load checks
