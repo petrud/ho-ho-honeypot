@@ -2,7 +2,7 @@
 
 Live site: [https://hohohoneypot.site/](https://hohohoneypot.site/)
 
-A Christmas site from Valtech with four parts:
+A Christmas site with four parts:
 
 1. A hidden, bottomless chimney of pages that wastes the time of bots that ignore the site’s rules.
 2. A live counter of those visits, shown in honest tiers.
