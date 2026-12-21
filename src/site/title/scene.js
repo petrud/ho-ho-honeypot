@@ -132,7 +132,7 @@
   const COLS = ['#e2434b','#f39a4c','#f7d84a','#f2c14e'];
 
   const BACK = {
-    TEXT: 'SEE THE BACK END',
+    TEXT: 'SEE THE BACKEND',
     LIGHT: '#ffffff', DARK: '#1a1a1a',
     GLYPH: {
       ' ': ['00000','00000','00000','00000','00000','00000','00000'],
@@ -465,25 +465,27 @@
   addEventListener('pointermove', e => { tpar.x = (e.clientX/W - .5)*-2; tpar.y = (e.clientY/H - .5)*-2; });
   addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => {
-    const audio = document.getElementById('fireLoop');
     if (document.hidden) {
       running = false; if (raf) cancelAnimationFrame(raf); raf = 0; looping = false;
-      if (audio) audio.pause();
     } else if (!document.body.classList.contains('how-open')) {
-      running = true; startLoop(); startFireSound();
+      running = true; startLoop(); tryFireSound();
     }
   });
   addEventListener('title:how-open', () => {
     running = false; if (raf) cancelAnimationFrame(raf); raf = 0; looping = false;
   });
   addEventListener('title:how-close', () => {
-    if (!document.hidden) { running = true; startLoop(); }
+    if (!document.hidden) { running = true; startLoop(); startFireSound(); }
   });
 
   function startFireSound() {
     if (typeof window.__startFireSound === 'function') window.__startFireSound();
   }
-  startFireSound();
+  function tryFireSound() {
+    if (typeof window.__tryFireSound === 'function') window.__tryFireSound();
+    else startFireSound();
+  }
+  tryFireSound();
 
   function aimOn() { aiming = true; if (!reduce) { scream = 1; flare = Math.max(flare, 1.2); } }
   function aimOff() { aiming = false; }
@@ -499,18 +501,20 @@
   howBtn.addEventListener('click', () => { window.dispatchEvent(new CustomEvent('title:how')); });
   btn.addEventListener('click', () => {
     if (started) return; started = true; root.classList.add('gone');
+    startFireSound();
     setTimeout(() => { running = false; window.dispatchEvent(new CustomEvent('title:start')); location.href = GAME_URL; }, reduce ? 450 : 1000);
   });
+  btn.addEventListener('touchend', startFireSound, {passive:true});
   function restoreTitle() {
     started = false; gone = 0; running = true;
     root.classList.remove('gone');
     layout();
-    startFireSound();
+    tryFireSound();
     startLoop();
   }
   addEventListener('pageshow', () => {
     if (started || root.classList.contains('gone') || !running) restoreTitle();
-    else startFireSound();
+    else tryFireSound();
   });
   if (window.GAME_NAME) document.title = window.GAME_NAME;
 

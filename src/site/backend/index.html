@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Bot’s-eye view · Ho Ho Honeypot</title>
-<link rel="stylesheet" href="backend.css?v=live5">
+<link rel="stylesheet" href="backend.css?v=live8">
 </head>
 <body>
 <div class="page wait" id="page">
@@ -46,15 +49,7 @@
         <div class="cred" id="credBlock">
           <p id="sinceLine" hidden></p>
           <p>Only bots that self-identify are named. Names can be faked.</p>
-          <p>This slows bots down and raises alarms. It does not stop scammers.</p>
         </div>
-        <p class="readmore"><a href="/how/">How to read this page</a></p>
-        <p class="built" id="builtOn">Built on:
-          <a href="https://agentic.tracebit.com/agents-play-games/" target="_blank" rel="noopener noreferrer">Tracebit, "Agents Play Games" (Dec 2026)</a>
-          · <a href="https://arxiv.org/abs/2411.02391" target="_blank" rel="noopener noreferrer">Zhang, Yu &amp; Yang, "Attacking Vision-Language Computer Agents via Pop-ups", ACL 2025 (arXiv 2411.02391)</a>
-          · <a href="https://www.microsoft.com/en-us/research/blog/magentic-marketplace-an-open-source-simulation-environment-for-studying-agentic-markets/" target="_blank" rel="noopener noreferrer">Microsoft Research, Magentic Marketplace (Nov 2025)</a>
-          · <a href="https://blog.cloudflare.com/ai-labyrinth/" target="_blank" rel="noopener noreferrer">Cloudflare, AI Labyrinth (Mar 2025)</a>
-        </p>
         <div class="toggle" id="labToggle" role="group" aria-label="Data source" hidden>
           <button type="button" id="btnWild" aria-pressed="true">Wild</button>
           <button type="button" id="btnLab" aria-pressed="false">Lab</button>
@@ -70,30 +65,28 @@
             <p class="num" id="nFell"> </p>
             <canvas class="bar" id="barFell" height="28" aria-hidden="true"></canvas>
             <p class="scale" id="scaleFell"></p>
-            <p class="defn">Requested a chimney floor</p>
+            <p class="defn">Each request for a chimney floor</p>
           </div>
           <div class="metric">
             <p class="mlab">Ignored the rules</p>
             <p class="num" id="nRules"> </p>
             <canvas class="bar" id="barRules" height="28" aria-hidden="true"></canvas>
             <p class="scale" id="scaleRules"></p>
-            <p class="defn">Went where robots.txt said no</p>
+            <p class="defn">Each request robots.txt asked bots to skip</p>
           </div>
-          <div class="metric">
-            <p class="mlab"><i class="status" id="keyStatus" aria-hidden="true"></i>Tried the fake key</p>
-            <p class="num" id="nKey"> </p>
-            <canvas class="bar" id="barKey" height="28" aria-hidden="true"></canvas>
-            <p class="scale" id="scaleKey"></p>
-            <p class="defn">Submitted a SANTA-KEY- value</p>
-          </div>
+          <p class="keyline" id="keyLine"><i class="status" id="keyStatus" aria-hidden="true"></i>Tried the fake key: <span id="nKey">0</span></p>
           <p class="probes" id="probeLine">Scanner probes: 0 (not bots in the chimney)</p>
           <div class="sec">
-            <p class="seclab">Deepest dive</p>
-            <p class="secsub">Each square is one floor, until the scale has to grow</p>
-            <canvas class="bar" id="barDive" height="18" aria-hidden="true"></canvas>
-            <p class="scale" id="scaleDive"></p>
-            <svg class="dim" id="diveDim" viewBox="0 0 460 72" aria-hidden="true"></svg>
-            <p class="divetxt" id="diveText"> </p>
+            <p class="seclab">Most visits</p>
+            <p class="secsub">Each counted request, by self-identified bot</p>
+            <ol class="board" id="visitBoard"></ol>
+            <p class="feedempty" id="visitEmpty" hidden>No named bots yet.</p>
+          </div>
+          <div class="sec">
+            <p class="seclab">Furthest down</p>
+            <p class="secsub">Deepest sequential floor. A jump does not count.</p>
+            <ol class="board" id="floorBoard"></ol>
+            <p class="feedempty" id="floorEmpty" hidden>No descent yet.</p>
           </div>
           <div class="sec">
             <p class="seclab">Event feed</p>
@@ -102,14 +95,20 @@
             <p class="feedempty" id="feedEmpty" hidden></p>
           </div>
         </div>
+        <p class="built" id="builtOn">Built on:
+          <a href="https://agentic.tracebit.com/agents-play-games/" target="_blank" rel="noopener noreferrer">Tracebit, "Agents Play Games" (Dec 2026)</a>
+          · <a href="https://arxiv.org/abs/2411.02391" target="_blank" rel="noopener noreferrer">Zhang, Yu &amp; Yang, "Attacking Vision-Language Computer Agents via Pop-ups", ACL 2025 (arXiv 2411.02391)</a>
+          · <a href="https://www.microsoft.com/en-us/research/blog/magentic-marketplace-an-open-source-simulation-environment-for-studying-agentic-markets/" target="_blank" rel="noopener noreferrer">Microsoft Research, Magentic Marketplace (Nov 2025)</a>
+          · <a href="https://blog.cloudflare.com/ai-labyrinth/" target="_blank" rel="noopener noreferrer">Cloudflare, AI Labyrinth (Mar 2025)</a>
+        </p>
         <p class="note">Names are self-reported and can be faked. No IP addresses are stored.</p>
       </section>
     </div>
   </div>
 </div>
-<script src="config.js?v=live5"></script>
-<script src="format.js?v=live5"></script>
-<script src="excerpts.js?v=live5"></script>
-<script src="backend.js?v=live5"></script>
+<script src="config.js?v=live8"></script>
+<script src="format.js?v=live8"></script>
+<script src="excerpts.js?v=live8"></script>
+<script src="backend.js?v=live8"></script>
 </body>
 </html>

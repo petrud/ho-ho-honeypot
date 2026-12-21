@@ -93,6 +93,17 @@ describe("classification", () => {
     assert.equal(fetcher.userInitiated, true);
   });
 
+  it("recognises Google-Extended instead of labelling it unknown", () => {
+    const result = classify({
+      userAgent: "Mozilla/5.0 (compatible; Google-Extended)",
+      path: "/chimney/1",
+    });
+    assert.equal(result.uaFamily, "Google-Extended");
+    assert.equal(result.visitor, true);
+    assert.equal(result.naughty, true);
+    assert.equal(result.curious, false);
+  });
+
   it("matches Claude-SearchBot before ClaudeBot", () => {
     const result = classify({
       userAgent: "Mozilla/5.0 Claude-SearchBot/1.0",

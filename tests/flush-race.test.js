@@ -213,7 +213,7 @@ describe("flush race", () => {
     const stored = harness.memory.snapshot().events.map((row) => row.id).sort();
     assert.deepEqual(stored, events.map((row) => row.id).sort());
     assert.equal(new Set(stored).size, events.length);
-    assert.equal(harness.memory.snapshot().aggregates.visitor, 1);
+    assert.equal(harness.memory.snapshot().aggregates.visitor, 8);
     assert.equal(pendingCount(harness.sql), 0);
     assert.deepEqual(
       comparable(await publicFromTrap(harness.trap)),

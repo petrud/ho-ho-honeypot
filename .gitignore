@@ -6,3 +6,6 @@ node_modules/
 .mf/
 assets/processed/art/*.png
 !assets/processed/art/_preview_objects.png
+assets/ho-ho-honeypot-media-list.xlsx
+assets/ho-ho-honeypot-handoff-files.zip
+assets/ho-ho-honeypot-handoff-files/

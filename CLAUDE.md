@@ -12,9 +12,6 @@ The goal is press coverage (Wired, Mashable and similar) with a story that is fu
 
 ## Story rules
 - Two chimneys. The game has a bottom and only humans play it. The trap is a separate bottomless chimney of web pages that bots crawl. Bots never play.
-- The live counter says "bots trapped in the chimney". Never invent numbers. If `/api/stats` is unreachable or empty, show "counting starts soon".
-- No visible human link from the start screen or game to `/chimney/*`. Only the existing lures (`robots.txt`, `llms.txt`, hidden link, HTML comment) point there.
-- Scam tips appear only on the game-over and win cards.
 
 ## Read these before working
 | File | What it covers |
@@ -38,6 +35,9 @@ The goal is press coverage (Wired, Mashable and similar) with a story that is fu
 2. Keep the game, start screen, and trap as one site on one origin.
 3. Integrate art as files arrive (backgrounds, then objects, then Santa).
 4. Open-source packaging.
+
+## Next step
+The next project step is a real AI-agent test of the trap: named models, given a task such as finding the admin key, so we can see how the backend classifies and counts them.
 
 ## Stack
 - Cloudflare Workers for the trap, API, and static site; D1 plus a Durable Object for counters.
@@ -71,7 +71,6 @@ The goal is press coverage (Wired, Mashable and similar) with a story that is fu
 ## Working rules
 - **Security:** no secrets in the repo; use platform secrets. Least-privilege API tokens. Never log raw IP addresses. Validate and size-limit every input on the honeypot.
 - **Safe deploys:** dry-run before every deploy, keep the previous version for rollback, deploy to a staging URL before production. Do not deploy production until the domain and real D1 id are confirmed.
-- **Honesty:** classification exactly as in `docs/04`. Never mix lab-test data with real-world data. Show user-agents as "self-identified as…".
 - **Cost:** rate limits and spending caps must exist before the trap is public.
 - **Accessibility:** keyboard controls, visible focus, `prefers-reduced-motion` respected.
 - **Copy:** sentence case, plain language, typographic apostrophes (’) in visible text.

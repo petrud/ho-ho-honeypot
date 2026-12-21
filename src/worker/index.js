@@ -122,7 +122,7 @@ async function admit(env, hash, day, floor) {
     hour: utcHour(),
     minute: minuteWindow(),
     floor,
-    rateLimit: envInt(env, "RATE_LIMIT_PER_MIN", 30),
+    rateLimit: envInt(env, "RATE_LIMIT_PER_MIN", 1500),
     maxFloors: envInt(env, "MAX_FLOORS_PER_DAY", 1000),
     dailyCap: caps.dailyCap,
     hourlyCap: caps.hourlyCap,
@@ -412,7 +412,9 @@ async function handleProbe(request, env) {
 
 async function handleStats(env) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request("https://chimney.internal/api/stats");
+  const cacheKey = new Request(
+    `https://chimney.internal/api/stats/${eventSource(env)}`,
+  );
   const cached = cache ? await cache.match(cacheKey) : null;
   if (cached) return cached;
 
@@ -443,6 +445,12 @@ async function handleStats(env) {
       ua_family: row.ua_family,
       label: publicUaLabel(row.ua_family),
       floor: row.deepest_floor,
+    })),
+    families: (raw.families || raw.deepest || []).map((row) => ({
+      ua_family: row.ua_family,
+      label: publicUaLabel(row.ua_family),
+      visits: row.visits || 0,
+      floor: row.deepest_floor ?? row.floor ?? 0,
     })),
     recent: (raw.recent || []).map(publicRecentEvent),
   };

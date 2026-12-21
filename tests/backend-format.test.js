@@ -8,6 +8,13 @@ new Function("root", src.replace("typeof window !== 'undefined' ? window : globa
 const F = root.BACKEND_FORMAT;
 
 describe("Bot’s-eye view freshness", () => {
+  it("shows the last-event age when the feed is live and the last bot is old", () => {
+    assert.equal(
+      F.freshnessText({ now: 200000, updatedAt: 20000, failed: false }),
+      "3 min ago",
+    );
+  });
+
   it("shows the closed chimney line instead of OFFLINE when stats are fresh", () => {
     assert.equal(
       F.freshnessText({
@@ -53,6 +60,26 @@ describe("Bot’s-eye view freshness", () => {
       floor: 26,
     });
     assert.equal(F.familyLabel(row), "self-identified as GPTBot");
+  });
+
+  it("ranks the top three bots by visits and by sequential floor", () => {
+    const rows = [
+      { ua_family: "ClaudeBot", visits: 12, floor: 8 },
+      { ua_family: "GPTBot", visits: 40, floor: 7 },
+      { ua_family: "PerplexityBot", visits: 18, floor: 9 },
+      { ua_family: "unknown", visits: 3, floor: 2 },
+    ];
+    assert.deepEqual(
+      F.topVisits(rows, 3).map((row) => row.ua_family),
+      ["GPTBot", "PerplexityBot", "ClaudeBot"],
+    );
+    assert.deepEqual(
+      F.topFloors(rows, 3).map((row) => row.ua_family),
+      ["PerplexityBot", "ClaudeBot", "GPTBot"],
+    );
+    assert.equal(F.labName({ ua_family: "GPTBot" }), "OpenAI");
+    assert.equal(F.labName({ ua_family: "ChatGPT-User" }), "OpenAI");
+    assert.equal(F.labName({ ua_family: "unknown" }), "");
   });
 
   it("labels a null recent tier instead of leaving it empty", () => {

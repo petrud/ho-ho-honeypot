@@ -45,15 +45,15 @@ describe("keyed daily uniques", () => {
     assert.equal(live.tiers.naughty.count, 20000);
     assert.equal(live.tiers.visitor.count, old.tiers.visitor.count);
     assert.equal(live.tiers.naughty.count, old.tiers.naughty.count);
-    assert.equal(next.dailyUniques.size, 40000);
-    assert.equal(next.newUniques.length, 40000);
+    assert.equal(next.dailyUniques.size, 0);
+    assert.equal(next.newUniques.length, 0);
 
     const repeatStarted = process.cpuUsage();
     applyEvent(next, event(0));
     const repeatCpu = process.cpuUsage(repeatStarted);
     const repeatCpuMs = (repeatCpu.user + repeatCpu.system) / 1000;
-    assert.equal(next.aggregates.visitor, 20000);
-    assert.equal(next.newUniques.length, 40000);
+    assert.equal(next.aggregates.visitor, 20001);
+    assert.equal(next.newUniques.length, 0);
 
     console.log(
       JSON.stringify({

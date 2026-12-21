@@ -61,14 +61,12 @@
     probeLine: document.getElementById('probeLine'),
     barFell: document.getElementById('barFell'),
     barRules: document.getElementById('barRules'),
-    barKey: document.getElementById('barKey'),
-    barDive: document.getElementById('barDive'),
     scaleFell: document.getElementById('scaleFell'),
     scaleRules: document.getElementById('scaleRules'),
-    scaleKey: document.getElementById('scaleKey'),
-    scaleDive: document.getElementById('scaleDive'),
-    diveDim: document.getElementById('diveDim'),
-    diveText: document.getElementById('diveText'),
+    visitBoard: document.getElementById('visitBoard'),
+    floorBoard: document.getElementById('floorBoard'),
+    visitEmpty: document.getElementById('visitEmpty'),
+    floorEmpty: document.getElementById('floorEmpty'),
     eventList: document.getElementById('eventList'),
     feedEmpty: document.getElementById('feedEmpty'),
     keyStatus: document.getElementById('keyStatus'),
@@ -256,24 +254,42 @@
     scaleEl.textContent = FMT.scaleLabel(scale);
   }
 
-  function drawDim(svg, maxFloor, floor) {
-    const w = 460;
-    const marks = [1, Math.max(1, Math.round(maxFloor / 3)), Math.max(1, Math.round((2 * maxFloor) / 3)), maxFloor];
-    const xOf = (n) => 18 + ((Math.max(1, n) - 1) / Math.max(1, maxFloor - 1)) * 424;
-    const cx = xOf(floor || 1);
-    svg.setAttribute('viewBox', '0 0 ' + w + ' 72');
-    svg.innerHTML =
-      '<g fill="#b0b0b0" font-family="IBM Plex Mono, monospace" font-size="11">' +
-      marks.map((n) => '<text x="' + xOf(n) + '" y="12" text-anchor="middle">' + n + '</text>').join('') +
-      '</g>' +
-      '<g fill="none" stroke="' + LINE + '" stroke-width="1">' +
-      '<line x1="18" y1="40" x2="442" y2="40"/>' +
-      '<polyline points="18,40 28,35 28,45 18,40" fill="' + LINE + '" stroke="none"/>' +
-      '<polyline points="442,40 432,35 432,45 442,40" fill="' + LINE + '" stroke="none"/>' +
-      marks.map((n) => '<line x1="' + xOf(n) + '" y1="18" x2="' + xOf(n) + '" y2="40" stroke-dasharray="2 3"/>').join('') +
-      '</g>' +
-      '<circle cx="' + cx + '" cy="40" r="11" fill="none" stroke="#f4f4f4" stroke-width="1.5"/>' +
-      '<text x="442" y="64" text-anchor="end" fill="#b0b0b0" font-family="IBM Plex Mono, monospace" font-size="11">floor ' + (floor || 0) + '</text>';
+  function paintBoard(listEl, emptyEl, rows, scoreOf, scoreText) {
+    listEl.replaceChildren();
+    const top = rows.slice(0, 3);
+    emptyEl.hidden = top.length > 0;
+    if (!top.length) return;
+    const lead = Math.max(scoreOf(top[0]), 1);
+    top.forEach((row, i) => {
+      const li = document.createElement('li');
+      const rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = String(i + 1);
+      const who = document.createElement('span');
+      who.className = 'who';
+      const bot = document.createElement('span');
+      bot.className = 'bot';
+      bot.textContent = FMT.familyLabel(row);
+      who.appendChild(bot);
+      const lab = FMT.labName(row);
+      if (lab) {
+        const labEl = document.createElement('span');
+        labEl.className = 'lab';
+        labEl.textContent = lab;
+        who.appendChild(labEl);
+      }
+      const score = document.createElement('span');
+      score.className = 'score';
+      score.textContent = scoreText(row);
+      const bar = document.createElement('canvas');
+      bar.className = 'bar';
+      bar.height = 10;
+      bar.setAttribute('aria-hidden', 'true');
+      li.append(rank, who, score, bar);
+      listEl.appendChild(li);
+      const filled = Math.max(1, Math.round((scoreOf(row) / lead) * 24));
+      drawSquares(bar, filled, 1);
+    });
   }
 
   function excerptText(block) {
@@ -333,8 +349,11 @@
     page.classList.toggle('lab', view === 'lab');
     els.nFell.textContent = ' ';
     els.nRules.textContent = ' ';
-    els.nKey.textContent = ' ';
-    els.diveText.textContent = ' ';
+    els.nKey.textContent = '0';
+    els.visitBoard.replaceChildren();
+    els.floorBoard.replaceChildren();
+    els.visitEmpty.hidden = true;
+    els.floorEmpty.hidden = true;
     els.keyStatus.classList.remove('on');
     const note = document.querySelector('.waitnote');
     if (note) {
@@ -349,21 +368,26 @@
     page.classList.toggle('lab', view === 'lab');
     paintMetric(data.visitor, els.nFell, els.barFell, els.scaleFell, 3);
     paintMetric(data.naughty, els.nRules, els.barRules, els.scaleRules, 3);
-    paintMetric(data.thief, els.nKey, els.barKey, els.scaleKey, 3);
+    els.nKey.textContent = data.thief.toLocaleString('en-GB');
     els.keyStatus.classList.toggle('on', data.thief > 0);
     if (els.probeLine) {
       els.probeLine.textContent = 'Scanner probes: ' + data.probes.toLocaleString('en-GB') + ' (not bots in the chimney)';
     }
-    const top = data.deepest.slice().sort((a, b) => b.floor - a.floor)[0];
-    const maxFloor = top ? Math.max(top.floor, 1) : 1;
-    const floor = top ? top.floor : 0;
-    const diveScale = FMT.barScale(floor);
-    drawSquares(els.barDive, FMT.filledSquares(floor, diveScale), 2);
-    els.scaleDive.textContent = diveScale === 1 ? '' : 'Each square = ' + diveScale + ' floors';
-    drawDim(els.diveDim, maxFloor, floor);
-    els.diveText.textContent = top
-      ? 'floor ' + top.floor + ', ' + FMT.familyLabel(top)
-      : ' ';
+    const families = data.families && data.families.length ? data.families : data.deepest;
+    paintBoard(
+      els.visitBoard,
+      els.visitEmpty,
+      FMT.topVisits(families, 3),
+      (row) => row.visits,
+      (row) => row.visits.toLocaleString('en-GB'),
+    );
+    paintBoard(
+      els.floorBoard,
+      els.floorEmpty,
+      FMT.topFloors(families, 3),
+      (row) => row.floor,
+      (row) => 'floor ' + row.floor,
+    );
     const rows = data.events.map(FMT.safeEvent).filter(Boolean);
     els.eventList.replaceChildren();
     els.feedEmpty.hidden = true;
@@ -431,7 +455,7 @@
       fetchFailed = false;
       if (parsed.updated_at) {
         const t = Date.parse(parsed.updated_at);
-        updatedAt = isFinite(t) ? t : Date.now();
+        updatedAt = isFinite(t) && t > 0 ? t : Date.now();
       } else {
         updatedAt = Date.now();
       }

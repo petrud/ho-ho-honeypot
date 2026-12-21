@@ -64,11 +64,14 @@ describe("static site lures", () => {
     assert.match(wrangler, /\[env\.staging\.assets\][\s\S]*run_worker_first = true/);
   });
 
-  it("keeps a static about page that links to How it works", () => {
+  it("keeps a static about page without a How it works link", () => {
     const about = readFileSync(new URL("../src/site/about/index.html", import.meta.url), "utf8");
+    const backend = readFileSync(new URL("../src/site/backend/index.html", import.meta.url), "utf8");
     assert.equal(about.includes("This is a bait page."), true);
-    assert.equal(about.includes('href="/how/"'), true);
+    assert.equal(about.includes('href="/how/"'), false);
     assert.equal(about.includes("/chimney/"), false);
+    assert.equal(backend.includes("How to read this page"), false);
+    assert.equal(backend.includes('href="/how/"'), false);
   });
 
   it("serves the IndexNow key file and keeps trap paths out of discovery", async () => {
@@ -113,6 +116,9 @@ describe("static site lures", () => {
     assert.equal(about.includes(aboutDescription), true);
     assert.equal(home.includes('content="/og.png"'), true);
     assert.equal(about.includes('content="/og.png"'), true);
+    const og = readFileSync(new URL("../src/site/og.png", import.meta.url));
+    assert.equal(og.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), true);
+    assert.equal(og.length > 0, true);
 
     const origin = "https://preview.example";
     const env = {
@@ -136,6 +142,9 @@ describe("static site lures", () => {
     assert.equal(homeBody.includes('property="og:title" content="Ho Ho Honeypot"'), true);
     assert.equal(homeBody.includes(`property="og:url" content="${origin}/"`), true);
     assert.equal(homeBody.includes(`property="og:image" content="${origin}/og.png"`), true);
+    assert.equal(homeBody.includes('property="og:image:width" content="1024"'), true);
+    assert.equal(homeBody.includes('property="og:image:height" content="528"'), true);
+    assert.equal(homeBody.includes('name="twitter:card" content="summary_large_image"'), true);
     assert.equal(homeBody.includes('href="/chimney/1"'), true);
 
     assert.equal(aboutBody.includes(`content="${aboutDescription}"`), true);
@@ -143,6 +152,18 @@ describe("static site lures", () => {
     assert.equal(aboutBody.includes(`property="og:url" content="${origin}/about"`), true);
     assert.equal(aboutBody.includes(`property="og:image" content="${origin}/og.png"`), true);
     assert.equal(aboutBody.includes("/chimney/"), false);
+  });
+
+  it("ships a Santa-face favicon and links it from the home page", () => {
+    const ico = readFileSync(new URL("../src/site/favicon.ico", import.meta.url));
+    const png = readFileSync(new URL("../src/site/favicon.png", import.meta.url));
+    const apple = readFileSync(new URL("../src/site/apple-touch-icon.png", import.meta.url));
+    assert.equal(ico.length > 0, true);
+    assert.equal(png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), true);
+    assert.equal(apple.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), true);
+    assert.equal(home.includes('href="/favicon.ico"'), true);
+    assert.equal(home.includes('href="/favicon.png"'), true);
+    assert.equal(home.includes('href="/apple-touch-icon.png"'), true);
   });
 
   it("sets noindex only in the staging environment config", () => {

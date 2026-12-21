@@ -95,18 +95,27 @@ export function createD1Binding(memory, hooks = {}) {
         }
         if (sql.includes("FROM events")) {
           const source = binds[0];
-          const rows = memory
+          let rows = memory
             .snapshot()
             .events.filter((row) => !source || row.source === source)
-            .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
-            .slice(0, 20)
-            .map((row) => ({
+            .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+          if (sql.includes("LIMIT 20")) {
+            rows = rows.slice(0, 20).map((row) => ({
               timestamp: row.timestamp,
               tier: row.tier,
               ua_family: row.ua_family,
               floor: row.floor,
               source: row.source,
             }));
+          } else {
+            rows = rows.map((row) => ({
+              path: row.path,
+              ua_family: row.ua_family,
+              floor: row.floor,
+              user_initiated: row.user_initiated,
+              source: row.source,
+            }));
+          }
           return {
             results: rows,
             meta: { rows_written: 0, rows_read: rows.length },
@@ -121,6 +130,13 @@ export function createD1Binding(memory, hooks = {}) {
       async run() {
         if (sql.startsWith("DELETE FROM events") || sql.startsWith("DELETE FROM applied_flushes")) {
           return { meta: { rows_written: 0, rows_read: 0 } };
+        }
+        if (
+          sql.includes("INSERT INTO aggregates") &&
+          sql.includes("value = excluded.value")
+        ) {
+          await memory.batch([{ sql, binds: [...binds] }]);
+          return { meta: { rows_written: 1, rows_read: 0 } };
         }
         throw new Error(`Unhandled D1 run: ${sql}`);
       },

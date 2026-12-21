@@ -10,13 +10,13 @@ const root = {};
 new Function('root', src.replace('typeof window !== \'undefined\' ? window : globalThis', 'root'))(root);
 const F = root.BACKEND_FORMAT;
 
-test('freshness uses human units and goes offline after two minutes', () => {
+test('freshness uses human units and stays online when the last bot is old', () => {
   assert.equal(F.humanAge(12000), '12 s ago');
   assert.equal(F.humanAge(180000), '3 min ago');
   assert.equal(F.freshnessText({ now: 20000, updatedAt: 8000, failed: false }), '12 s ago');
   assert.equal(
     F.freshnessText({ now: 200000, updatedAt: 20000, failed: false }),
-    'OFFLINE, LAST UPDATE 3 MIN AGO',
+    '3 min ago',
   );
   assert.equal(
     F.freshnessText({ now: 200000, updatedAt: 20000, failed: true }),

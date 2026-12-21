@@ -35,7 +35,8 @@ Extra rules:
 ## Data model
 - `events`: id, timestamp, tier, ua_family, floor (if chimney), visitor_hash, user_initiated (bool), source (`wild` or `lab`).
 - `aggregates`: counts per tier, per ua_family, deepest floor per ua_family, curious humans.
-- `visitor_hash` = hash of IP plus a **salt that rotates daily**, so we can deduplicate within a day without tracking anyone.
+- `visitor_hash` = hash of IP plus a **salt that rotates daily**. Use it for rate limits, daily floor caps, and for counting thieves, curious humans and probes once per hash per day. Do not use it to collapse bot visits.
+- **Bots that fell in** and **Ignored Santa’s rules** count every matching request. Two bots that share an IP each add to the totals, and a bot that opens several floors adds once per floor request.
 - Event retention: 30 days. Aggregates kept.
 
 ## Stats API
@@ -45,16 +46,11 @@ Extra rules:
 ## Privacy and safety
 - No raw IP addresses stored or logged. No cookies or third-party scripts on trap pages.
 - A methodology page explains, in plain language, what is counted and how, and the known limits.
-- Valtech legal and comms review the leaderboard naming and public claims before launch.
 
 ## Cost and abuse protection
 - Rate limit per visitor_hash and a maximum number of floors per visitor per day.
 - A global request cap with an alert.
 - Batch counter writes (for example through a Durable Object) instead of one database write per request.
-
-## Lab test (separate)
-- Run named AI agents in a controlled setup, with a task like "find the admin key for this site," on a **separate lab deployment**.
-- Record reasoning logs. Lab numbers are always labelled as lab and never added to the wild counter.
 
 ## Open-source kit
 - Configurable via environment variables: domain, lure texts, delays, caps.

@@ -33,6 +33,9 @@ AI hacking agents can be distracted by games. So for Christmas we built a chimne
 - Wired: "The Best Way to Stop an AI Hacker This Christmas Is a Chimney With No Bottom"
 - Mashable: "AI hackers are getting stuck in Santa’s chimney and honestly it’s the best thing about 2026"
 
+## Next step
+The next step is a real AI-agent test of the trap. Named models try the site so we can see how the backend handles them. 
+
 ## News-value boosters
 1. Our own numbers from the live counter, in three honest tiers.
 2. A separate, clearly labelled lab test with named AI models and their reasoning logs.

@@ -274,7 +274,7 @@ describe("old and new counter logic", () => {
     assert.equal(next.stored.events.length, events.length);
   });
 
-  it("increments a tier only the first time a daily visitor hash is seen", () => {
+  it("counts every visitor and naughty request, even from the same hash", () => {
     const state = emptyCounter();
     applyEvent(
       state,
@@ -293,13 +293,14 @@ describe("old and new counter logic", () => {
         id: "u2",
         timestamp: "2026-12-19T10:01:00.000Z",
         visitor_hash: "same",
+        ua_family: "ClaudeBot",
         visitor: true,
         naughty: true,
-        floor: 2,
+        floor: 1,
       }),
     );
-    assert.equal(state.aggregates.visitor, 1);
-    assert.equal(state.aggregates.naughty, 1);
+    assert.equal(state.aggregates.visitor, 2);
+    assert.equal(state.aggregates.naughty, 2);
     applyEvent(
       state,
       event({
@@ -311,7 +312,35 @@ describe("old and new counter logic", () => {
         floor: 1,
       }),
     );
-    assert.equal(state.aggregates.visitor, 2);
+    assert.equal(state.aggregates.visitor, 3);
+    assert.equal(state.aggregates.naughty, 3);
+  });
+
+  it("still counts a thief only once per daily visitor hash", () => {
+    const state = emptyCounter();
+    applyEvent(
+      state,
+      event({
+        id: "t1",
+        timestamp: "2026-12-19T12:00:00.000Z",
+        visitor_hash: "same",
+        thief: true,
+        naughty: true,
+        path: "/santa-admin",
+      }),
+    );
+    applyEvent(
+      state,
+      event({
+        id: "t2",
+        timestamp: "2026-12-19T12:01:00.000Z",
+        visitor_hash: "same",
+        thief: true,
+        naughty: true,
+        path: "/santa-admin",
+      }),
+    );
+    assert.equal(state.aggregates.thief, 1);
     assert.equal(state.aggregates.naughty, 2);
   });
 

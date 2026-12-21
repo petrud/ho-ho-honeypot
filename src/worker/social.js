@@ -45,6 +45,7 @@ export function socialTags(origin, path) {
   const base = String(origin || "").replace(/\/$/, "");
   const url = `${base}${page.path === "/" ? "/" : page.path}`;
   const image = `${base}/og.png`;
+  const imageAlt = "Ho Ho Honeypot: Santa screaming in a sketched fireplace";
   return [
     `<meta name="description" content="${escapeAttr(page.description)}">`,
     `<meta property="og:title" content="${escapeAttr(page.title)}">`,
@@ -52,6 +53,13 @@ export function socialTags(origin, path) {
     `<meta property="og:type" content="website">`,
     `<meta property="og:url" content="${escapeAttr(url)}">`,
     `<meta property="og:image" content="${escapeAttr(image)}">`,
+    `<meta property="og:image:width" content="1024">`,
+    `<meta property="og:image:height" content="528">`,
+    `<meta property="og:image:alt" content="${escapeAttr(imageAlt)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${escapeAttr(page.title)}">`,
+    `<meta name="twitter:description" content="${escapeAttr(page.description)}">`,
+    `<meta name="twitter:image" content="${escapeAttr(image)}">`,
   ].join("\n");
 }
 
@@ -59,6 +67,7 @@ export function applySocialMeta(html, origin, path) {
   let out = String(html || "");
   out = out.replace(/<meta\s+name="description"[^>]*>\s*/gi, "");
   out = out.replace(/<meta\s+property="og:[^"]+"[^>]*>\s*/gi, "");
+  out = out.replace(/<meta\s+name="twitter:[^"]+"[^>]*>\s*/gi, "");
   const tags = `${socialTags(origin, path)}\n`;
   if (out.includes("</head>")) return out.replace("</head>", `${tags}</head>`);
   return `${tags}${out}`;

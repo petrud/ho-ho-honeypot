@@ -112,6 +112,7 @@ describe("recent stats events", () => {
     assert.equal(body.recent.length, 1);
     assert.equal(body.recent[0].ua_family, "self-identified as GPTBot");
     assert.equal(body.recent[0].floor_label, "deepest floor 2");
+    assert.equal(Array.isArray(body.families), true);
     walkStrings(body.recent, (text) => {
       assert.equal(IP_LIKE.test(text), false);
       assert.equal(HASH_LIKE.test(text), false);

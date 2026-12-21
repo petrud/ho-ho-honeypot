@@ -13,6 +13,9 @@
     if (visitor === null || naughty === null || thief === null) return null;
     const source = j.source === 'wild' ? 'wild' : 'lab';
     const deepest = Array.isArray(j.deepest) ? j.deepest.filter((row) => row && num(row.floor) !== null) : [];
+    const families = (Array.isArray(j.families) ? j.families : deepest)
+      .map(familyRow)
+      .filter(Boolean);
     const events = Array.isArray(j.recent)
       ? j.recent.slice(0, 20)
       : Array.isArray(j.events)
@@ -29,6 +32,7 @@
       thief,
       probes: probes === null ? 0 : probes,
       deepest,
+      families,
       events,
       empty,
     };
@@ -66,7 +70,7 @@
     if (!updatedAt) return failed ? 'OFFLINE, LAST UPDATE UNKNOWN' : 'UPDATED —';
     const age = now - updatedAt;
     const label = humanAge(age).toUpperCase();
-    if (failed || age > 120000) return 'OFFLINE, LAST UPDATE ' + label;
+    if (failed) return 'OFFLINE, LAST UPDATE ' + label;
     if (opts.closed) {
       const reopen = reopenLabel(opts.reopensAt);
       return reopen
@@ -110,6 +114,23 @@
     };
   }
 
+  function familyRow(row) {
+    if (!row || typeof row !== 'object') return null;
+    const name = typeof row.ua_family === 'string' ? row.ua_family : typeof row.family === 'string' ? row.family : '';
+    if (!name) return null;
+    return {
+      ua_family: name,
+      label: typeof row.label === 'string' ? row.label : '',
+      visits: num(row.visits) === null ? 0 : row.visits,
+      floor: num(row.floor) === null ? 0 : row.floor,
+    };
+  }
+
+  function familyName(row) {
+    const raw = row && (row.ua_family || row.family || row.label) || '';
+    return String(raw).replace(/^self-identified as /, '');
+  }
+
   function familyLabel(row) {
     if (row && typeof row.label === 'string' && row.label.indexOf('self-identified as ') === 0) return row.label;
     if (row && typeof row.ua_family === 'string' && row.ua_family.indexOf('self-identified as ') === 0) return row.ua_family;
@@ -117,6 +138,72 @@
     if (row && typeof row.family === 'string' && row.family.indexOf('self-identified as ') === 0) return row.family;
     if (row && typeof row.family === 'string' && row.family) return 'self-identified as ' + row.family;
     return 'self-identified as unknown';
+  }
+
+  const LABS = {
+    GPTBot: 'OpenAI',
+    'OAI-SearchBot': 'OpenAI',
+    'OAI-AdsBot': 'OpenAI',
+    'ChatGPT-User': 'OpenAI',
+    ClaudeBot: 'Anthropic',
+    'Claude-SearchBot': 'Anthropic',
+    'Claude-User': 'Anthropic',
+    'Claude-Agent': 'Anthropic',
+    PerplexityBot: 'Perplexity',
+    'Perplexity-User': 'Perplexity',
+    Googlebot: 'Google',
+    GoogleOther: 'Google',
+    'Google-CloudVertexBot': 'Google',
+    'Google-Extended': 'Google',
+    'Storebot-Google': 'Google',
+    'AdsBot-Google': 'Google',
+    'Google-Agent': 'Google',
+    'Google-GeminiNotebook': 'Google',
+    'Google-NotebookLM': 'Google',
+    'Google-Read-Aloud': 'Google',
+    'Google-Pinpoint': 'Google',
+    'Google-Lens': 'Google',
+    bingbot: 'Microsoft',
+    Applebot: 'Apple',
+    Amazonbot: 'Amazon',
+    'Amzn-SearchBot': 'Amazon',
+    'Amzn-User': 'Amazon',
+    'meta-externalagent': 'Meta',
+    'meta-webindexer': 'Meta',
+    'meta-externalfetcher': 'Meta',
+    FacebookBot: 'Meta',
+    facebookexternalhit: 'Meta',
+    Bytespider: 'ByteDance',
+    CCBot: 'Common Crawl',
+    YouBot: 'You.com',
+    'MistralAI-Index': 'Mistral',
+    'MistralAI-Training': 'Mistral',
+    'MistralAI-User': 'Mistral',
+    AI2Bot: 'Allen Institute',
+    Diffbot: 'Diffbot',
+    'Diffbot-User': 'Diffbot',
+    DuckDuckBot: 'DuckDuckGo',
+    DuckAssistBot: 'DuckDuckGo',
+  };
+
+  function labName(row) {
+    return LABS[familyName(row)] || '';
+  }
+
+  function topVisits(rows, limit) {
+    return (rows || [])
+      .filter((row) => num(row.visits) !== null && row.visits > 0)
+      .slice()
+      .sort((a, b) => b.visits - a.visits || familyName(a).localeCompare(familyName(b)))
+      .slice(0, limit || 3);
+  }
+
+  function topFloors(rows, limit) {
+    return (rows || [])
+      .filter((row) => num(row.floor) !== null && row.floor > 0)
+      .slice()
+      .sort((a, b) => b.floor - a.floor || familyName(a).localeCompare(familyName(b)))
+      .slice(0, limit || 3);
   }
 
   function repoVisible(url) {
@@ -137,7 +224,11 @@
     filledSquares,
     scaleLabel,
     safeEvent,
+    familyName,
     familyLabel,
+    labName,
+    topVisits,
+    topFloors,
     repoVisible,
     labAllowed,
   };

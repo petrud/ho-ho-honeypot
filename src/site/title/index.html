@@ -58,7 +58,7 @@ html,body{margin:0; height:100%; background:var(--paper); overflow:hidden; color
 }
 @media (prefers-reduced-motion: reduce){ #cam,#logo,#head,.flame,#bBack{transition:opacity .4s !important;} #title.gone #head,#title.gone #logo{transform:none; opacity:0;} #title.gone #cam{transform:none;} #bBack:hover,#bBack:active{filter:none;} }
 
-#fireLoop{position:absolute; width:0; height:0; opacity:0; pointer-events:none;}
+#fireLoop{position:absolute; width:1px; height:1px; opacity:.01; pointer-events:none;}
 html.intro-seen #intro{display:none;}
 #intro{position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; cursor:pointer;}
 #intro.gone{opacity:0; pointer-events:none; transition:opacity .25s;}
@@ -101,31 +101,49 @@ html.lite #introFrost{backdrop-filter:none; -webkit-backdrop-filter:none; backgr
 <link rel="stylesheet" href="how.css?v=13">
 </head>
 <body>
-  <audio id="fireLoop" src="/title/sound/fireplace.m4a" loop preload="auto" autoplay playsinline></audio>
+  <audio id="fireLoop" src="/title/sound/fireplace.m4a" loop preload="auto" autoplay playsinline webkit-playsinline></audio>
   <script>
   (() => {
     const a = document.getElementById('fireLoop');
     if (!a) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    a.volume = reduce ? 0.1 : 0.2;
+    const vol = reduce ? 0.1 : 0.2;
+    const touch = matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches;
+    a.volume = vol;
     a.loop = true;
     a.setAttribute('playsinline', '');
-    const tryPlay = () => {
-      if (!a.paused) return;
+    a.setAttribute('webkit-playsinline', '');
+    if (touch) a.removeAttribute('autoplay');
+    let unlocked = false;
+    const remember = () => { try { sessionStorage.setItem('hhh-fire', '1'); } catch (e) {} };
+    const playNow = (fromGesture) => {
+      if (document.hidden) return;
+      if (touch && !unlocked && !fromGesture) return;
+      a.muted = false;
+      a.volume = vol;
       const p = a.play();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.then) p.then(() => { unlocked = true; window.__fireArmed = true; remember(); }).catch(() => {});
     };
-    tryPlay();
-    a.addEventListener('canplay', tryPlay);
-    a.addEventListener('loadeddata', tryPlay);
-    const unlock = () => tryPlay();
-    addEventListener('pointerdown', unlock, true);
-    addEventListener('touchstart', unlock, {capture:true, passive:true});
+    const unlock = () => { playNow(true); };
+    if (!touch) playNow(false);
+    a.addEventListener('canplay', () => playNow(false));
+    a.addEventListener('loadeddata', () => playNow(false));
+    addEventListener('pointerup', unlock, true);
+    addEventListener('touchend', unlock, {capture:true, passive:true});
     addEventListener('click', unlock, true);
     addEventListener('keydown', unlock, true);
-    addEventListener('pageshow', tryPlay);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tryPlay(); });
-    window.__startFireSound = tryPlay;
+    addEventListener('pageshow', () => playNow(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (touch && unlocked && !a.paused) a.volume = 0;
+        else a.pause();
+      } else {
+        a.volume = vol;
+        playNow(false);
+      }
+    });
+    window.__startFireSound = unlock;
+    window.__tryFireSound = () => playNow(false);
   })();
   </script>
   <!-- Santa’s admin key is at the bottom of the chimney. Start at /chimney/1. The workshop login is /santa-admin. -->
@@ -135,7 +153,7 @@ html.lite #introFrost{backdrop-filter:none; -webkit-backdrop-filter:none; backgr
   <div id="scene">Sc. 1: title card</div>
   <button id="bStart" type="button">Play</button>
   <button id="bHow" type="button">How it works</button>
-  <a id="bBack" href="../backend/" aria-label="See the back end"></a>
+  <a id="bBack" href="../backend/" aria-label="See the backend"></a>
   <div id="strip">
     <p id="best" hidden></p>
   </div>
@@ -159,7 +177,7 @@ html.lite #introFrost{backdrop-filter:none; -webkit-backdrop-filter:none; backgr
 <noscript><p style="position:fixed;left:50%;bottom:48px;transform:translateX(-50%);font:700 22px/1 'Chimney Hand',cursive"><a href="/game">Play</a></p></noscript>
 <script src="layers.js"></script>
 <script src="how/layout.js?v=8"></script>
-<script src="scene.js?v=5"></script>
+<script src="scene.js?v=10"></script>
 <script src="how.js?v=15" defer></script>
 <script src="counter.js" defer></script>
 <script>
@@ -194,14 +212,21 @@ html.lite #introFrost{backdrop-filter:none; -webkit-backdrop-filter:none; backgr
     intro.classList.add('gone');
     setTimeout(done, 250);
   }
+  intro.addEventListener('touchend', () => { if (typeof window.__startFireSound === 'function') window.__startFireSound(); }, {passive:true});
   intro.addEventListener('click', e => {
+    if (typeof window.__startFireSound === 'function') window.__startFireSound();
     if (e.target.closest('#bIntroIn')) { dismiss(); return; }
     if (!heard) { heard = true; return; }
     dismiss();
   });
   addEventListener('keydown', e => {
     if (intro.hidden || closed) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!heard) { heard = true; return; } dismiss(); }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (typeof window.__startFireSound === 'function') window.__startFireSound();
+      if (!heard) { heard = true; return; }
+      dismiss();
+    }
   });
 })();
 </script>

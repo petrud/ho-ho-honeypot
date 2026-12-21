@@ -34,7 +34,10 @@ export function createMemoryD1() {
         tier: binds[2],
         ua_family: binds[3],
         floor: binds[4],
+        visitor_hash: binds[5],
+        user_initiated: binds[6],
         source: binds[7],
+        path: binds[8],
       });
       return;
     }
@@ -45,6 +48,14 @@ export function createMemoryD1() {
     }
     if (sql.includes("INSERT INTO aggregates") && sql.includes("'updated_at'")) {
       target.aggregates.updated_at = binds[0];
+      return;
+    }
+    if (
+      sql.includes("INSERT INTO aggregates") &&
+      sql.includes("value = excluded.value")
+    ) {
+      const [name, value] = binds;
+      target.aggregates[name] = value;
       return;
     }
     if (sql.includes("INSERT INTO ua_stats")) {

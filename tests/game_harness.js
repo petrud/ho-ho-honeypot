@@ -195,9 +195,10 @@ async function run(){
       ok('snowflake: +1 life, calm face, and 3 s of speed 20% slower',got&&Math.abs(sp/(base*.8)-1)<.04&&A('snow')&&!!ART.snow.circles.length,'lives '+lives+' chill '+chillT.toFixed(2)+' speed '+sp.toFixed(0)+' vs '+(base*.8).toFixed(0));
       for(let k=0;k<60;k++)update(DT); ok('snowflake: the effect ends after 3 s',chillT<=0&&faceNow()!=='panic');
       startGame(); obs=[]; nextY=cam+H+6000; }
-    { // tips every 150 m are messages for the bots; scam tips only on the game-over card
-      const seenT=[]; startGame(); obs=[]; nextY=cam+H+6000; for(let m=1;m<=2;m++){cam=m*150*PPM+PPM; invuln=1e9; update(DT); seenT.push(document.getElementById('tkind').textContent+': '+document.getElementById('ttext').textContent);}
-      ok('notes for bots: every 150 m shows a message for the bots, never a fact or a scam tip',seenT.length===2&&new Set(seenT).size===2&&seenT.every(x=>/^A note for the bots: /.test(x)&&BOT_NOTES.some(n=>x.endsWith(n)))&&!/Christmas around|Scam-proof/.test(seenT.join()),seenT.join(' | '));
+    { // the old 150 m bot-note toasts stay off, so they cannot cover the shaft
+      startGame(); obs=[]; nextY=cam+H+6000; let shown=false;
+      for(let m=1;m<=2;m++){cam=m*150*PPM+PPM; invuln=1e9; update(DT); if(document.getElementById('toast').classList.contains('show')||/note for the bots/i.test(document.getElementById('tkind').textContent)) shown=true;}
+      ok('notes for bots: the 150 m toast no longer appears',!shown, document.getElementById('tkind').textContent);
       startGame(); obs=[]; nextY=cam+H+6000; }
     // wall edges: ram Santa into each wall for 4 s; no drawn part may cross the shaft edge by more than 1 px
     for(const side of [-1,1]){

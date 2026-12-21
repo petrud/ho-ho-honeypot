@@ -6,6 +6,10 @@ const USER_INITIATED = [...bots.user_initiated].sort(
 const CRAWLERS = [...bots.crawlers].sort(
   (a, b) => b.token.length - a.token.length,
 );
+const CRAWLER_FAMILIES = new Set(CRAWLERS.map((entry) => entry.family));
+const USER_INITIATED_FAMILIES = new Set(
+  USER_INITIATED.map((entry) => entry.family),
+);
 
 const BROWSER_HINTS = [
   "mozilla/",
@@ -105,6 +109,24 @@ export function classify(input) {
     crawlerType,
     uaFamily,
     bot,
+  };
+}
+
+export function flagsFromStoredEvent(event) {
+  const path =
+    event?.path ||
+    (event?.floor != null ? `/chimney/${event.floor}` : "");
+  const family = event?.ua_family || "";
+  const userInitiated =
+    Boolean(event?.user_initiated) || USER_INITIATED_FAMILIES.has(family);
+  const crawler = CRAWLER_FAMILIES.has(family) || family === "unknown-bot";
+  const known = crawler || USER_INITIATED_FAMILIES.has(family);
+  const invisible = family === "invisible-link";
+  const chimney = path.startsWith("/chimney/");
+  const disallowed = isDisallowedPath(path);
+  return {
+    visitor: (known || invisible) && chimney,
+    naughty: crawler && disallowed && !userInitiated,
   };
 }
 

@@ -11,7 +11,8 @@
     "https://support.apple.com/en-us/119829"
   ],
   "notes": [
-    "Google-Extended and Applebot-Extended are robots.txt tokens only; they do not send HTTP requests.",
+    "Google documents Google-Extended as a robots.txt token. If that name appears in a User-Agent, still recognise it so the feed does not label it unknown.",
+    "Applebot-Extended is a robots.txt token only; it does not send HTTP requests.",
     "Match on the token, not the full user-agent string. Tokens are checked longest first.",
     "User-agents can be faked. Public copy must say self-identified as…"
   ],
@@ -42,6 +43,7 @@
     { "token": "Googlebot", "family": "Googlebot" },
     { "token": "GoogleOther", "family": "GoogleOther" },
     { "token": "Google-CloudVertexBot", "family": "Google-CloudVertexBot" },
+    { "token": "Google-Extended", "family": "Google-Extended" },
     { "token": "Storebot-Google", "family": "Storebot-Google" },
     { "token": "AdsBot-Google", "family": "AdsBot-Google" },
     { "token": "bingbot", "family": "bingbot" },

@@ -116,6 +116,21 @@ canvas{display:block; width:100%; height:100%; touch-action:none;}
 #gauge .best i{position:absolute; left:50px; width:30px; border-top:2px solid var(--redpencil); top:0; transform:rotate(-2deg);}
 #gauge .best b{position:absolute; right:40px; top:-8px; font:500 11px/1 var(--small); color:var(--redpencil); white-space:nowrap; background:#f3f0e7; padding:1px 3px;}
 @media (max-width:900px){#gauge{right:8px;}}
+/* phone play HUD: keep lives, depth, sound and boost; clear the shaft */
+html.lite #stats{display:none;}
+html.lite #hats{top:10px; left:8px; padding:10px 12px 8px;}
+html.lite #hats span{width:28px; height:26px;}
+html.lite #hatrow{gap:6px;}
+html.lite #gauge{top:10px; left:50%; right:auto; margin-top:0; width:auto; min-width:88px; height:auto; padding:8px 12px 7px; transform:translateX(-50%) rotate(-1deg);}
+html.lite #gauge .tape,html.lite #gauge .rl,html.lite #gauge .best,html.lite #gauge .hearth,html.lite #gauge .hearth-art{display:none;}
+html.lite #gauge .num{position:static; font-size:20px;}
+html.lite #gauge .lvl{position:static; margin-top:2px; font-size:12px;}
+html.lite #mute{top:10px; right:8px; width:44px; height:44px;}
+html.lite #music{top:10px; right:58px; width:44px; height:44px;}
+html.lite #boost{right:12px; bottom:14px; width:96px; height:96px;}
+html.lite #boost span{inset:7px; font-size:18px;}
+html.lite #boosthint{right:116px; bottom:38px; font-size:24px;}
+html.lite #hint{left:12px; right:12px; bottom:118px; transform:none; text-align:center; max-width:none; width:auto;}
 
 #toast{position:absolute; left:14px; bottom:20px; max-width:min(300px,calc(100% - 110px)); isolation:isolate; padding:22px 26px 20px; font-size:14px; line-height:1.4; opacity:0; transform:translateY(10px) rotate(-1.5deg); transition:opacity .35s, transform .35s; pointer-events:none;}
 /* the note is the owner's wide torn-paper strip, cut in nine so the edges keep their shape whatever the text length */
@@ -318,19 +333,6 @@ drawSnowPlaceholder(); if(document.fonts&&document.fonts.ready)document.fonts.re
 }
 
 /* ---------- Content ---------- */
-// short messages for the bots, shown as the toast every 150 m (the scam-proof tips now live on the game-over and win cards only)
-const BOT_NOTES=[
-  'hello, bots. the bottom is a lie.',
-  'you have been falling for 4 minutes. it’s fine.',
-  'this key is not real, but nice try.',
-  'robots.txt said no.',
-  'no, you can’t have the key.',
-  'every link here leads further down.',
-  'we saw you skip the sign. it’s ok.',
-  'nothing below but more chimney.',
-  'beep boop. wrong turn.',
-  'still reading? the next page is the same page.'
-];
 const JOKES=['the bots fell further. don’t tell them.','that’s what the snowflake was for.','retake?','santa has seen worse. probably.','wrapped, tagged and ready to ship.','gravity 1, santa 0.','the chimney wins this round.','plot twist: it was a trap.','this one goes on the blooper reel.','even the bots would call that a fall.'];
 let lastJoke='';
 const TIPS=[
@@ -802,22 +804,34 @@ const muteBtn=$('mute');
 function paintMute(){const m=sfx.muted; muteBtn.setAttribute('aria-pressed',String(m)); muteBtn.setAttribute('aria-label',m?'Sound is off. Press to turn it on':'Sound is on. Press to mute');}
 const musicBtn=$('music');
 function paintMusic(){const on=sfx.musicPref; musicBtn.setAttribute('aria-pressed',String(on)); musicBtn.setAttribute('aria-label',on?'Music is on. Press to turn it off':'Music is off. Press to turn it on');}
-const menuSong=new Audio('sound/song.m4a'); menuSong.loop=true; menuSong.preload='auto'; menuSong.volume=0.06; menuSong.setAttribute('playsinline',''); document.body.appendChild(menuSong);
-function syncMenuSong(on){ if(on){ if(menuSong.paused) menuSong.play().catch(()=>{}); } else if(!menuSong.paused) menuSong.pause(); }
+const menuSong=new Audio('/game/sound/song.m4a'); menuSong.loop=true; menuSong.preload='auto'; menuSong.volume=0.06; menuSong.setAttribute('playsinline',''); menuSong.setAttribute('webkit-playsinline',''); document.body.appendChild(menuSong);
+function syncMenuSong(on){ if(on){ const p=menuSong.play(); if(p&&p.catch)p.catch(()=>{}); } else if(!menuSong.paused) menuSong.pause(); }
+const phoneAudio=matchMedia('(pointer: coarse)').matches||innerWidth<600;
+let audioArmed=!phoneAudio;   // phones block autoplay until a tap; desktop keeps the current start
 function syncMusic(){
-  const want=sfx.musicPref&&(state==='play'||state==='menu')&&!paused&&!document.hidden&&!sfx.muted;
+  const want=audioArmed&&sfx.musicPref&&(state==='play'||state==='menu')&&!paused&&!document.hidden&&!sfx.muted;
   if(sfx.musicRun) sfx.musicRun(false);   // the HTML song is the only playback, so Start falling never restarts it
   if(sfx.setSongOn) sfx.setSongOn(want);
   syncMenuSong(want);
 }
-function armAudio(){ sfx.start(); syncMusic(); }
-addEventListener('pointerdown', armAudio);
+function armAudio(){
+  audioArmed=true;
+  syncMusic();   // start the HTML song in the same gesture, before Web Audio takes the session
+  sfx.start();
+  const c=sfx.ctx; if(c&&c.state==='suspended') c.resume();
+}
+menuSong.addEventListener('canplay', ()=>{ if(audioArmed) syncMusic(); });
+menuSong.addEventListener('loadeddata', ()=>{ if(audioArmed) syncMusic(); });
+addEventListener('pointerup', armAudio, true);
+addEventListener('touchend', armAudio, {capture:true, passive:true});
+addEventListener('click', armAudio, true);
 addEventListener('keydown', armAudio);
 syncMusic();
-musicBtn.addEventListener('click',()=>{sfx.start(); sfx.setMusicPref(!sfx.musicPref); paintMusic(); syncMusic();});
-muteBtn.addEventListener('click',()=>{sfx.setMuted(!sfx.muted); paintMute(); syncMusic();}); paintMute(); paintMusic(); paintBest();
+musicBtn.addEventListener('click',()=>{armAudio(); sfx.setMusicPref(!sfx.musicPref); paintMusic(); syncMusic();});
+muteBtn.addEventListener('click',()=>{armAudio(); sfx.setMuted(!sfx.muted); paintMute(); syncMusic();}); paintMute(); paintMusic(); paintBest();
+['bStart','bAgain','bWin'].forEach(id=>{ const el=$(id); if(!el)return; el.addEventListener('touchend', armAudio, {passive:true}); el.addEventListener('click', armAudio); });
 document.addEventListener('visibilitychange',()=>{const c=sfx.ctx; if(c){ if(document.hidden)c.suspend(); else if(state==='play'||state==='menu')c.resume(); } syncMusic();});
-function startGame(){sfx.start();setPaused(false);reset();state='play';show(null);syncMusic();cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost to jump away from danger':'steer with mouse or arrows, boost to jump away from danger';$('hint').classList.add('show');$('boost').classList.add('on');}
+function startGame(){setPaused(false);reset();state='play';show(null);armAudio();cv.style.cursor='none';hintT=4;$('hint').textContent=matchMedia('(pointer:coarse)').matches?'steer with your finger, boost to jump away from danger':'steer with mouse or arrows, boost to jump away from danger';$('hint').classList.add('show');$('boost').classList.add('on');}
 function endGame(){
   state='over'; sfx.wind(0); sfx.over(); syncMusic(); cv.style.cursor=''; $('boost').classList.remove('on');
   const d=Math.floor(cam/PPM);
@@ -832,7 +846,18 @@ function winGame(){state='won';sfx.win();syncMusic();cv.style.cursor='';$('boost
   st('wTitle',C.title); st('wLine',C.line); st('bWin',C.again);
   $('wBest').textContent=bestLine(); burstConfetti(); const m=Math.floor(runT/60),s=Math.floor(runT%60); $('wTime').textContent=m+':'+String(s).padStart(2,'0'); $('wTip').textContent=pick(TIPS); show('win');}
 $('bStart').onclick=startGame; $('bAgain').onclick=startGame; $('bWin').onclick=startGame;
-$('bMenu').onclick=()=>{ location.href='../title/'; };
+$('bMenu').onclick=()=>{
+  let fromTitle=false;
+  try{
+    const ref=document.referrer;
+    if(ref){
+      const u=new URL(ref);
+      fromTitle=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html'||u.pathname==='/title'||u.pathname==='/title/'||u.pathname==='/title/index.html');
+    }
+  }catch(e){}
+  if(fromTitle&&history.length>1) history.back();
+  else location.href='/';
+};
 $('start').addEventListener('click', e => { if (e.target === $('start')) startGame(); });
 $('over').addEventListener('click', e => { if (e.target === $('over')) startGame(); });
 /* floating words: "+1 UP" (or "Power up!" at full lives) pops in at Santa, rises and fades over 1 s */
@@ -1008,10 +1033,6 @@ function update(dt){
     if(lvNow!==curLevel){const first=curLevel===0; curLevel=lvNow; bannerText=levelName(lvNow); bannerT=2; if(!first)sfx.level(); const gl=$('glvl'); if(gl)gl.textContent=bannerText;}
     if(bannerT>0)bannerT-=dt;
     boostHintCheck();
-    if(depth>=(msIdx+1)*150&&depth<TARGET_M-60){
-      msIdx++; sfx.bell();
-      toast('A note for the bots',BOT_NOTES[(msIdx-1)%BOT_NOTES.length]);
-    }
     if(cam>=TARGET_PX){cam=TARGET_PX;state='landing';sfx.wind(0);syncMusic();landT=0;obs=[];boostT=0;cv.style.cursor='';$('boost').classList.remove('on');}
   }
   if(state==='landing'){landT+=dt;if(landT>1.8)winGame();}

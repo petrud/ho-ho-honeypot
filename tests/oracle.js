@@ -23,8 +23,8 @@ function markUnique(state, day, visitorHash, metric) {
 
 export function applyOracleEvent(state, event) {
   const day = event.timestamp.slice(0, 10);
-  if (event.visitor) markUnique(state, day, event.visitor_hash, "visitor");
-  if (event.naughty) markUnique(state, day, event.visitor_hash, "naughty");
+  if (event.visitor) bump(state, "visitor");
+  if (event.naughty) bump(state, "naughty");
   if (event.thief) markUnique(state, day, event.visitor_hash, "thief");
   if (event.curious) markUnique(state, day, event.visitor_hash, "curious");
   if (event.thief && event.user_initiated) {
@@ -65,13 +65,22 @@ export function applyOracleEvent(state, event) {
 }
 
 export function oracleStats(state) {
-  const deepest = Object.entries(state.uaStats)
-    .filter(([, row]) => row.deepest_floor > 0)
+  const families = Object.entries(state.uaStats)
+    .filter(([, row]) => (row.visits || 0) > 0 || (row.deepest_floor || 0) > 0)
     .map(([ua_family, row]) => ({
       ua_family,
-      visits: row.visits,
-      deepest_floor: row.deepest_floor,
+      visits: row.visits || 0,
+      deepest_floor: row.deepest_floor || 0,
     }))
+    .sort(
+      (a, b) =>
+        b.visits - a.visits ||
+        b.deepest_floor - a.deepest_floor ||
+        a.ua_family.localeCompare(b.ua_family),
+    );
+  const deepest = families
+    .filter((row) => row.deepest_floor > 0)
+    .slice()
     .sort(
       (a, b) =>
         b.deepest_floor - a.deepest_floor ||
@@ -89,6 +98,7 @@ export function oracleStats(state) {
       ? new Date(state.aggregates.updated_at).toISOString()
       : new Date(0).toISOString(),
     deepest,
+    families,
   };
 }
 

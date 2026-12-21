@@ -12,6 +12,9 @@ Today is 18 December 2026. Realistic target: trap and counter live within 1–2 
 | 4 | Objects | All marker props integrated with correct collisions |
 | 5 | Photo Santa | Parts rigged to the ragdoll, face swaps on hit, dizzy and win |
 | 6 | Lab test and methodology | Lab deployment, agent runs recorded, methodology page written and reviewed |
+
+## Next step
+The next step is milestone 6 in practice: send real named AI agents at the lab deployment, with a task such as finding the admin key, and check that the backend registers them.
 | 7 | Open-source kit | README, licence, config, one-click deploy tested on a clean account |
 | 8 | Launch checklist | Facts checked, legal and comms review done, mobile tested, analytics (privacy-friendly) on, pitch numbers frozen |
 

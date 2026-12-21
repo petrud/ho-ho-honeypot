@@ -5,6 +5,7 @@ import {
   rememberUnique,
   statsFromState,
 } from "./counter.js";
+import { flagsFromStoredEvent } from "./classify.js";
 import { flushCounter } from "./flush.js";
 import { evaluateCaps, utcHour } from "./caps.js";
 
@@ -116,6 +117,8 @@ export class TrapState extends DurableObject {
         // The column is already present on new objects.
       }
       await this.loadAggregatesFromD1();
+      await this.rebuildVisitCountsIfNeeded();
+      await this.rebuildUaVisitsIfNeeded();
     });
   }
 
@@ -219,6 +222,131 @@ export class TrapState extends DurableObject {
     }
   }
 
+  writeAggregate(name, value) {
+    this.sql(
+      "INSERT INTO aggregates (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+      name,
+      value,
+    );
+  }
+
+  async rebuildVisitCountsIfNeeded() {
+    const flagged =
+      this.sql("SELECT value FROM aggregates WHERE name = ?", "request_counts")[0]
+        ?.value === 1;
+    if (flagged) return;
+
+    const source = this.env?.SOURCE === "wild" ? "wild" : "lab";
+    let rows = [];
+    try {
+      const result = await this.env.DB.prepare(
+        "SELECT path, ua_family, floor, user_initiated, source FROM events WHERE source = ?",
+      )
+        .bind(source)
+        .all();
+      this.addD1Meta(result.meta);
+      rows = result.results || [];
+    } catch {
+      return;
+    }
+
+    let visitor = 0;
+    let naughty = 0;
+    for (const row of rows) {
+      const flags = flagsFromStoredEvent(row);
+      if (flags.visitor) visitor += 1;
+      if (flags.naughty) naughty += 1;
+    }
+
+    this.writeAggregate("visitor", visitor);
+    this.writeAggregate("naughty", naughty);
+    this.writeAggregate("request_counts", 1);
+
+    try {
+      const upsert =
+        "INSERT INTO aggregates (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value";
+      await this.env.DB.prepare(upsert).bind("visitor", visitor).run();
+      await this.env.DB.prepare(upsert).bind("naughty", naughty).run();
+      await this.env.DB.prepare(upsert).bind("request_counts", 1).run();
+    } catch {
+      // Live counts still use the rebuilt Durable Object totals.
+    }
+  }
+
+  async rebuildUaVisitsIfNeeded() {
+    const flagged =
+      this.sql("SELECT value FROM aggregates WHERE name = ?", "ua_request_counts")[0]
+        ?.value === 1;
+    if (flagged) return;
+
+    const source = this.env?.SOURCE === "wild" ? "wild" : "lab";
+    let rows = [];
+    try {
+      const result = await this.env.DB.prepare(
+        "SELECT path, ua_family, floor, user_initiated, source FROM events WHERE source = ?",
+      )
+        .bind(source)
+        .all();
+      this.addD1Meta(result.meta);
+      rows = result.results || [];
+    } catch {
+      return;
+    }
+
+    const visits = {};
+    for (const row of rows) {
+      const flags = flagsFromStoredEvent(row);
+      if (!flags.visitor && !flags.naughty) continue;
+      const family = row.ua_family;
+      if (!family || family === "browser") continue;
+      visits[family] = (visits[family] || 0) + 1;
+    }
+
+    const existing = this.sql(
+      "SELECT ua_family, visits, deepest_floor FROM ua_stats",
+    );
+    const seen = new Set();
+    for (const row of existing) {
+      seen.add(row.ua_family);
+      this.sql(
+        "INSERT OR REPLACE INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)",
+        row.ua_family,
+        visits[row.ua_family] || 0,
+        row.deepest_floor,
+      );
+    }
+    for (const [family, count] of Object.entries(visits)) {
+      if (seen.has(family)) continue;
+      this.sql(
+        "INSERT OR REPLACE INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?)",
+        family,
+        count,
+        0,
+      );
+    }
+
+    this.writeAggregate("ua_request_counts", 1);
+
+    try {
+      const upsertUa =
+        "INSERT INTO ua_stats (ua_family, visits, deepest_floor) VALUES (?, ?, ?) ON CONFLICT(ua_family) DO UPDATE SET visits = excluded.visits";
+      for (const row of this.sql(
+        "SELECT ua_family, visits, deepest_floor FROM ua_stats",
+      )) {
+        await this.env.DB.prepare(upsertUa)
+          .bind(row.ua_family, row.visits, row.deepest_floor)
+          .run();
+      }
+      await this.env.DB.prepare(
+        "INSERT INTO aggregates (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+      )
+        .bind("ua_request_counts", 1)
+        .run();
+    } catch {
+      // Live counts still use the rebuilt Durable Object totals.
+    }
+  }
+
   flushMeta() {
     return (
       this.sql(
@@ -300,8 +428,6 @@ export class TrapState extends DurableObject {
     for (const event of events) {
       const day = event.timestamp.slice(0, 10);
       const metrics = [];
-      if (event.visitor) metrics.push("visitor");
-      if (event.naughty) metrics.push("naughty");
       if (event.thief) metrics.push("thief");
       if (event.curious) metrics.push("curious");
       if (event.probe) metrics.push("probe");
@@ -575,8 +701,6 @@ export class TrapState extends DurableObject {
   rememberSeenUniques(state, event) {
     const day = event.timestamp.slice(0, 10);
     const metrics = [];
-    if (event.visitor) metrics.push("visitor");
-    if (event.naughty) metrics.push("naughty");
     if (event.thief) metrics.push("thief");
     if (event.curious) metrics.push("curious");
     if (event.probe) metrics.push("probe");
@@ -680,6 +804,7 @@ export class TrapState extends DurableObject {
     } catch {
       // Stats must still answer if a flush cannot land.
     }
+    await this.rebuildUaVisitsIfNeeded();
     const now = input.now || Date.now();
     const day = input.day || new Date(now).toISOString().slice(0, 10);
     const hour = input.hour || utcHour(now);

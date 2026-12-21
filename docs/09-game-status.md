@@ -13,7 +13,7 @@ One origin. `npm run dev` serves the Worker, the start screen, the game, and the
 | `src/site/game/index.html` | The game: CSS, markup, one IIFE script |
 | `src/site/game/content.js` | Win-card copy, counter-panel copy, scam stat line, snowflake "Power up!", personal-best lines. All `TODO-COMMS`; the scam stat is `TODO-VERIFY` |
 | `src/site/stats.js` | Shared counter client for the start page and the game. Polls `GET /api/stats` every 30 s. Uses only `tiers.visitor.count`. Empty, zero, or unreachable shows "counting starts soon" |
-| `src/site/name.js` | `GAME_NAME`, currently "Ho Ho Honeypot". `TODO-COMMS`: not approved yet |
+| `src/site/name.js` | `GAME_NAME`, "Ho Ho Honeypot". Signed off |
 | `src/site/fonts/` | Shared Chimney Hand files, plus self-hosted Roboto 400 and 500 for body copy |
 | `src/site/game/art/`, `santa/`, `sound/` | Game art, Santa puppet, `damage.m4a` |
 | `src/worker/` | Trap and API. Staging runs the Worker first, then falls through to static assets for `/`, `/game`, and `/how/` |
@@ -65,12 +65,13 @@ Production still needs, before any deploy:
 - Soundtrack is on by default and starts on Start falling. A manual off is remembered in `localStorage`
 - Depth-ruler hearth icon is a flame cut from `fx_flame_sheet`. The old code-drawn icon stays as fallback
 - Personal best shows on the start screen and both end cards as "your best: X m", stored on this device only
-- Start screen has extra fireplace sparkles, and a public-domain fireplace loop that starts on the first tap or click
+- Start screen has extra fireplace sparkles, and a public-domain fireplace loop. On a phone the loop waits for a real tap (touchend), then keeps playing when the phone locks. Main menu returns to that same title page so the fire can resume without a second tap
 
 ## Open
+- **Next step:** real AI-agent traffic against the lab deployment, to see how the backend classifies and counts named models. 
 - **"How it works" screen** is a plain stand-in. The owner has not designed it yet
 - Gingerbread has no art
-- **Copy:** all `TODO-COMMS`. `GAME_NAME` is not approved yet
+- **Copy:** all `TODO-COMMS`. `GAME_NAME` is signed off as Ho Ho Honeypot
 - FTC figure still needs a check against the primary source
 - Soundtrack mix not ear-checked against the hit sounds. Music gain is 0.1, below the effects gain of 0.3
 - Font rule: some counter strings still use Hand below 20 px

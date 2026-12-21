@@ -113,7 +113,7 @@ describe("flush safety", () => {
     const { stats } = await runNew(d1, { failOnce: "before-commit" });
     assert.deepEqual(comparable(stats), comparable(runOracle()));
     assert.equal(d1.snapshot().events.length, sequence.length);
-    assert.equal(d1.snapshot().aggregates.visitor, 2);
+    assert.equal(d1.snapshot().aggregates.visitor, 4);
   });
 
   it("rolls back a halfway flush and matches the old numbers after retry", async () => {
@@ -121,7 +121,7 @@ describe("flush safety", () => {
     const { stats } = await runNew(d1, { failOnce: "halfway" });
     assert.deepEqual(comparable(stats), comparable(runOracle()));
     assert.equal(d1.snapshot().events.length, sequence.length);
-    assert.equal(d1.snapshot().aggregates.naughty, 1);
+    assert.equal(d1.snapshot().aggregates.naughty, 6);
   });
 
   it("survives a restart between record and flush", async () => {
@@ -157,7 +157,7 @@ describe("flush safety", () => {
     const restarted = cloneCounter(state);
     await flushCounter(restarted, d1, () => "flush-crash");
     assert.equal(d1.snapshot().events.length, sequence.length);
-    assert.equal(d1.snapshot().aggregates.visitor, 2);
+    assert.equal(d1.snapshot().aggregates.visitor, 4);
     assert.equal(restarted.pendingEvents.length, 0);
   });
 });

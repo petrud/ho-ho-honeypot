@@ -1,5 +1,5 @@
-/* Entry-flow config. REPO_URL is a placeholder until the public repo is confirmed. */
+/* Entry-flow config. */
 window.TITLE_CONFIG = {
   GAME_URL: '../game/',
-  REPO_URL: '#',
+  REPO_URL: 'https://github.com/petrud/ho-ho-honeypot',
 };

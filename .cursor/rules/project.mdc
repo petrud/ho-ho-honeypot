@@ -9,15 +9,15 @@ Follow `CLAUDE.md` and the files it lists in `docs/`. Ask before product or art-
 
 ## Story rules
 - Two chimneys. The game has a bottom and only humans play it. The trap is a separate bottomless chimney of web pages that bots crawl. Bots never play.
-- The live counter says "bots trapped in the chimney". Never invent numbers. If `/api/stats` is unreachable or empty, show "counting starts soon".
-- No visible human link from the start screen or game to `/chimney/*`. Only the existing lures (`robots.txt`, `llms.txt`, hidden link, HTML comment) point there.
-- Scam tips appear only on the game-over and win cards.
 
 ## Testing limit
 - One test run per step.
 - Never repeat a failed run more than once.
 - If it fails twice, skip it and note that.
 - Screenshots only at the end of a requested review or smoke pass.
+
+## Next step
+- The next project step is a real AI-agent test of the trap on the lab deployment.
 
 ## Deploys
 - Staging only unless the owner asks for production.
