@@ -6,7 +6,7 @@ Staging load test on `chimney-lab` and Worker `down-the-chimney-staging`: 2,000 
 
 This report uses the load test after the flush-race fix and the Durable Object write reduction. Earlier staging figures of 53.56 billed Durable Object writes per request, and 1,045 stored events from 2,000 HTTP 200s, are historical. They are not the current planning numbers.
 
-## One-page summary for the Valtech owner
+## One-page summary for the owner
 
 **Workers Paid** is on. The plan starts at **$5 per month**. A public launch week should stay on Paid. The Free plan is documented below as a fallback only.
 

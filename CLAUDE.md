@@ -1,7 +1,7 @@
 # Down the Chimney: guide for any coding agent
 
 ## What this project is
-A Christmas PR stunt and open-source tool from Valtech. One public website with four parts:
+A Christmas PR stunt and open-source tool. One public website with four parts:
 
 1. **The trap:** a hidden, bottomless "chimney" of pages that wastes the time of AI bots that ignore the site's rules, and a fake "Santa admin key" that catches bots trying to misuse credentials.
 2. **The live counter:** public numbers of bots trapped, shown in three honest tiers.
@@ -45,7 +45,7 @@ The next project step is a real AI-agent test of the trap: named models, given a
 - Handwriting: chimney-hand font (Nunito Sans under 20 px). Shared files live in `src/site/fonts/`.
 - Asset processing: Python 3 with Pillow, scripts in `tools/`.
 - Check current platform limits and pricing yourself; do not assume them.
-- Confirm the production domain with the Valtech owner before any production deploy.
+- Confirm the production domain with the owner before any production deploy.
 - Local development: `npm run dev` (same as `npx wrangler dev --env staging --local --port 8787`). Open `http://127.0.0.1:8787/`. Production is not deployable until the domain and real D1 id are confirmed.
 
 ## Repo structure

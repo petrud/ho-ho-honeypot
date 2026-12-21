@@ -2,7 +2,7 @@
   "name": "down-the-chimney",
   "version": "0.1.0",
   "private": true,
-  "description": "Christmas trap, live counter, and game from Valtech.",
+  "description": "Christmas trap, live counter, and game.",
   "type": "module",
   "license": "MIT",
   "scripts": {

@@ -46,7 +46,7 @@ Local D1 needs `schema.sql` applied once: `npm run db:local`. `HASH_SALT` stays 
 Do not deploy production. Production route config was left unchanged: the Worker still runs first only for `/chimney/*`, `/santa-admin`, and `/api/stats`. Because `/` is already a static asset in production, a future production deploy would serve `src/site/index.html` as the start screen without a Worker `/` handler.
 
 Production still needs, before any deploy:
-- the Valtech owner to confirm the domain
+- the owner to confirm the domain
 - the real production D1 id in place of the placeholder
 - `HASH_SALT` as a production secret
 - a dry run, then a staging deploy, then production

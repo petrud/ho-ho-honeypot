@@ -5,7 +5,7 @@ Today is 18 December 2026. Realistic target: trap and counter live within 1–2 
 ## Milestones
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | Setup | Repo created, docs in place, hosting account and domain confirmed with the Valtech owner, staging URL works |
+| 0 | Setup | Repo created, docs in place, hosting account and domain confirmed with the owner, staging URL works |
 | 1 | Trap and counter (top priority) | Lures, chimney floors, fake key and honeypot live on staging; classification passes unit tests; `/api/stats` works; rate limits and caps in place; then live in production |
 | 2 | Game port | Prototype split into modules with identical feel; asset loader and manifest with code fallbacks; counter page shows live numbers |
 | 3 | Background art | Paper, walls, top and hearth integrated through the pipeline; boil frames working; owner approves screenshots |
